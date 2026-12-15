@@ -8,7 +8,7 @@ Reglas comunes:
 - Un indicador es NULL cuando su denominador es nulo, cero o negativo. La ficha de la SEPS pone cero en esos casos y también cuando el numerador es cero o negativo; aquí un numerador negativo se conserva (un ROA negativo es una pérdida).
 - Los saldos vacíos de la base cuentan como cero al sumar un rubro.
 - Para segmento y sistema se usa la razón de sumas: suma de numeradores sobre suma de denominadores, solo con las entidades que tienen denominador. Por eso cada indicador guarda también su numerador y su denominador.
-- Validación: la morosidad, la liquidez y el ROA por segmento coinciden con los boletines de la SEPS dentro de ±0,10 pp en 8 cortes (ver la sección de validación de `informe/informe.qmd`). En el ROA de un segmento con entidades que cambiaron de segmento durante el año puede haber diferencias de milésimas de punto, porque la SEPS promedia el activo del segmento mes a mes.
+- Validación: morosidad, cobertura, liquidez, ROA, ROE, eficiencia e intermediación por segmento coinciden con los boletines de la SEPS dentro de ±0,10 pp en 8 cortes, salvo dos diferencias explicadas por la fuente (ver la sección de validación de `informe/informe.qmd`). En el ROA y el ROE de un segmento con entidades que cambiaron de segmento durante el año puede haber diferencias de milésimas de punto, porque la SEPS promedia el activo y el patrimonio del segmento mes a mes. La solvencia aproximada, el crecimiento y la mezcla de cartera no tienen equivalente publicado.
 
 ## Rubros
 
@@ -22,6 +22,19 @@ Reglas comunes:
 | cartera_improductiva | 1425 a 1472, 1479, 1481, 1483, 1485, 1487 y 1489 | Cartera que no devenga intereses y vencida, de todos los tipos de crédito. 18 de estas cuentas existen solo hasta abril de 2021 |
 | fondos_disponibles | 11 | |
 | depositos_corto_plazo | 2101, 2102, 210305 y 210310 | Depósitos a la vista, operaciones de reporto y depósitos a plazo de 1 a 90 días |
+| provisiones_cartera | −1499 | Valor absoluto de las provisiones para créditos incobrables |
+| gastos_operacion | 45 | |
+| margen_financiero_neto | 51 − 41 + 52 + 54 − 42 + 53 − 43 − 44 | Intereses, comisiones, servicios y utilidades financieras, menos sus costos y las provisiones |
+| depositos_vista_plazo | 2101 + 2103 | |
+| obligaciones_publico | 21 | |
+| cartera_productivo | 1401, 1405, 1406 y sus equivalentes en cada bloque de 8 cuentas hasta 1472 | Comercial prioritario y ordinario y productivo antes de mayo de 2021; productivo después |
+| cartera_consumo | 1402, 1407 y equivalentes | Consumo prioritario y ordinario antes de mayo de 2021 |
+| cartera_inmobiliario | 1403 y equivalentes | |
+| cartera_microcredito | 1404 y equivalentes | |
+| cartera_vivienda_interes_social_publico | 1408 y equivalentes | |
+| cartera_educativo | 1473 a 1489 impares | |
+
+Las cuentas 1401 a 1472 van en bloques de 8, uno por estado (por vencer, refinanciada y reestructurada por vencer, que no devenga intereses en sus tres variantes, vencida en sus tres variantes); dentro de cada bloque, la posición indica el tipo de crédito. Las seis carteras por tipo suman la cartera bruta.
 
 ## Morosidad de cartera
 
@@ -58,3 +71,45 @@ Resultado anualizado / activo promedio, como en la ficha de la SEPS (indicador 3
 - En diciembre: (5 − 4) sobre el activo de diciembre, sin promedio. En diciembre, 5 − 4 es igual a 3603 + 3604 (utilidad o pérdida del ejercicio), que es lo que usa la ficha.
 
 Lectura: más alto es mejor.
+
+## ROE
+
+Resultado anualizado / patrimonio promedio, como en la ficha de la SEPS (indicador 34):
+
+- De enero a noviembre: (5 − 4) × 12 / mes, sobre el promedio del patrimonio desde diciembre del año anterior hasta el mes de corte. NULL si falta alguno de esos meses.
+- En diciembre: (5 − 4) sobre el patrimonio de diciembre sin el resultado del año (3 − (5 − 4)), sin promedio.
+
+Lectura: más alto es mejor.
+
+## Cobertura de la cartera improductiva
+
+Provisiones de cartera / cartera improductiva: |1499| / cartera improductiva, como la cobertura de la cartera problemática de la ficha (indicador 18).
+
+Lectura: más alto es mejor; por encima de 1, las provisiones cubren toda la cartera improductiva.
+
+## Eficiencia operativa
+
+Gastos de operación / margen financiero neto: 45 / (51 − 41 + 52 + 54 − 42 + 53 − 43 − 44), el grado de absorción del margen financiero neto de la ficha (indicador 32). La ficha calcula el indicador también con margen negativo; aquí es NULL, como cualquier razón con denominador no positivo.
+
+Lectura: más bajo es mejor; por encima de 1, los gastos de operación consumen todo el margen.
+
+## Intermediación financiera
+
+Cartera bruta / (depósitos a la vista + depósitos a plazo): (14 − 1499) / (2101 + 2103), como en la ficha (indicador 36).
+
+Lectura: cuánto de lo captado se presta.
+
+## Crecimiento interanual
+
+(Saldo del mes − saldo del mismo mes del año anterior) / saldo del mismo mes del año anterior, para el activo (1), la cartera bruta (14 − 1499) y los depósitos (21, obligaciones con el público). NULL si la entidad no reportó doce meses antes. Para segmento y sistema, la razón de sumas da el crecimiento del agregado de las entidades presentes en los dos meses.
+
+## Mezcla de cartera
+
+Cartera de cada tipo / cartera bruta, para productivo, consumo, inmobiliario, microcrédito, vivienda de interés social y público y educativo. Las categorías son las mismas de `homologacion_tipo_credito.csv` en volumen de crédito.
+
+## Concentración
+
+`fct_concentracion`, por mes y por ámbito (cada segmento y el sistema), sobre activo y sobre cartera bruta:
+
+- Índice de Herfindahl-Hirschman: suma de las participaciones de cada entidad, en porcentaje, al cuadrado (de 0 a 10 000).
+- Participación de las 5 y de las 10 entidades mayores: su saldo sumado sobre el total.

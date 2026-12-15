@@ -83,6 +83,44 @@ models:
                 min_value: 0
       - name: roa
         description: Resultado anualizado / activo promedio (activo de diciembre en diciembre).
+      - name: roe
+        description: >
+          Resultado anualizado / patrimonio promedio (en diciembre, resultado del año / patrimonio
+          sin ese resultado).
+      - name: cobertura
+        description: Provisiones de cartera (1499, en valor absoluto) / cartera improductiva.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: eficiencia
+        description: Gastos de operación / margen financiero neto (grado de absorción).
+      - name: intermediacion
+        description: Cartera bruta / (depósitos a la vista + depósitos a plazo).
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: crecimiento_activo
+        description: Variación del activo frente al mismo mes del año anterior.
+      - name: crecimiento_cartera
+        description: Variación de la cartera bruta frente al mismo mes del año anterior.
+      - name: crecimiento_depositos
+        description: Variación de las obligaciones con el público (21) frente al mismo mes del año anterior.
+      - name: mezcla_productivo
+        description: Participación de la cartera productiva (comercial antes de mayo de 2021) en la cartera bruta.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: mezcla_microcredito
+        description: Participación del microcrédito en la cartera bruta.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
       - name: solvencia_denominador
         description: Activo total.
         data_tests:
@@ -175,3 +213,32 @@ models:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+
+  - name: fct_concentracion
+    description: >
+      Concentración por mes y ámbito (cada segmento y el sistema): índice de Herfindahl-Hirschman
+      (0 a 10 000) y participación de las 5 y 10 entidades mayores, sobre activo y cartera bruta.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [fecha_corte, ambito]
+    columns:
+      - name: ambito
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['SISTEMA', 'SEGMENTO 1', 'SEGMENTO 1 MUTUALISTA', 'SEGMENTO 2', 'SEGMENTO 3']
+      - name: hhi_activo
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 10000
+      - name: participacion_top5_activo
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1

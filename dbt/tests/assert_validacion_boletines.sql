@@ -7,11 +7,15 @@ with propios as (
             fecha_corte,
             segmento,
             morosidad,
+            cobertura,
             liquidez,
-            roa
+            roa,
+            roe,
+            eficiencia,
+            intermediacion
         from {{ ref('agg_indicadores_segmento_mes') }}
     )
-    on morosidad, liquidez, roa
+    on morosidad, cobertura, liquidez, roa, roe, eficiencia, intermediacion
     into name indicador value valor_propio
 ),
 
