@@ -138,7 +138,8 @@ def una_entidad(expresion: str) -> str:
     """
     return (
         "IF ( HASONEVALUE ( dim_entidad[ruc] ),\n"
-        "VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ) )\n"
+        "VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ), "
+        "REMOVEFILTERS ( fct_alertas_riesgo[indicador] ) )\n"
         f"RETURN CALCULATE ( {expresion}, dim_tiempo[fecha_corte] = fecha )\n)"
     )
 

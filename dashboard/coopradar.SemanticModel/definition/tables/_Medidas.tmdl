@@ -255,7 +255,7 @@ table _Medidas
 
 	measure 'Valor (último mes)' =
 			IF ( HASONEVALUE ( dim_entidad[ruc] ),
-			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ) )
+			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ), REMOVEFILTERS ( fct_alertas_riesgo[indicador] ) )
 			RETURN CALCULATE ( AVERAGE ( fct_alertas_riesgo[valor] ), dim_tiempo[fecha_corte] = fecha )
 			)
 		formatString: 0.00%
@@ -264,7 +264,7 @@ table _Medidas
 
 	measure 'Percentil de riesgo (último mes)' =
 			IF ( HASONEVALUE ( dim_entidad[ruc] ),
-			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ) )
+			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ), REMOVEFILTERS ( fct_alertas_riesgo[indicador] ) )
 			RETURN CALCULATE ( AVERAGE ( fct_alertas_riesgo[percentil_riesgo] ), dim_tiempo[fecha_corte] = fecha )
 			)
 		formatString: 0.00
@@ -273,7 +273,7 @@ table _Medidas
 
 	measure 'Semáforo (último mes)' =
 			IF ( HASONEVALUE ( dim_entidad[ruc] ),
-			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ) )
+			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ), REMOVEFILTERS ( fct_alertas_riesgo[indicador] ) )
 			RETURN CALCULATE ( SELECTEDVALUE ( fct_alertas_riesgo[semaforo] ), dim_tiempo[fecha_corte] = fecha )
 			)
 		displayFolder: Benchmarking
