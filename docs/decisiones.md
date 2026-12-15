@@ -185,3 +185,43 @@ Decisión: `exportar` copia cada tabla del esquema `marts` a `data/marts/<tabla>
 Contexto: Quarto no está instalado y el PDF necesita además una distribución de LaTeX.
 
 Decisión: `informe/` es un proyecto Quarto con un solo documento, `informe.qmd`, sin código ejecutable (las cifras se escriben a partir de los resultados validados). Se renderiza a HTML; el PDF se agrega en la fase 9, junto con los gráficos generados desde los marts.
+
+## 2026-12-15. Grano de `fct_volumen_credito`
+
+Contexto: volumen de crédito trae, además de los créditos de la cartera 14, diferimientos por la emergencia sanitaria de 2020, reprogramaciones, cartera adquirida de entidades liquidadas y aplicaciones de resoluciones, cada una como original o novada. Trae también diez columnas descriptivas más (actividad económica, sexo, edad, instrucción, rangos de monto y plazo, destino, tipo de persona).
+
+Decisión: el grano es mes × segmento × tipo de operación × estado de la operación × tipo de crédito × cantón (401 110 filas). Para medir crédito nuevo se filtra la cartera 14. Las demás columnas quedan en `stg_seps__volumen_credito`; si un análisis las necesita, se agrega un hecho aparte.
+
+Descartado: dejar solo la cartera 14, que pierde los diferimientos de 2020 (útiles para H5); un hecho con todas las columnas, cerca de 10 millones de filas para Power BI.
+
+## 2026-12-15. Geografía a nivel de cantón
+
+Contexto: el código DPA identifica el cantón en todos los años, pero la parroquia solo desde 2021 (antes trae 4 dígitos, y en 2015 y 2016 sin el cero inicial).
+
+Decisión: `dim_geografia` y `fct_volumen_credito` van a nivel de cantón, con el cero inicial restituido. El código `-99` de 2015 y 2016 ("NO DEFINIDO") pasa a `0000`. La parroquia queda en staging.
+
+Descartado: grano de parroquia desde 2021, que mezcla dos niveles en la misma serie.
+
+## 2026-12-15. Homologación de tipos de crédito
+
+Contexto: la segmentación del crédito cambió en mayo de 2021, y en 2015 y 2016 "Vivienda" y "Microcrédito" todavía no tenían los nombres actuales.
+
+Decisión: la seed `homologacion_tipo_credito.csv` asigna cada tipo publicado a una categoría estable. "Comercial prioritario" y "comercial ordinario" pasan a productivo, "consumo prioritario" y "ordinario" a consumo, y "Vivienda" (2015 y 2016) a inmobiliario. Un test exige que cada tipo de la base esté en la seed.
+
+## 2026-12-15. Segmentos 4 y 5 fuera de volumen de crédito
+
+Contexto: la base de volumen de crédito trae filas del segmento 5 en 2023 y 2024, aunque el alcance es segmentos 1, 2, 3 y mutualistas.
+
+Decisión: staging excluye los segmentos 4 y 5. Un test de relaciones contra `dim_segmento` hace fallar el build si aparece cualquier otro valor.
+
+## 2026-12-15. Staging de volumen de crédito como tabla
+
+Contexto: la especificación materializa staging como vista. `stg_seps__volumen_credito` agrega unos 10 millones de filas, y como vista cada modelo y test repetía la agregación (60 a 140 segundos por test).
+
+Decisión: ese modelo se materializa como tabla. El build completo pasó de más de 3 minutos a 1 minuto. Un test compara las operaciones y montos de raw, staging y `fct_volumen_credito`.
+
+## 2026-12-15. Volumen de crédito por debajo de sus boletines
+
+Contexto: comparada con los boletines de volumen de crédito de enero a octubre de 2026, la base descargable queda por debajo en todos los segmentos. El boletín del segmento 1 incluye además a la CONAFIPS y a la Caja Central FINANCOOP, que la base no trae.
+
+Decisión: se usa la base tal como se publica y la diferencia se documenta en `docs/fuentes.md` y en el informe. Sin el identificador de entidad no se puede reconstruir el faltante, que se reparte entre todas las actividades y no altera la composición por tipo de crédito o provincia. No hay test contra estos boletines; el test de cuadre con raw garantiza que el pipeline no pierde filas.

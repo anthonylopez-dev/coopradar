@@ -103,3 +103,75 @@ models:
     columns:
       - name: fecha_corte
         data_tests: [unique, not_null]
+
+  - name: dim_tipo_credito
+    description: Tipos de crédito publicados y su categoría homologada entre segmentaciones.
+    columns:
+      - name: tipo_credito
+        data_tests: [unique, not_null]
+      - name: categoria
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - consumo
+                  - microcredito
+                  - productivo
+                  - inmobiliario
+                  - vivienda_interes_social_publico
+                  - educativo
+
+  - name: dim_geografia
+    description: Cantones donde se concedieron créditos, con su provincia.
+    columns:
+      - name: codigo_canton
+        data_tests: [unique, not_null]
+      - name: canton
+        data_tests: [not_null]
+      - name: provincia
+        data_tests: [not_null]
+
+  - name: fct_volumen_credito
+    description: >
+      Crédito concedido por mes, segmento, tipo de operación, estado de la operación, tipo de
+      crédito y cantón. Sin entidad: la base no la publica. Para crédito nuevo se filtra
+      tipo_operacion = 'CARTERA DE CREDITOS(cuenta 14, excepto tarjetas de crédito)'.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - fecha_corte
+              - segmento
+              - tipo_operacion
+              - estado_operacion
+              - tipo_credito
+              - codigo_canton
+    columns:
+      - name: segmento
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_segmento')
+                field: segmento
+      - name: tipo_credito
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_tipo_credito')
+                field: tipo_credito
+      - name: codigo_canton
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_geografia')
+                field: codigo_canton
+      - name: tipo_operacion
+        data_tests: [not_null]
+      - name: estado_operacion
+        data_tests: [not_null]
+      - name: monto_concedido
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0

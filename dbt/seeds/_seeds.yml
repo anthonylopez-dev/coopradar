@@ -65,3 +65,13 @@ seeds:
                 values: [morosidad, liquidez, roa]
       - name: valor_boletin
         data_tests: [not_null]
+
+  - name: homologacion_tipo_credito
+    description: >
+      Categoría estable para cada tipo de crédito publicado en volumen de crédito, para comparar
+      la segmentación anterior y la vigente desde mayo de 2021.
+    columns:
+      - name: tipo_credito
+        data_tests: [unique, not_null]
+      - name: categoria
+        data_tests: [not_null]

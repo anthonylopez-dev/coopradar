@@ -157,10 +157,38 @@ Cambian los nombres, el orden de las columnas y el formato:
 - Geografía: 24 provincias, 219 cantones y 1227 códigos DPA, sin provincias vacías.
 - Hay 31 401 combinaciones de las 24 columnas descriptivas que se repiten en varias filas. Los datos están agregados por alguna dimensión que no se publica (probablemente la entidad), así que staging debe sumar las métricas por las columnas descriptivas.
 
+### Histórico cargado
+
+Datos de `raw.volumen_credito` tras cargar todo el histórico (descarga del 15 de diciembre de 2026): 10 291 641 filas, de febrero de 2015 a octubre de 2026.
+
+| Archivo | Filas | Monto | Código DPA |
+|---|---|---|---|
+| 2015 | 523 906 | enteros; 26 175 filas en blanco | 3 o 4 dígitos (cantón, sin cero inicial) |
+| 2016 | 662 980 | decimal con punto | 3 o 4 dígitos |
+| 2017 a 2020 | 768 854 a 857 408 por año | decimal con punto | 4 dígitos (cantón) |
+| 2021 a 2026 | 840 423 a 1 106 448 por año | decimal con coma | 6 dígitos (parroquia) |
+
+- Las fechas vienen como `dd/mm/aaaa` hasta 2024 y como `aaaa-mm-dd 00:00:00,000` desde 2025; todas son fin de mes y cada año tiene sus 12 meses (2015 desde febrero).
+- En 2015 cerca del 12 % de las operaciones de cada mes (96 403 en el año) vienen sin monto. El monto concedido de 2015 está subestimado y no se puede recuperar.
+- En 2023 y 2024 aparecen 30 431 filas del `SEGMENTO 5` (unas 32 000 operaciones), fuera del alcance; staging las excluye.
+- El código DPA `-99` (2015 y 2016, 4480 filas) corresponde a provincia y cantón "NO DEFINIDO". También aparece una fila con provincia "ZONA NO DELIMITADA".
+- El código de cantón (los 4 primeros dígitos del DPA, con el cero inicial restituido) identifica un solo cantón en todo el periodo: 222 cantones más el no definido. La parroquia solo se puede identificar desde 2021.
+- Tipos de operación: además de la cartera 14 (originales y novadas), hay diferimientos por la emergencia sanitaria de 2020 (9981 filas), reprogramaciones por la Ley Orgánica de Apoyo Humanitario (205), cartera adquirida de entidades liquidadas (130) y dos filas de aplicación de resoluciones de 2024 y 2025.
+- Tipos de crédito: hasta abril de 2021 se publica la segmentación anterior (comercial prioritario y ordinario, consumo prioritario y ordinario, microcrédito sin subsegmento hasta 2016, vivienda hasta 2016) y después la vigente (productivo, consumo, microcrédito minorista, de acumulación simple, de acumulación ampliada y agrícola y ganadero, inmobiliario, vivienda de interés social y público, educativo). `dbt/seeds/homologacion_tipo_credito.csv` asigna cada tipo publicado a una categoría estable.
+- En 2026 las secciones de actividad económica de la base terminan en punto (`CONSTRUCCION.`), salvo las categorías no productivas (`CONSUMO - NO PRODUCTIVO`); el boletín las escribe sin punto.
+
+### Comparación con los boletines de volumen de crédito
+
+El panel "Volumen de crédito mensual" de "Resumen Reportes" publica boletines en Excel por segmento, con el monto, las operaciones y los sujetos por entidad y actividad económica de cada mes del año. Comparando enero a octubre de 2026:
+
+- El boletín del segmento 1 incluye a la CONAFIPS y a la Caja Central FINANCOOP, entidades de segundo piso que la base no trae. Solo la CONAFIPS concedió 63,8 millones de USD en octubre de 2026.
+- Sin ellas, la base queda por debajo del boletín en todos los segmentos: entre 1,7 % y 3,4 % en el segmento 1 (6 % en octubre), entre 0,4 % y 1,0 % en el segmento 2, entre 0,3 % y 1,4 % en el segmento 3 y entre 0,1 % y 0,6 % en mutualistas. El faltante se reparte entre todas las actividades económicas.
+- La base no identifica a la entidad, así que no se puede saber qué operaciones faltan. Los análisis de composición (por tipo de crédito o provincia) no se ven afectados en proporción; los montos absolutos de la base están por debajo de los publicados.
+
 ## Información geográfica
 
 - Estados financieros: no trae ubicación de la entidad.
-- Volumen de crédito: trae provincia, cantón, parroquia y código DPA del lugar donde se concedió el crédito.
+- Volumen de crédito: trae provincia, cantón, parroquia y código DPA del lugar donde se concedió el crédito. El cantón está disponible en todo el periodo; la parroquia, desde 2021.
 
 Con esto se puede analizar por provincia la colocación de crédito (montos, operaciones, tipos), pero no los indicadores financieros de las entidades. Para ubicar cada entidad haría falta el catastro de la SEPS, que la metodología cita como fuente de la ubicación de la oficina matriz.
 

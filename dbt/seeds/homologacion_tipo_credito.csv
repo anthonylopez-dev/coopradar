@@ -1,0 +1,21 @@
+tipo_credito,categoria,nota
+Comercial ordinario,productivo,Segmentación anterior a mayo de 2021
+Comercial prioritario corporativo,productivo,Segmentación anterior a mayo de 2021
+Comercial prioritario empresarial,productivo,Segmentación anterior a mayo de 2021
+Comercial prioritario pymes,productivo,Segmentación anterior a mayo de 2021
+Productivo corporativo,productivo,
+Productivo empresarial,productivo,
+Productivo pymes,productivo,
+Consumo,consumo,
+Consumo ordinario,consumo,Segmentación anterior a mayo de 2021
+Consumo prioritario,consumo,Segmentación anterior a mayo de 2021
+Microcrédito,microcredito,Sin subsegmento (2015 y 2016)
+Microcrédito agrícola y ganadero,microcredito,
+Microcrédito de acumulación ampliada,microcredito,
+Microcrédito de acumulación simple,microcredito,
+Microcrédito minorista,microcredito,
+Inmobiliario,inmobiliario,
+Vivienda,inmobiliario,Nombre anterior del crédito inmobiliario (2015 y 2016)
+Vivienda de interés público,vivienda_interes_social_publico,
+Vivienda de interés social,vivienda_interes_social_publico,
+Educativo,educativo,
