@@ -6,9 +6,27 @@ project:
 
 lang: es
 
+execute:
+  echo: false
+  warning: false
+
 format:
   html:
     toc: true
     toc-depth: 2
     number-sections: true
     embed-resources: true
+  pdf:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    papersize: a4
+    geometry: [margin=2.2cm]
+    colorlinks: true
+    fig-format: pdf
+    fig-pos: H
+    # Las líneas largas de SQL de los anexos se parten en vez de salirse del margen.
+    include-in-header:
+      text: |
+        \usepackage{fvextra}
+        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}

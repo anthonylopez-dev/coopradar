@@ -309,6 +309,7 @@ python -m coopradar exportar       # marts → data/marts/*.parquet y exports/we
 python -m coopradar todo           # extraer + cargar + dbt build + exportar
 python -m coopradar publicar       # Parquet al release datos-latest y exports/web a main
 python -m coopradar mensual        # todo + publicar, con log en data/logs (tarea programada)
+python -m coopradar documentar     # informe (HTML y PDF) y dbt docs a GitHub Pages
 
 cd dbt && dbt docs generate && dbt docs serve
 quarto render informe
@@ -723,9 +724,11 @@ El proyecto PBIP completo (modelo TMDL, medidas, seis páginas y sus visuales) l
 Primera ejecución completa el 15 de diciembre de 2026: 4 min 48 s con el entorno sin activar, 154 nodos de dbt, 16 Parquet (54 MB) en `datos-latest` y el commit de `exports/web` en `main`. Falta registrar la tarea con `scripts/programar_tarea_mensual.ps1` en el equipo que la va a correr.
 
 ### Fase 9 — Documentación
-- [ ] Informe Quarto completo (HTML y PDF)
-- [ ] README bilingüe
-- [ ] dbt docs publicados en GitHub Pages
+- [x] Informe Quarto completo (HTML y PDF)
+- [x] README bilingüe
+- [x] dbt docs publicados en GitHub Pages
+
+El sitio de GitHub Pages (rama `gh-pages`) tiene el informe en la raíz, su PDF en `informe.pdf` y los dbt docs en `dbt/`. Lo regenera y publica `python -m coopradar documentar`, que se corre a mano desde `main` cuando cambian el informe o los modelos.
 
 ### Fase 10 — Caso de estudio
 - [ ] JSON finales para la web
