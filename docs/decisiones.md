@@ -399,3 +399,11 @@ Decisiones:
 - `python -m coopradar documentar` compila y publica el sitio. Solo corre en `main` y se ejecuta a mano: el informe tiene cifras escritas en el texto, así que regenerarlo cada mes dentro de `mensual` mezclaría gráficos nuevos con un texto de otro mes.
 
 Descartado: publicar Pages con GitHub Actions (necesita los datos, y el portal de la SEPS no acepta conexiones desde los servidores de GitHub); versionar el sitio compilado en `main` (cada actualización sumaría varios MB al historial).
+
+## 2026-12-15. Caso de estudio antes del portafolio
+
+Contexto: la fase 10 pide los JSON finales para la web y el texto del caso de estudio, pero el portafolio web todavía no existe.
+
+Decisión: el texto del caso de estudio queda en `docs/caso_estudio.md`, listo para adaptarlo al portafolio. Los JSON de `exports/web` mantienen el formato inicial de la fase 8, que el pipeline actualiza cada mes, y se ajustan cuando se diseñe la web y se sepa qué gráficos van a usar.
+
+Descartado: rediseñar ahora los JSON para una web hipotética, porque el formato depende de la librería de gráficos y del diseño que se elijan.
