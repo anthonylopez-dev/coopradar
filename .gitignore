@@ -30,3 +30,7 @@ informe/.quarto/
 # Power BI (PBIP): configuración local y caché del modelo
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
+
+# Análisis renderizados
+analisis/_site/
+analisis/.quarto/

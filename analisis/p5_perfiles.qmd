@@ -1,0 +1,143 @@
+---
+title: "P5. Perfiles financieros de las cooperativas"
+subtitle: "¿Qué perfiles existen y qué rasgos comparten las de mejor desempeño? Contraste de H4."
+---
+
+```{python}
+import matplotlib.pyplot as plt
+import numpy as np
+import polars as pl
+from scipy import stats
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import StandardScaler
+
+from comun import COLOR_SEGMENTO, ETIQUETA_SEGMENTO, aplicar_estilo, leer, mes_anio, num, sumar_meses, tabla
+
+aplicar_estilo()
+entidades = leer("fct_indicadores_mensuales")
+ultimo = entidades["fecha_corte"].max()
+desde = sumar_meses(ultimo, -11)
+
+RASGOS = {
+    "morosidad": ("Morosidad", "alta morosidad", "baja morosidad"),
+    "cobertura": ("Cobertura", "alta cobertura", "baja cobertura"),
+    "solvencia": ("Solvencia", "alta solvencia", "baja solvencia"),
+    "liquidez": ("Liquidez", "alta liquidez", "baja liquidez"),
+    "roa": ("ROA", "alta rentabilidad", "baja rentabilidad"),
+    "eficiencia": ("Eficiencia (gasto/margen)", "gasto operativo alto", "gasto operativo bajo"),
+    "intermediacion": ("Intermediación", "alta intermediación", "baja intermediación"),
+    "mezcla_microcredito": ("Microcrédito", "orientadas al microcrédito", "poco microcrédito"),
+    "tamano": ("Activo (log)", "grandes", "pequeñas"),
+}
+
+# Últimos 12 meses por entidad: razón de sumas de cada indicador y activo promedio.
+ventana = (
+    entidades.filter(pl.col("fecha_corte").is_between(desde, ultimo))
+    .group_by("ruc")
+    .agg(
+        *[(pl.col(f"{r}_numerador").sum() / pl.col(f"{r}_denominador").sum()).alias(r) for r in RASGOS if r != "tamano"],
+        pl.col("solvencia_denominador").mean().log10().alias("tamano"),
+        pl.col("segmento").last(),
+        pl.len().alias("meses"),
+    )
+    .filter(pl.col("meses") == 12)
+    .drop_nulls(list(RASGOS))
+    .sort("ruc")
+)
+matriz = StandardScaler().fit_transform(ventana.select(list(RASGOS)).to_numpy())
+# Recorte a ±3 desviaciones: los extremos no definen un grupo propio.
+matriz = np.clip(matriz, -3, 3)
+
+candidatos = range(2, 9)
+modelos = {k: KMeans(n_clusters=k, n_init=20, random_state=42).fit(matriz) for k in candidatos}
+siluetas = {k: silhouette_score(matriz, m.labels_) for k, m in modelos.items()}
+inercias = {k: m.inertia_ for k, m in modelos.items()}
+k = max(range(3, 7), key=lambda c: siluetas[c])
+modelo = modelos[k]
+
+
+def nombre(centroide: np.ndarray) -> str:
+    """Los dos rasgos más alejados del promedio, con su sentido."""
+    orden = np.argsort(-np.abs(centroide))[:2]
+    claves = list(RASGOS)
+    partes = [RASGOS[claves[i]][1] if centroide[i] > 0 else RASGOS[claves[i]][2] for i in orden]
+    return partes[0].capitalize() + ", " + partes[1]
+
+
+nombres = {g: nombre(modelo.cluster_centers_[g]) for g in range(k)}
+perfiles = ventana.with_columns(grupo=pl.Series(modelo.labels_)).with_columns(
+    perfil=pl.col("grupo").replace_strict(nombres)
+)
+```
+
+Se usan las `{python} ventana.height` entidades con los 12 meses de `{python} mes_anio(desde)` a `{python} mes_anio(ultimo)`, con nueve rasgos: morosidad, cobertura, solvencia, liquidez, ROA, eficiencia, intermediación, peso del microcrédito y tamaño (logaritmo del activo promedio). Los rasgos se estandarizan y se recortan a ±3 desviaciones. K-means se prueba de 2 a 8 grupos y se elige, entre 3 y 6, el número con mejor silueta, para que los perfiles sean pocos pero informativos.
+
+## Elección del número de perfiles
+
+```{python}
+#| fig-cap: "Silueta (más alto es mejor separación) e inercia (método del codo) según el número de grupos."
+fig, (izq, der) = plt.subplots(1, 2, figsize=(9, 3.2))
+izq.plot(list(siluetas), list(siluetas.values()), marker="o", color=COLOR_SEGMENTO["SEGMENTO 1"])
+izq.axvline(k, color="#c2c2c2", lw=1)
+izq.set_title("Silueta", loc="left")
+der.plot(list(inercias), list(inercias.values()), marker="o", color=COLOR_SEGMENTO["SEGMENTO 3"])
+der.axvline(k, color="#c2c2c2", lw=1)
+der.set_title("Inercia", loc="left")
+for eje in (izq, der):
+    eje.set_xlabel("Número de grupos")
+fig.tight_layout()
+plt.show()
+```
+
+Se eligen `{python} k` perfiles (silueta `{python} num(siluetas[k], 3)`). `{python} "Una silueta por debajo de 0,25 indica grupos poco separados: los perfiles describen tendencias del sistema, no categorías nítidas, y una entidad cerca del límite entre dos perfiles podría caer en cualquiera." if siluetas[k] < 0.25 else ""`
+
+## Perfiles
+
+Mediana de cada rasgo por perfil (en %, salvo el activo, en millones de USD):
+
+```{python}
+resumen = (
+    perfiles.group_by("perfil")
+    .agg(
+        pl.len().alias("Entidades"),
+        *[(pl.col(r).median() * 100).alias(RASGOS[r][0]) for r in RASGOS if r != "tamano"],
+        (10 ** pl.col("tamano").median() / 1e6).alias("Activo (millones)"),
+        *[(pl.col("segmento") == s).sum().alias(ETIQUETA_SEGMENTO[s]) for s in ETIQUETA_SEGMENTO],
+    )
+    .sort("Entidades", descending=True)
+    .rename({"perfil": "Perfil"})
+)
+tabla(resumen, decimales=1)
+```
+
+```{python}
+mejor = perfiles.group_by("perfil").agg(pl.col("roa").median(), pl.col("morosidad").median(), pl.len()).sort("roa", descending=True).row(0, named=True)
+peor = perfiles.group_by("perfil").agg(pl.col("roa").median(), pl.col("morosidad").median(), pl.len()).sort("roa").row(0, named=True)
+```
+
+El perfil con mejor rentabilidad es "`{python} mejor["perfil"]`" (`{python} mejor["len"]` entidades, ROA mediano `{python} num(mejor["roa"] * 100, 2)` % y morosidad mediana `{python} num(mejor["morosidad"] * 100, 1)` %). El de peor rentabilidad es "`{python} peor["perfil"]`" (`{python} peor["len"]` entidades, ROA mediano `{python} num(peor["roa"] * 100, 2)` %, morosidad `{python} num(peor["morosidad"] * 100, 1)` %).
+
+## H4. Las entidades más eficientes tienen mayor ROA y mayor solvencia
+
+```{python}
+rho_roa = stats.spearmanr(ventana["eficiencia"], ventana["roa"])
+rho_sol = stats.spearmanr(ventana["eficiencia"], ventana["solvencia"])
+# Eficiencia = gastos de operación / margen financiero neto: más bajo es más eficiente, así que la
+# hipótesis espera correlaciones negativas.
+roa_ok = rho_roa.statistic < 0 and rho_roa.pvalue < 0.05
+sol_ok = rho_sol.statistic < 0 and rho_sol.pvalue < 0.05
+cuartiles = (
+    ventana.with_columns(cuartil=pl.col("eficiencia").qcut(4, labels=["Q1 (más eficientes)", "Q2", "Q3", "Q4 (menos eficientes)"]))
+    .group_by("cuartil")
+    .agg(pl.len().alias("Entidades"), (pl.col("roa").median() * 100).alias("ROA mediano (%)"), (pl.col("solvencia").median() * 100).alias("Solvencia mediana (%)"))
+    .sort("cuartil")
+    .with_columns(pl.col("cuartil").cast(pl.String).alias("Cuartil de eficiencia"))
+    .select("Cuartil de eficiencia", "Entidades", "ROA mediano (%)", "Solvencia mediana (%)")
+)
+tabla(cuartiles, decimales=2)
+```
+
+Spearman entre eficiencia y ROA: `{python} num(rho_roa.statistic, 2)` (p = `{python} num(rho_roa.pvalue, 3)`); entre eficiencia y solvencia: `{python} num(rho_sol.statistic, 2)` (p = `{python} num(rho_sol.pvalue, 3)`).
+
+Resultado: `{python} "se acepta H4" if roa_ok and sol_ok else "se acepta en parte H4" if roa_ok or sol_ok else "se rechaza H4"`. Las entidades con menor gasto de operación por dólar de margen `{python} "tienen mayor ROA" if roa_ok else "no tienen un ROA significativamente mayor"` y `{python} "mayor solvencia" if sol_ok else "no tienen una solvencia significativamente mayor"`. Parte de la relación con el ROA es mecánica: el margen financiero neto del denominador de la eficiencia y el resultado del ROA comparten ingresos, gastos financieros y provisiones.

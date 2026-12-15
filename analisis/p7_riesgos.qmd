@@ -1,0 +1,168 @@
+---
+title: "P7. Señales tempranas y colchón patrimonial"
+subtitle: "¿Qué cooperativas muestran señales tempranas de deterioro y cuánto colchón tiene cada segmento ante un alza de morosidad?"
+---
+
+```{python}
+from datetime import date
+
+import matplotlib.pyplot as plt
+import numpy as np
+import polars as pl
+from scipy import stats
+
+from comun import (
+    COLOR_SEGMENTO, ETIQUETA_SEGMENTO, aplicar_estilo, formato_porcentaje, leer, lineas_por_segmento,
+    mes_anio, num, pct, sumar_meses, tabla,
+)
+
+aplicar_estilo()
+camel = leer("fct_puntaje_camel")
+alertas = leer("fct_alertas_riesgo")
+indicadores = leer("fct_indicadores_mensuales")
+sensibilidad = leer("fct_sensibilidad_solvencia")
+entidad = leer("dim_entidad")
+pares = leer("dim_segmento").select("segmento", "grupo_pares")
+ultimo = camel["fecha_corte"].max()
+GRUPO = {"SEGMENTO 1": "Segmento 1 (con mutualistas)", "SEGMENTO 2": "Segmento 2", "SEGMENTO 3": "Segmento 3"}
+camel = camel.join(pares, on="segmento")
+```
+
+El módulo de riesgos da a cada entidad, cada mes, un semáforo por indicador (rojo si está en el 10 % más riesgoso de sus pares, amarillo si está en el 25 %) y un puntaje analítico tipo CAMEL de 1 (mejor) a 5 (peor). El puntaje no es una calificación oficial de la SEPS. Como las alertas son relativas, por construcción alrededor del 10 % de los valores de cada indicador está en rojo; la señal útil es la acumulación de rojos en una misma entidad.
+
+## Entidades con señales tempranas
+
+```{python}
+senales = camel.with_columns(senal=pl.col("indicadores_en_rojo") >= 3)
+por_mes = (
+    senales.group_by("fecha_corte", "grupo_pares")
+    .agg(pl.col("senal").mean().alias("participacion"), pl.col("senal").sum().alias("entidades"))
+    .rename({"grupo_pares": "segmento"})
+    .sort("fecha_corte")
+)
+actuales = senales.filter(pl.col("fecha_corte") == ultimo)
+# Entidades con 3 o más indicadores en rojo y morosidad peor que hace 12 meses.
+deterioro = alertas.filter((pl.col("fecha_corte") == ultimo) & (pl.col("indicador") == "morosidad")).select("ruc", "deterioro_12m")
+foco = actuales.filter(pl.col("senal")).join(deterioro, on="ruc", how="left").filter(pl.col("deterioro_12m") > 0)
+```
+
+En `{python} mes_anio(ultimo)`, `{python} actuales["senal"].sum()` de `{python} actuales.height` entidades tienen 3 o más indicadores en rojo, y `{python} foco.height` de ellas además tienen una morosidad mayor que hace 12 meses. El detalle por entidad está en el dashboard; este análisis no se dirige a ninguna cooperativa en particular.
+
+```{python}
+#| fig-cap: "Participación de entidades con 3 o más indicadores en rojo, por grupo de pares (promedio móvil de 12 meses)."
+suavizada = por_mes.with_columns(pl.col("participacion").rolling_mean(12).over("segmento"))
+fig, ax = plt.subplots()
+lineas_por_segmento(ax, suavizada, "participacion")
+plt.show()
+```
+
+```{python}
+tabla(
+    actuales.group_by("grupo_pares")
+    .agg(
+        pl.len().alias("Entidades"),
+        pl.col("senal").sum().alias("Con 3 o más rojos"),
+        pl.col("puntaje_compuesto").median().alias("CAMEL mediano"),
+        (pl.col("puntaje_compuesto") >= 4).sum().alias("CAMEL de 4 o más"),
+    )
+    .with_columns(pl.col("grupo_pares").replace_strict(GRUPO).alias("Grupo de pares"))
+    .sort("Grupo de pares")
+    .select("Grupo de pares", "Entidades", "Con 3 o más rojos", "CAMEL mediano", "CAMEL de 4 o más"),
+    decimales=2,
+)
+```
+
+## ¿Anticipan algo las alertas?
+
+```{python}
+# 1. Entidades que dejaron de reportar (fusión, liquidación o salida del alcance): su percentil del
+# puntaje CAMEL entre sus pares 12 meses antes de su último reporte. Si el puntaje anticipa
+# problemas, esos percentiles deberían estar por encima de 0,5.
+camel = camel.with_columns(
+    percentil_camel=pl.col("puntaje_compuesto").rank("average").over("fecha_corte", "grupo_pares")
+    / pl.col("puntaje_compuesto").count().over("fecha_corte", "grupo_pares")
+)
+salidas = entidad.filter(~pl.col("activa")).select("ruc", "ultimo_mes")
+previas = (
+    salidas.with_columns(pl.col("ultimo_mes").map_elements(lambda f: sumar_meses(f, -12), return_dtype=pl.Date).alias("fecha_corte"))
+    .join(camel, on=["ruc", "fecha_corte"])
+    .drop_nulls("percentil_camel")
+)
+prueba_salidas = stats.wilcoxon(previas["percentil_camel"].to_numpy() - 0.5, alternative="greater")
+
+# 2. Indicadores en rojo en diciembre y cambio de la morosidad en los 12 meses siguientes
+# (un corte por año, para no repetir la misma ventana).
+moro = indicadores.select("ruc", "fecha_corte", "morosidad")
+futuro = (
+    camel.filter(pl.col("fecha_corte").dt.month() == 12)
+    .select("ruc", "fecha_corte", "indicadores_en_rojo", "grupo_pares")
+    .join(moro, on=["ruc", "fecha_corte"])
+    .with_columns(pl.col("fecha_corte").map_elements(lambda f: sumar_meses(f, 12), return_dtype=pl.Date).alias("fecha_futura"))
+    .join(moro.rename({"fecha_corte": "fecha_futura", "morosidad": "morosidad_futura"}), on=["ruc", "fecha_futura"])
+    .with_columns(cambio=(pl.col("morosidad_futura") - pl.col("morosidad")) * 100)
+    .drop_nulls("cambio")
+)
+rho_futuro = stats.spearmanr(futuro["indicadores_en_rojo"], futuro["cambio"])
+por_rojos = (
+    futuro.with_columns(
+        pl.when(pl.col("indicadores_en_rojo") == 0).then(pl.lit("0"))
+        .when(pl.col("indicadores_en_rojo") <= 2).then(pl.lit("1 o 2"))
+        .otherwise(pl.lit("3 o más")).alias("Indicadores en rojo en diciembre")
+    )
+    .group_by("Indicadores en rojo en diciembre")
+    .agg(pl.len().alias("Observaciones"), pl.col("cambio").median().alias("Cambio mediano de la morosidad a 12 meses (pp)"),
+         (pl.col("cambio") > 0).mean().mul(100).alias("Con morosidad mayor (%)"))
+    .sort("Indicadores en rojo en diciembre")
+)
+anticipa_salidas = prueba_salidas.pvalue < 0.05
+anticipa_morosidad = rho_futuro.statistic > 0 and rho_futuro.pvalue < 0.05
+cambio_3_rojos = por_rojos.filter(pl.col("Indicadores en rojo en diciembre") == "3 o más")["Cambio mediano de la morosidad a 12 meses (pp)"][0]
+```
+
+Salidas del sistema. De las entidades que dejaron de reportar, `{python} previas.height` tienen puntaje 12 meses antes de su último mes. La mediana de su percentil entre sus pares en ese momento es `{python} num(previas["percentil_camel"].median(), 2)` (0,5 sería un puntaje típico); prueba de Wilcoxon de que el percentil supera 0,5: p = `{python} num(prueba_salidas.pvalue, 3)`. `{python} "El puntaje de esas entidades ya era peor que el de sus pares un año antes de salir." if anticipa_salidas else "Un año antes de salir, esas entidades no tenían un puntaje significativamente peor que sus pares."` Las salidas mezclan liquidaciones con fusiones de entidades sanas y bajadas a los segmentos 4 y 5, así que la prueba es exigente con el puntaje.
+
+Morosidad futura. Con `{python} futuro.height` observaciones (entidad y diciembre), la correlación de Spearman entre los indicadores en rojo y el cambio de la morosidad en los 12 meses siguientes es `{python} num(rho_futuro.statistic, 3)` (p = `{python} num(rho_futuro.pvalue, 3)`).
+
+```{python}
+tabla(por_rojos, decimales=2)
+```
+
+`{python} "Más rojos anticipan un aumento mayor de la morosidad al año siguiente." if anticipa_morosidad else f"Más rojos no anticipan un aumento de la morosidad al año siguiente: las entidades con 3 o más indicadores en rojo tienen un cambio mediano de {num(cambio_3_rojos, 2)} pp. Las alertas miden el nivel frente a los pares, no la dirección, y un nivel extremo tiende a corregirse en parte al año siguiente (reversión a la media). Para anticipar deterioro conviene leer el semáforo junto con el deterioro a 6 y 12 meses."`
+
+## Colchón patrimonial ante un alza de morosidad
+
+```{python}
+ultima_sens = sensibilidad.filter(pl.col("fecha_corte") == ultimo)
+tabla(
+    ultima_sens.with_columns(
+        pl.col("segmento").replace_strict(ETIQUETA_SEGMENTO).alias("Segmento"),
+        pl.col("escenario").replace_strict({"moderado": "+2 pp", "severo": "+5 pp"}).alias("Escenario"),
+        (pl.col("solvencia") * 100).alias("Solvencia (%)"),
+        (pl.col("solvencia_estresada") * 100).alias("Solvencia estresada (%)"),
+        (pl.col("solvencia_p10_historico") * 100).alias("P10 histórico (%)"),
+    )
+    .sort("Segmento", "Escenario")
+    .select("Segmento", "Escenario", pl.col("entidades").alias("Entidades"), "Solvencia (%)", "Solvencia estresada (%)", "P10 histórico (%)",
+            pl.col("entidades_patrimonio_negativo").alias("Patrimonio negativo"),
+            pl.col("entidades_bajo_p10_historico").alias("Bajo el P10 histórico")),
+    decimales=2,
+)
+```
+
+```{python}
+#| fig-cap: "Escenario severo (+5 pp de morosidad perdida por completo): participación de entidades que quedarían por debajo del percentil 10 histórico de la solvencia de su segmento."
+severo = sensibilidad.filter(pl.col("escenario") == "severo").with_columns(
+    participacion=pl.col("entidades_bajo_p10_historico") / pl.col("entidades")
+)
+fig, ax = plt.subplots()
+lineas_por_segmento(ax, severo, "participacion")
+plt.show()
+```
+
+```{python}
+neg_severo = ultima_sens.filter(pl.col("escenario") == "severo")["entidades_patrimonio_negativo"].sum()
+bajo_severo = ultima_sens.filter(pl.col("escenario") == "severo")["entidades_bajo_p10_historico"].sum()
+total = ultima_sens.filter(pl.col("escenario") == "severo")["entidades"].sum()
+```
+
+En el escenario severo, `{python} "ninguna entidad quedaría" if neg_severo == 0 else f"{neg_severo} entidades quedarían"` con patrimonio negativo y `{python} bajo_severo` de `{python} total` (`{python} pct(bajo_severo / total, 0)`) quedarían por debajo del percentil 10 histórico de su segmento. `{python} "El sistema absorbe la pérdida sin entidades insolventes, pero" if neg_severo == 0 else "Además de las entidades insolventes, quedaría"` con una parte importante de las entidades en una solvencia que antes solo tenía el 10 % más débil. El ejercicio supone que la cartera adicional en mora se pierde por completo y no descuenta las provisiones ya constituidas, así que es una cota exigente.

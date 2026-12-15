@@ -758,8 +758,8 @@ Versión mínima (diciembre de 2026): staging de estados financieros, `mapeo_cue
 Versión mínima (diciembre de 2026): morosidad, liquidez y ROA por segmento en 8 cortes (96 valores), dentro de ±0,10 pp salvo una excepción explicada; la solvencia aproximada no tiene equivalente publicado. En la ampliación se agregan los demás indicadores a la seed.
 
 ### Fase 6 — Análisis y módulo de riesgos
-- [ ] P1 a P7 respondidas con evidencia
-- [ ] H1 a H5 contrastadas
+- [x] P1 a P7 respondidas con evidencia
+- [x] H1 a H5 contrastadas
 - [x] `fct_alertas_riesgo`, `fct_puntaje_camel` y `fct_sensibilidad_solvencia` construidos y probados
 
 ### Fase 7 — Dashboard

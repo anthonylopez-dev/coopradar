@@ -311,3 +311,23 @@ Decisión: la macro envuelve numerador y denominador entre paréntesis, y un tes
 Contexto: la morosidad del sistema salta 2 puntos entre diciembre de 2022 y enero de 2023 por una reclasificación de cartera por vencer a cartera que no devenga intereses, y baja casi todos los diciembres.
 
 Decisión: el análisis trata enero de 2023 como quiebre estructural de la serie de morosidad y compara meses iguales entre años (o promedios anuales) para no confundir la estacionalidad de diciembre con una tendencia. Ver `docs/fuentes.md`.
+
+## 2026-12-15. Quarto instalado con winget
+
+Decisión: Quarto 1.11.9 se instaló con `winget install Posit.Quarto` (instalador MSI oficial, en todo el equipo; la instalación por usuario no está disponible). Los análisis se renderizan con `QUARTO_PYTHON` apuntando al Python del entorno `coopradar`. El informe se renderiza a HTML sin errores.
+
+## 2026-12-15. Paleta de los gráficos
+
+Contexto: la especificación pide la misma paleta en el análisis y en el dashboard, con el verde esmeralda como color principal.
+
+Decisión: esmeralda `#00876c`, naranja `#d65a1f` y azul `#257de0` para los segmentos 1, 2 y 3, y gris `#8a8a8a` para las mutualistas. El trío pasa todas las pruebas de separación para daltonismo (todas las parejas) y de contraste 3:1 sobre fondo blanco. Con cuatro colores ninguna combinación pasa todas las parejas, así que las mutualistas van en gris y siempre con su nombre. El semáforo usa la paleta de estado fija (verde, amarillo, rojo), siempre con etiqueta. Las líneas se rotulan al final en lugar de usar leyenda.
+
+## 2026-12-15. Convenciones del análisis
+
+Decisión:
+
+- Los análisis leen los marts en Parquet (`data/marts/`) con Polars, convirtiendo los `DECIMAL` a `Float64` para que las razones no se trunquen.
+- Las comparaciones entre años usan promedios anuales (razón de sumas de los meses del año) o meses iguales, por la estacionalidad de diciembre; enero de 2023 se trata como quiebre de la serie de morosidad.
+- Las cifras del texto se calculan en línea (`{python}`) y los veredictos de las hipótesis se escriben según el resultado de cada prueba, para que sigan siendo correctos cuando los datos se actualicen.
+- P5 usa K-means sobre nueve rasgos estandarizados y recortados a ±3 desviaciones; el número de perfiles es el de mejor silueta entre 3 y 6, y el nombre de cada perfil sale de sus dos rasgos más alejados del promedio.
+- H5 se contrasta con una regresión de la morosidad mensual del sistema (tendencia, pandemia, después de la pandemia, quiebre de 2023 y diciembre) con errores estándar HAC.

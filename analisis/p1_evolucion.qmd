@@ -1,0 +1,110 @@
+---
+title: "P1. Evolución de los indicadores por segmento"
+subtitle: "¿Cómo evolucionaron morosidad, liquidez, solvencia, rentabilidad y eficiencia por segmento entre 2015 y hoy?"
+---
+
+```{python}
+import matplotlib.pyplot as plt
+import polars as pl
+
+from comun import (
+    ETIQUETA_SEGMENTO, aplicar_estilo, eventos, leer, lineas_por_segmento, mes_anio, pct,
+    sombrear_eventos, tabla,
+)
+
+aplicar_estilo()
+segmentos = leer("agg_indicadores_segmento_mes")
+sistema = leer("agg_indicadores_sistema_mes")
+periodos = eventos()
+ultimo = sistema["fecha_corte"].max()
+
+INDICADORES = {
+    "morosidad": "Morosidad",
+    "liquidez": "Liquidez",
+    "solvencia": "Solvencia aproximada",
+    "roa": "ROA",
+    "eficiencia": "Eficiencia operativa",
+}
+
+
+def promedio_anual(datos: pl.DataFrame, claves: list[str]) -> pl.DataFrame:
+    """Razón de sumas del año: suma de numeradores sobre suma de denominadores de sus meses."""
+    return (
+        datos.with_columns(anio=pl.col("fecha_corte").dt.year())
+        .group_by(["anio", *claves])
+        .agg(
+            [
+                (pl.col(f"{i}_numerador").sum() / pl.col(f"{i}_denominador").sum()).alias(i)
+                for i in INDICADORES
+            ]
+        )
+        .sort(["anio", *claves])
+    )
+
+
+anual_sistema = promedio_anual(sistema, [])
+anual_segmento = promedio_anual(segmentos, ["segmento"])
+
+
+def v(anio: int, indicador: str, decimales: int = 1) -> str:
+    return pct(anual_sistema.filter(pl.col("anio") == anio)[indicador][0], decimales)
+
+
+anio_min_roa = (
+    anual_sistema.filter(pl.col("anio") < ultimo.year).sort("roa")["anio"][0]
+)
+anio_max_moro = (
+    anual_sistema.filter(pl.col("anio") < ultimo.year).sort("morosidad", descending=True)["anio"][0]
+)
+```
+
+La serie va de febrero de 2015 a `{python} mes_anio(ultimo)`. Los indicadores de segmento y sistema son razones de sumas, y las comparaciones entre años usan el promedio del año (suma de numeradores sobre suma de denominadores de sus meses), porque la morosidad baja en casi todos los diciembres. `{python} ultimo.year` incluye solo los meses publicados.
+
+## Series mensuales por segmento
+
+```{python}
+#| fig-cap: "Indicadores mensuales por segmento. Las franjas grises son los periodos de estrés de eventos.csv: pandemia, alza de morosidad y crisis energética."
+fig, ejes = plt.subplots(len(INDICADORES), 1, figsize=(9, 3.1 * len(INDICADORES)), sharex=True)
+for n, (eje, (indicador, nombre)) in enumerate(zip(ejes, INDICADORES.items(), strict=True)):
+    sombrear_eventos(eje, periodos, rotular=n == 0)
+    lineas_por_segmento(eje, segmentos, indicador)
+    eje.set_title(nombre, loc="left", fontsize=11, pad=28 if n == 0 else 8)
+fig.tight_layout()
+plt.show()
+```
+
+## Promedio anual del sistema (%)
+
+```{python}
+tabla(
+    anual_sistema.with_columns([(pl.col(i) * 100) for i in INDICADORES])
+    .with_columns(pl.col("anio").cast(pl.String))
+    .rename({"anio": "Año", **INDICADORES}),
+    decimales=2,
+)
+```
+
+## Cambio entre 2019 y 2025 por segmento (puntos porcentuales)
+
+2019 es el último año completo antes de la pandemia y 2025 el último año completo de datos.
+
+```{python}
+cambio = (
+    anual_segmento.filter(pl.col("anio").is_in([2019, 2025]))
+    .pivot(on="anio", index="segmento", values=list(INDICADORES))
+    .select(
+        pl.col("segmento").replace_strict(ETIQUETA_SEGMENTO).alias("Segmento"),
+        *[((pl.col(f"{i}_2025") - pl.col(f"{i}_2019")) * 100).alias(n) for i, n in INDICADORES.items()],
+    )
+    .sort("Segmento")
+)
+tabla(cambio, decimales=2)
+```
+
+## Lectura
+
+- Morosidad: el promedio del sistema pasa de `{python} v(2019, "morosidad")` en 2019 a `{python} v(2025, "morosidad")` en 2025; el año más alto es `{python} anio_max_moro`. Durante la pandemia se mantuvo cerca de su nivel previo (`{python} v(2020, "morosidad")` en 2020 y `{python} v(2021, "morosidad")` en 2021) y la subida llega desde 2023. El salto de enero de 2023 es en parte una reclasificación de cartera (ver `docs/fuentes.md`), así que esa subida está sobrestimada.
+- Liquidez: sube de `{python} v(2019, "liquidez")` en 2019 a `{python} v(2025, "liquidez")` en 2025. Las cooperativas guardan más fondos disponibles por cada dólar de depósitos de corto plazo.
+- Solvencia aproximada: baja de `{python} v(2019, "solvencia")` a `{python} v(2025, "solvencia")`, porque el patrimonio creció menos que el activo.
+- ROA: cae de `{python} v(2019, "roa", 2)` a `{python} v(2025, "roa", 2)`, con el mínimo en `{python} anio_min_roa`.
+- Eficiencia: los gastos de operación pasan de equivaler al `{python} v(2019, "eficiencia", 0)` del margen financiero neto en 2019 al `{python} v(2025, "eficiencia", 0)` en 2025. Como ese margen ya descuenta las provisiones, el aumento recoge tanto el gasto operativo como el costo del deterioro de la cartera.
