@@ -1,0 +1,34 @@
+name: coopradar
+version: "0.1.0"
+config-version: 2
+profile: coopradar
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  coopradar:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  coopradar:
+    +schema: seeds
+    mapeo_cuentas:
+      +column_types:
+        codigo_cuenta: varchar
+        rubro: varchar
+        signo: integer
+        vigente_desde: date
+        vigente_hasta: date
+        nota: varchar

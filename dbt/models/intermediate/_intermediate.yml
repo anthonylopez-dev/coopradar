@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: int_entidad_mes
+    description: Segmento y razón social de cada entidad en cada fecha de corte.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, fecha_corte]
+
+  - name: int_saldos_por_rubro
+    description: >
+      Saldo de cada rubro por entidad y mes, con `mapeo_cuentas` aplicado según vigencia y signo.
+      Los saldos vacíos cuentan como cero.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, fecha_corte, rubro]
+
+  - name: int_indicadores_entidad_mes
+    description: >
+      Rubros, numeradores, denominadores e indicadores por entidad y mes. Fórmulas en
+      docs/diccionario_indicadores.md.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, fecha_corte]

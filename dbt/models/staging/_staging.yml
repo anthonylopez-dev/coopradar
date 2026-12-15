@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stg_seps__estados_financieros
+    description: >
+      Estados financieros tipados. Grano: entidad × fecha de corte × cuenta. El saldo es NULL
+      cuando la SEPS lo publica vacío (desde 2023).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, fecha_corte, codigo_cuenta]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "fecha_corte = last_day(fecha_corte)"
+    columns:
+      - name: ruc
+        description: RUC de la entidad (13 dígitos, como texto).
+        data_tests: [not_null]
+      - name: fecha_corte
+        description: Último día del mes de corte.
+        data_tests: [not_null]
+      - name: codigo_cuenta
+        description: Código del Catálogo Único de Cuentas (1, 2, 4 o 6 dígitos).
+        data_tests: [not_null]
+      - name: segmento
+        description: Segmento de la entidad en la fecha de corte.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_segmento')
+                field: segmento
+      - name: saldo
+        description: Saldo en USD.

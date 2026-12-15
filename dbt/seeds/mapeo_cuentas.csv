@@ -1,0 +1,66 @@
+codigo_cuenta,rubro,signo,vigente_desde,vigente_hasta,nota
+1,activo,1,2015-02-28,,Activo
+3,patrimonio,1,2015-02-28,,Patrimonio
+5,ingresos,1,2015-02-28,,Ingresos
+4,gastos,1,2015-02-28,,Gastos
+14,cartera_bruta,1,2015-02-28,,Cartera de créditos
+1499,cartera_bruta,-1,2015-02-28,,(provisiones para créditos incobrables)
+1425,cartera_improductiva,1,2015-02-28,,Cartera de crédito productivo que no devenga intereses
+1426,cartera_improductiva,1,2015-02-28,,Cartera de crédito de consumo que no devenga intereses
+1427,cartera_improductiva,1,2015-02-28,,Cartera de crédito inmobiliario que no devenga intereses
+1428,cartera_improductiva,1,2015-02-28,,Cartera de microcrédito que no devenga intereses
+1429,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito productivo que no devenga intereses
+1430,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario que no devenga intereses
+1431,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario que no devenga intereses
+1432,cartera_improductiva,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público que no devenga intereses
+1433,cartera_improductiva,1,2015-02-28,,Cartera de crédito productivo refinanciada que no devenga intereses
+1434,cartera_improductiva,1,2015-02-28,,Cartera de crédito de consumo refinanciada que no devenga intereses
+1435,cartera_improductiva,1,2015-02-28,,Cartera de crédito inmobiliario refinanciada que no devenga intereses
+1436,cartera_improductiva,1,2015-02-28,,Cartera microcrédito refinanciada que no devenga intereses
+1437,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito productivo refinanciada que no devenga intereses
+1438,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario refinanciada que no devenga intereses
+1439,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario refinanciada que no devenga intereses
+1440,cartera_improductiva,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público refinanciada que no devenga intereses
+1441,cartera_improductiva,1,2015-02-28,,Cartera de crédito productivo reestructurada que no devenga intereses
+1442,cartera_improductiva,1,2015-02-28,,Cartera de crédito de consumo reestructurada que no devenga intereses
+1443,cartera_improductiva,1,2015-02-28,,Cartera de crédito inmobiliario reestructurada que no devenga intereses
+1444,cartera_improductiva,1,2015-02-28,,Cartera microcrédito reestructurada que no devenga intereses
+1445,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito productivo reestructurada que no devenga intereses
+1446,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario reestructurada que no devenga intereses
+1447,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario reestructurada que no devenga intereses
+1448,cartera_improductiva,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público reestructurada que no devenga intereses
+1449,cartera_improductiva,1,2015-02-28,,Cartera de crédito productivo vencida
+1450,cartera_improductiva,1,2015-02-28,,Cartera de crédito de consumo vencida
+1451,cartera_improductiva,1,2015-02-28,,Cartera de crédito inmobiliario vencida
+1452,cartera_improductiva,1,2015-02-28,,Cartera de microcrédito vencida
+1453,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito productivo vencida
+1454,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario vencida
+1455,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario vencida
+1456,cartera_improductiva,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público vencida
+1457,cartera_improductiva,1,2015-02-28,,Cartera de crédito productivo refinanciada vencida
+1458,cartera_improductiva,1,2015-02-28,,Cartera de crédito de consumo refinanciada vencida
+1459,cartera_improductiva,1,2015-02-28,,Cartera de crédito inmobiliario refinanciada vencida
+1460,cartera_improductiva,1,2015-02-28,,Cartera de microcrédito refinanciada vencida
+1461,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito productivo refinanciada vencida
+1462,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario refinanciada vencida
+1463,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario refinanciada vencida
+1464,cartera_improductiva,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público refinanciada vencida
+1465,cartera_improductiva,1,2015-02-28,,Cartera de crédito productivo reestructurada vencida
+1466,cartera_improductiva,1,2015-02-28,,Cartera de crédito de consumo reestructurada vencida
+1467,cartera_improductiva,1,2015-02-28,,Cartera de crédito inmobiliario reestructurada vencida
+1468,cartera_improductiva,1,2015-02-28,,Cartera de microcrédito reestructurada vencida
+1469,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito productivo reestructurada vencida
+1470,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario reestructurada vencida
+1471,cartera_improductiva,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario reestructurada vencida
+1472,cartera_improductiva,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público reestructurada vencida
+1479,cartera_improductiva,1,2015-02-28,,Cartera de crédito educativo que no devenga intereses
+1481,cartera_improductiva,1,2015-02-28,,Cartera de crédito educativo refinanciada que no devenga intereses
+1483,cartera_improductiva,1,2015-02-28,,Cartera de crédito educativo reestructurada que no devenga intereses
+1485,cartera_improductiva,1,2015-02-28,,Cartera de crédito educativo vencida
+1487,cartera_improductiva,1,2015-02-28,,Cartera de crédito educativo refinanciada vencida
+1489,cartera_improductiva,1,2015-02-28,,Cartera de crédito educativo reestructurada vencida
+11,fondos_disponibles,1,2015-02-28,,Fondos disponibles
+2101,depositos_corto_plazo,1,2015-02-28,,Depósitos a la vista
+2102,depositos_corto_plazo,1,2015-02-28,,Operaciones de reporto
+210305,depositos_corto_plazo,1,2015-02-28,,De 1 a 30 días
+210310,depositos_corto_plazo,1,2015-02-28,,De 31 a 90 días

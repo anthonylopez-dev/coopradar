@@ -177,6 +177,8 @@ Las fechas de modificación de los archivos coinciden: el zip de estados financi
 
 - Diccionario de variables de estados financieros mensuales: siete variables, datos desde febrero de 2015, cuentas del Catálogo Único de Cuentas a 1, 2, 4 y 6 dígitos. El catálogo vigente está en https://www.seps.gob.ec/catalogo-unico-de-cuentas-esfps/.
 - Metodología de la operación estadística del SFPS, versión 2.0: periodicidad mensual, publicación según el calendario estadístico y lista de indicadores oficiales (morosidad por tipo de crédito, cobertura, eficiencia, ROA, ROE, intermediación, liquidez y solvencia). Las fórmulas están en la "Ficha metodológica de indicadores", que se consulta en la fase 4.
+- Ficha metodológica de indicadores financieros, versión 3.0 (julio de 2026): fórmula, cuentas y sintaxis SPSS de cada indicador oficial. Es la fuente de `dbt/seeds/mapeo_cuentas.csv` (ver `docs/diccionario_indicadores.md`). Separa los cálculos de cartera hasta abril de 2021 y desde mayo de 2021, igual que los datos. Se descargó de la tabla "Documentación Adicional" del portal, que se carga desde `admin-ajax.php` (permitido por `robots.txt`).
+- La misma tabla enlaza una versión 4.0 de la metodología de la operación estadística (agosto de 2026), posterior a la 2.0 revisada aquí.
 - El diccionario de la base de volumen de crédito no figura en el HTML de la página (la tabla de documentación se carga con JavaScript). La estructura de esa base se documentó a partir de los datos.
 
 ## Diferencias con la especificación

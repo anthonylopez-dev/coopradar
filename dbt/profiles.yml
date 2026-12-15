@@ -1,0 +1,7 @@
+coopradar:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('COOPRADAR_DB', '../data/coopradar.duckdb') }}"
+      threads: 4

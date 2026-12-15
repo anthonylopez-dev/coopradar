@@ -453,7 +453,7 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 - `dim_tipo_credito` (desde volumen de crédito)
 - `dim_geografia` (provincia, cantón y parroquia, desde volumen de crédito)
 - `fct_saldos_mensuales` (entidad × mes × cuenta)
-- `fct_indicadores_mensuales` (entidad × mes, una columna por indicador; incluye la mezcla de cartera por tipo de crédito calculada con las cuentas 14)
+- `fct_indicadores_mensuales` (entidad × mes, una columna por indicador con su numerador y su denominador para la razón de sumas; incluye la mezcla de cartera por tipo de crédito calculada con las cuentas 14)
 - `fct_volumen_credito` (mes × segmento × tipo de crédito × geografía; sin entidad)
 - `fct_concentracion` (mes × segmento: HHI y participación de las N mayores)
 - `fct_alertas_riesgo` (entidad × mes × indicador: valor, percentil, semáforo, deterioro a 6 y 12 meses)
@@ -485,11 +485,11 @@ Se calculan por entidad y mes. **Para segmento y sistema se usa la razón de sum
 
 | Indicador | Fórmula conceptual | Lectura | Cuentas de referencia (a validar) |
 |---|---|---|---|
-| Morosidad de cartera | Cartera improductiva / cartera bruta | Más alto = peor | Subcuentas de 14: cartera que no devenga intereses y vencida |
+| Morosidad de cartera | Cartera improductiva / cartera bruta | Más alto = peor | (1425 a 1472, 1479 a 1489 impares) / (14 − 1499) |
 | Cobertura de cartera improductiva | Provisiones / cartera improductiva | Más alto = mejor | 1499 (valor absoluto) |
-| Liquidez | Fondos disponibles / depósitos de corto plazo | Más alto = más holgura | 11; 2101 y depósitos a plazo de corto vencimiento |
-| Solvencia aproximada | Patrimonio / activo total | Más alto = más colchón | 3 / 1 |
-| ROA | Resultado anualizado / activo promedio | Más alto = mejor | (5 − 4) / 1 |
+| Liquidez | Fondos disponibles / depósitos de corto plazo | Más alto = más holgura | 11 / (2101 + 2102 + 210305 + 210310) |
+| Solvencia aproximada | (Patrimonio + resultado del año no cerrado) / activo total | Más alto = más colchón | (3 + 5 − 4) / 1 de enero a noviembre; 3 / 1 en diciembre |
+| ROA | Resultado anualizado / activo promedio | Más alto = mejor | (5 − 4) × 12 / mes sobre el activo promedio; en diciembre, sobre el activo de diciembre |
 | ROE | Resultado anualizado / patrimonio promedio | Más alto = mejor | (5 − 4) / 3 |
 | Eficiencia operativa | Gastos de operación / margen financiero | Más bajo = mejor | 45 y cuentas de margen |
 | Intermediación | Cartera bruta / (depósitos a la vista + a plazo) | Cuánto de lo captado se presta | 14 / (2101 + 2103) |
@@ -498,8 +498,9 @@ Se calculan por entidad y mes. **Para segmento y sistema se usa la razón de sum
 
 **Reglas de cálculo:**
 - Ingresos y gastos son acumulados del año. Resultado anualizado = resultado acumulado × 12 / número de mes.
-- Promedios: saldo promedio = media de los saldos mensuales desde diciembre del año anterior hasta el mes de corte.
-- División por cero o denominador nulo → `NULL`, nunca cero.
+- Promedios: saldo promedio = media de los saldos mensuales desde diciembre del año anterior hasta el mes de corte. Si falta alguno de esos meses, el indicador es `NULL`, como en la ficha de la SEPS.
+- ROA en diciembre: resultado del año sobre el activo de diciembre, sin promedio, como en la ficha de la SEPS.
+- División con denominador nulo, cero o negativo → `NULL`, nunca cero.
 - Los códigos exactos se fijan en `mapeo_cuentas.csv` contra el Catálogo Único de Cuentas vigente y la ficha metodológica de indicadores de la SEPS.
 - Cada fórmula se documenta en `docs/diccionario_indicadores.md` y en las descripciones de dbt.
 
@@ -744,6 +745,8 @@ En la versión mínima la fase 3 cubre solo estados financieros. Volumen de cré
 - [ ] `mapeo_cuentas.csv` con fuentes documentadas
 - [ ] Intermediate y marts de la sección 11
 - [ ] Tests de datos, incluida la cuadratura, pasan
+
+Versión mínima (diciembre de 2026): staging de estados financieros, `mapeo_cuentas.csv` para morosidad, solvencia, liquidez y ROA, `int_entidad_mes`, `int_saldos_por_rubro`, `int_indicadores_entidad_mes`, `dim_entidad`, `dim_segmento`, `dim_cuenta`, `fct_indicadores_mensuales` y los dos agregados, con 42 tests de datos (incluida la cuadratura) que pasan. Las casillas se marcan al completar la ampliación.
 
 ### Fase 5 — Validación
 - [ ] Tolerancia de validación acordada

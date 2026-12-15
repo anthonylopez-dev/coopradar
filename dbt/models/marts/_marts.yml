@@ -1,0 +1,105 @@
+version: 2
+
+models:
+  - name: dim_segmento
+    description: Segmentos de la base y el grupo de pares que usa cada uno.
+    columns:
+      - name: segmento
+        data_tests: [unique, not_null]
+      - name: grupo_pares
+        description: Grupo para percentiles, alertas y puntaje CAMEL.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['SEGMENTO 1', 'SEGMENTO 2', 'SEGMENTO 3']
+
+  - name: dim_entidad
+    description: Una fila por entidad que reportó alguna vez, activa o no.
+    columns:
+      - name: ruc
+        description: Clave de la entidad.
+        data_tests: [unique, not_null]
+      - name: razon_social
+        description: Razón social del último mes reportado.
+      - name: segmento_actual
+        description: Segmento del último mes reportado.
+      - name: activa
+        description: Verdadero si reporta en el último corte disponible.
+
+  - name: dim_cuenta
+    description: Cuentas del Catálogo Único de Cuentas que aparecen en la base, con su nivel.
+    columns:
+      - name: codigo_cuenta
+        data_tests: [unique, not_null]
+      - name: nivel
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['elemento', 'grupo', 'cuenta', 'subcuenta']
+
+  - name: fct_indicadores_mensuales
+    description: >
+      Indicadores por entidad y mes, con sus numeradores y denominadores para agregar con razón de
+      sumas. Razones como decimales; NULL si el denominador es nulo, cero o negativo.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, fecha_corte]
+    columns:
+      - name: ruc
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_entidad')
+                field: ruc
+      - name: segmento
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_segmento')
+                field: segmento
+      - name: morosidad
+        description: Cartera improductiva / cartera bruta.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: solvencia
+        description: (Patrimonio + resultado del año no cerrado) / activo.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                max_value: 1
+      - name: liquidez
+        description: Fondos disponibles / depósitos de corto plazo.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: roa
+        description: Resultado anualizado / activo promedio (activo de diciembre en diciembre).
+      - name: solvencia_denominador
+        description: Activo total.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: agg_indicadores_segmento_mes
+    description: Indicadores por segmento y mes, como razón de sumas.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [fecha_corte, segmento]
+
+  - name: agg_indicadores_sistema_mes
+    description: Indicadores del sistema (segmentos 1, 2, 3 y mutualistas) por mes, como razón de sumas.
+    columns:
+      - name: fecha_corte
+        data_tests: [unique, not_null]
