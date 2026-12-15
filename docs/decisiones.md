@@ -125,3 +125,39 @@ Descartado: usar el nombre del archivo como clave, porque un archivo renombrado 
 Contexto: `dbt/profiles.yml` lee `COOPRADAR_DB` desde la carpeta `dbt/`, y el valor por defecto de `.env.example` es `../data/coopradar.duckdb`.
 
 Decisión: `config.py` interpreta una ruta relativa en `COOPRADAR_DB` desde `dbt/`, de modo que Python y dbt abren la misma base con la misma variable. `COOPRADAR_DATA_DIR` sigue siendo relativa a la raíz del repositorio.
+
+## 2026-12-15. ROA como en la ficha de la SEPS
+
+Contexto: la especificación define el ROA como resultado anualizado sobre activo promedio. La ficha metodológica de la SEPS (v3.0) hace lo mismo de enero a noviembre, pero en diciembre divide el resultado del año por el activo de diciembre, y deja el indicador vacío si falta algún mes del promedio.
+
+Decisión: se sigue la ficha, para poder validar contra los boletines. El ROA es NULL de enero a noviembre de 2015 (no hay diciembre de 2014) y en los meses en que una entidad nueva no tiene completo el periodo desde diciembre anterior.
+
+Descartado: activo promedio también en diciembre, que deja una serie homogénea pero no cuadra con los boletines.
+
+## 2026-12-15. Solvencia aproximada con el resultado del año
+
+Contexto: la especificación define la solvencia aproximada como patrimonio / activo (3 / 1). De enero a noviembre la cuenta 3 no incluye el resultado del año, que se cierra en el patrimonio en diciembre, así que 3 / 1 salta cada diciembre. La solvencia oficial usa patrimonio técnico, que no es público.
+
+Decisión: (3 + 5 − 4) / 1 de enero a noviembre y 3 / 1 en diciembre, sin anualizar.
+
+Descartado: 3 / 1 literal; el FK de la ficha, que además resta otros ingresos y cambió de fórmula en marzo de 2025.
+
+## 2026-12-15. División con denominador no positivo
+
+Decisión: un indicador es NULL cuando el denominador es nulo, cero o negativo. Un numerador negativo se conserva.
+
+Descartado: la regla de la ficha de la SEPS, que pone cero cuando el numerador o el denominador no son positivos y confunde "sin dato" con "cero".
+
+## 2026-12-15. Indicadores con numerador y denominador
+
+Contexto: segmento y sistema se calculan como razón de sumas, y Power BI también necesitará agregar por grupos arbitrarios.
+
+Decisión: `fct_indicadores_mensuales` guarda, junto a cada indicador, su numerador y su denominador. Los agregados suman ambos solo para las entidades que tienen denominador.
+
+## 2026-12-15. `mapeo_cuentas.csv` desde la ficha y los datos
+
+Decisión: los códigos salen de la sintaxis de la ficha metodológica v3.0, y cada uno se comprobó contra la base cargada (existe, tiene la descripción esperada y el signo esperado). Las cuentas de la segmentación del crédito anterior a mayo de 2021 llevan `vigente_hasta = 2021-04-30`. Un test de dbt exige que cada código del mapeo exista en `dim_cuenta`.
+
+## 2026-12-15. Esquemas de DuckDB sin prefijo
+
+Decisión: los modelos se crean en los esquemas `staging`, `intermediate`, `marts` y `seeds`, junto a `raw`, con una macro `generate_schema_name` que quita el prefijo del target que dbt añade por defecto. La clave de `dim_entidad` es el RUC.

@@ -1,0 +1,43 @@
+version: 2
+
+seeds:
+  - name: mapeo_cuentas
+    description: >
+      Cuentas del Catálogo Único de Cuentas que forman cada rubro, según la ficha metodológica de
+      indicadores financieros de la SEPS (v3.0, 2026). Cada código se comprobó contra la base de
+      estados financieros.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [codigo_cuenta, rubro, vigente_desde]
+    columns:
+      - name: codigo_cuenta
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_cuenta')
+                field: codigo_cuenta
+      - name: rubro
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - activo
+                  - patrimonio
+                  - ingresos
+                  - gastos
+                  - cartera_bruta
+                  - cartera_improductiva
+                  - fondos_disponibles
+                  - depositos_corto_plazo
+      - name: signo
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, -1]
+                quote: false
+      - name: vigente_desde
+        data_tests: [not_null]
