@@ -584,70 +584,9 @@ Cada hipótesis se acepta o se rechaza con evidencia; ambos resultados son váli
 
 ## 17. Orquestación (GitHub Actions)
 
-`.github/workflows/pipeline_mensual.yml` (base). El día 22 ya está publicada la base de estados financieros del mes anterior (sale hacia el día 15, y la de diciembre el 21 de enero); volumen de crédito, que sale a fin de mes, queda con dos meses de rezago.
+`.github/workflows/pipeline_mensual.yml` corre el día 22 de cada mes a las 13:17 UTC y también a mano (`workflow_dispatch`). El día 22 ya está publicada la base de estados financieros del mes anterior (sale hacia el día 15, y la de diciembre el 21 de enero); volumen de crédito, que sale a fin de mes, queda con dos meses de rezago.
 
-```yaml
-name: Pipeline mensual
-
-on:
-  schedule:
-    - cron: "17 13 22 * *"   # día 22 de cada mes, 13:17 UTC
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  pipeline:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash -el {0}
-    env:
-      COOPRADAR_DB: ${{ github.workspace }}/data/coopradar.duckdb
-      COOPRADAR_DATA_DIR: data
-      SEPS_URL_ESTADISTICAS: https://estadisticas.seps.gob.ec/index.php/estadisticas-sfps/
-      HTTP_USER_AGENT: coopradar/0.1 (proyecto academico de analisis de datos)
-      HTTP_PAUSA_SEGUNDOS: "2"
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: conda-incubator/setup-miniconda@v3
-        with:
-          miniforge-version: latest
-          environment-file: environment.yml
-          activate-environment: coopradar
-
-      - name: Extraer y cargar
-        run: |
-          python -m coopradar extraer
-          python -m coopradar cargar
-
-      - name: Transformar y probar (dbt)
-        working-directory: dbt
-        run: |
-          dbt deps
-          dbt seed
-          dbt build
-
-      - name: Exportar marts
-        run: python -m coopradar exportar
-
-      - name: Publicar marts en el release datos-latest
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view datos-latest >/dev/null 2>&1 || gh release create datos-latest --title "Datos más recientes" --notes "Marts generados por el pipeline mensual"
-          gh release upload datos-latest data/marts/*.parquet --clobber
-
-      - name: Versionar exportaciones web
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add exports/web
-          git diff --cached --quiet || git commit -m "datos: actualizar exportaciones web"
-          git push
-```
+Pasos: crear el entorno con `environment.yml` (Miniforge), extraer y cargar, `dbt deps`, `dbt seed` y `dbt build`, exportar Parquet y JSON, subir los Parquet al release `datos-latest` (lo crea si no existe) y versionar `exports/web` con un commit de `github-actions[bot]` si cambió. Usa `concurrency` para que no corran dos ejecuciones a la vez y tiene un límite de 90 minutos.
 
 Notas:
 - Cada ejecución descarga todo el histórico del portal (20 zips, unos 664 MB comprimidos) y no conserva `data/raw` entre ejecuciones. La caché de Actions no sirve: GitHub la borra a los 7 días sin uso.
@@ -658,7 +597,7 @@ Notas:
 
 ## 18. Exportaciones para la web
 
-`exportacion.py` genera en `exports/web/` archivos JSON livianos (agregados, sin datos por cuenta). En la versión mínima `exportar` produce solo los Parquet de `data/marts/`; los JSON llegan en la fase 10, cuando se define su formato:
+`exportacion.py` genera en `exports/web/` archivos JSON livianos (agregados, sin datos por cuenta ni por entidad). Las listas llevan un registro por línea, con fechas ISO y razones con seis decimales; el formato puede ajustarse en la fase 10, cuando se diseñe la web:
 
 | Archivo | Contenido |
 |---|---|

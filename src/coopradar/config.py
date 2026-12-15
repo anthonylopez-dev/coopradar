@@ -16,6 +16,8 @@ def _resolver(valor: str, base: Path) -> Path:
 
 DIR_DATOS = _resolver(os.getenv("COOPRADAR_DATA_DIR", "data"), RAIZ)
 DIR_RAW = DIR_DATOS / "raw"
+# Exportaciones livianas para el portafolio web; sí se versionan.
+DIR_WEB = RAIZ / "exports" / "web"
 # COOPRADAR_DB se interpreta relativa a dbt/, igual que en dbt/profiles.yml
 RUTA_DB = _resolver(os.getenv("COOPRADAR_DB", "../data/coopradar.duckdb"), RAIZ / "dbt")
 URL_ESTADISTICAS = os.getenv(
