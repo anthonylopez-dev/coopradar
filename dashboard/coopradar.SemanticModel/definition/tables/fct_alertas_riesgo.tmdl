@@ -1,0 +1,86 @@
+table fct_alertas_riesgo
+	lineageTag: 191305d1-52a4-59e7-a5f0-3373393902a3
+
+	column ruc
+		dataType: string
+		lineageTag: e863fc95-7fe4-5586-bdc1-e1161110e964
+		summarizeBy: none
+		sourceColumn: ruc
+
+	column fecha_corte
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: e5aefe81-c1c8-50a4-b7d2-021bac19beb3
+		summarizeBy: none
+		sourceColumn: fecha_corte
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column indicador
+		dataType: string
+		lineageTag: 4965037f-02c8-53b3-a2a9-c51c4b358e68
+		summarizeBy: none
+		sourceColumn: indicador
+
+	column grupo_pares
+		dataType: string
+		lineageTag: 347d1669-2bc5-5250-bd61-7bbe07b71342
+		summarizeBy: none
+		sourceColumn: grupo_pares
+
+	column valor
+		dataType: double
+		lineageTag: 2d2e687e-deb0-59c8-8b0e-6f42f17ccf9c
+		summarizeBy: none
+		sourceColumn: valor
+
+	column percentil
+		dataType: double
+		lineageTag: cd72279a-3e6b-5621-8140-2979f6f0793f
+		summarizeBy: none
+		sourceColumn: percentil
+
+	column percentil_riesgo
+		dataType: double
+		lineageTag: beed4991-da85-5c1a-a0d2-2f6def756392
+		summarizeBy: none
+		sourceColumn: percentil_riesgo
+
+	column entidades_pares
+		dataType: int64
+		lineageTag: 1183bb70-d1e8-5e18-979b-8ebb6019c2d2
+		summarizeBy: none
+		sourceColumn: entidades_pares
+
+	column direccion_riesgo
+		dataType: string
+		lineageTag: 3d50dd44-6093-5282-bd1e-d8b90af0bd14
+		summarizeBy: none
+		sourceColumn: direccion_riesgo
+
+	column semaforo
+		dataType: string
+		lineageTag: 6b78154f-c2a5-5129-acf5-aab1695268ab
+		summarizeBy: none
+		sourceColumn: semaforo
+
+	column deterioro_6m
+		dataType: double
+		lineageTag: 0e0a1cf2-27b7-59a8-8434-c6dd9bd837bc
+		summarizeBy: none
+		sourceColumn: deterioro_6m
+
+	column deterioro_12m
+		dataType: double
+		lineageTag: d1525910-05b6-5130-b3f3-56429f758cff
+		summarizeBy: none
+		sourceColumn: deterioro_12m
+
+	partition fct_alertas_riesgo = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_alertas_riesgo.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"ruc", type text}, {"fecha_corte", type date}, {"indicador", type text}, {"grupo_pares", type text}, {"valor", type number}, {"percentil", type number}, {"percentil_riesgo", type number}, {"entidades_pares", Int64.Type}, {"direccion_riesgo", type text}, {"semaforo", type text}, {"deterioro_6m", type number}, {"deterioro_12m", type number}})
+				in
+				    Tipos

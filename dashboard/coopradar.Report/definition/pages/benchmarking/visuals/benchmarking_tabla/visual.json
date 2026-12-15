@@ -1,0 +1,102 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "benchmarking_tabla",
+  "position": {
+    "x": 640,
+    "y": 96,
+    "z": 3,
+    "width": 616,
+    "height": 288,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_alertas_riesgo"
+                    }
+                  },
+                  "Property": "indicador"
+                }
+              },
+              "queryRef": "fct_alertas_riesgo.indicador",
+              "nativeQueryRef": "indicador"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Valor (último mes)"
+                }
+              },
+              "queryRef": "_Medidas.Valor (último mes)",
+              "nativeQueryRef": "Valor (último mes)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Percentil de riesgo (último mes)"
+                }
+              },
+              "queryRef": "_Medidas.Percentil de riesgo (último mes)",
+              "nativeQueryRef": "Percentil de riesgo (último mes)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Semáforo (último mes)"
+                }
+              },
+              "queryRef": "_Medidas.Semáforo (último mes)",
+              "nativeQueryRef": "Semáforo (último mes)"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Indicadores del último mes'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

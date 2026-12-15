@@ -1,0 +1,4 @@
+expression RutaMarts = "C:\Proyectos\Cooperativa\data\marts\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 6f803ac5-93bc-5758-be9e-0c874f76bede
+
+	annotation PBI_ResultType = Text

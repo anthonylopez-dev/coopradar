@@ -1,0 +1,86 @@
+table fct_sensibilidad_solvencia
+	lineageTag: bfd47acf-583a-51e1-9f7e-ed0577ea4808
+
+	column fecha_corte
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 76ac401f-60ae-5372-bfa4-524c2461e786
+		summarizeBy: none
+		sourceColumn: fecha_corte
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column segmento
+		dataType: string
+		lineageTag: 6222ce00-800f-5ea1-a479-5d3c085f9cd0
+		summarizeBy: none
+		sourceColumn: segmento
+
+	column escenario
+		dataType: string
+		lineageTag: 1994ef1b-b9ff-57a6-abf2-183277f08bf3
+		summarizeBy: none
+		sourceColumn: escenario
+
+	column solvencia_p10_historico
+		dataType: double
+		lineageTag: 78dab94a-aece-5d29-8f94-007b4b1ae9e0
+		summarizeBy: none
+		sourceColumn: solvencia_p10_historico
+
+	column entidades
+		dataType: int64
+		lineageTag: 0f38a841-431e-5a7e-88d0-980d53f2caf1
+		summarizeBy: none
+		sourceColumn: entidades
+
+	column activo
+		dataType: double
+		lineageTag: 740babf4-5677-5181-b0de-b8e7f143bd27
+		summarizeBy: none
+		sourceColumn: activo
+
+	column patrimonio
+		dataType: double
+		lineageTag: 878c0bfd-ed21-5d1e-8509-e6dafab5f722
+		summarizeBy: none
+		sourceColumn: patrimonio
+
+	column perdida
+		dataType: double
+		lineageTag: 7abb384c-24e5-590c-9a27-83ce4084c75b
+		summarizeBy: none
+		sourceColumn: perdida
+
+	column solvencia
+		dataType: double
+		lineageTag: 7e400e3e-1f7e-5e18-8950-4751a2205ce1
+		summarizeBy: none
+		sourceColumn: solvencia
+
+	column solvencia_estresada
+		dataType: double
+		lineageTag: 57d4ffde-0cb6-562f-839f-24d18aa887d4
+		summarizeBy: none
+		sourceColumn: solvencia_estresada
+
+	column entidades_patrimonio_negativo
+		dataType: int64
+		lineageTag: 5e2f0b18-e1f3-552d-b936-58ce191a2047
+		summarizeBy: none
+		sourceColumn: entidades_patrimonio_negativo
+
+	column entidades_bajo_p10_historico
+		dataType: int64
+		lineageTag: 26aae228-2f8d-5aa0-b0dc-851386257d9c
+		summarizeBy: none
+		sourceColumn: entidades_bajo_p10_historico
+
+	partition fct_sensibilidad_solvencia = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_sensibilidad_solvencia.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"fecha_corte", type date}, {"segmento", type text}, {"escenario", type text}, {"solvencia_p10_historico", type number}, {"entidades", Int64.Type}, {"activo", type number}, {"patrimonio", type number}, {"perdida", type number}, {"solvencia", type number}, {"solvencia_estresada", type number}, {"entidades_patrimonio_negativo", Int64.Type}, {"entidades_bajo_p10_historico", Int64.Type}})
+				in
+				    Tipos

@@ -1,0 +1,85 @@
+table fct_puntaje_camel
+	lineageTag: 27ce0ab7-019f-5dbb-94e1-1e4d0d43cfd6
+
+	column ruc
+		dataType: string
+		lineageTag: 7bfc8526-b4aa-500b-bad5-103c00ae936b
+		summarizeBy: none
+		sourceColumn: ruc
+
+	column fecha_corte
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: c0b3ec75-341a-52d3-9de2-047d96dc2bcc
+		summarizeBy: none
+		sourceColumn: fecha_corte
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column segmento
+		dataType: string
+		lineageTag: 7e0cc542-c62d-5d19-a672-7bc390c9c7da
+		summarizeBy: none
+		sourceColumn: segmento
+
+	column componente_c
+		dataType: double
+		lineageTag: 9450cceb-62c9-5d09-a3b1-273081624f1e
+		summarizeBy: none
+		sourceColumn: componente_c
+
+	column componente_a
+		dataType: double
+		lineageTag: c008bd62-ac73-56f6-baa7-cec11a8c9129
+		summarizeBy: none
+		sourceColumn: componente_a
+
+	column componente_m
+		dataType: double
+		lineageTag: bf613dbb-b0b0-5261-9142-c9be5867a4a4
+		summarizeBy: none
+		sourceColumn: componente_m
+
+	column componente_e
+		dataType: double
+		lineageTag: 985de05d-48bd-5220-a9eb-47d98a2d27f4
+		summarizeBy: none
+		sourceColumn: componente_e
+
+	column componente_l
+		dataType: double
+		lineageTag: 1b3f2baa-5f94-502b-85a9-3a015144fb96
+		summarizeBy: none
+		sourceColumn: componente_l
+
+	column puntaje_compuesto
+		dataType: double
+		lineageTag: 806b819c-4efd-5d55-aebc-73d03d342a65
+		summarizeBy: none
+		sourceColumn: puntaje_compuesto
+
+	column indicadores_en_rojo
+		dataType: int64
+		lineageTag: 6a504f6c-1f6b-5edb-a647-95a94c7cf311
+		summarizeBy: none
+		sourceColumn: indicadores_en_rojo
+
+	column indicadores_en_amarillo
+		dataType: int64
+		lineageTag: 97ce8c56-3431-53f7-9cff-774f8c86ffef
+		summarizeBy: none
+		sourceColumn: indicadores_en_amarillo
+
+	column puntaje_redondeado = ROUND ( fct_puntaje_camel[puntaje_compuesto], 0 )
+		dataType: double
+		lineageTag: c451e375-8699-5dec-a9f1-71e510631d97
+		summarizeBy: none
+
+	partition fct_puntaje_camel = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_puntaje_camel.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"ruc", type text}, {"fecha_corte", type date}, {"segmento", type text}, {"componente_c", type number}, {"componente_a", type number}, {"componente_m", type number}, {"componente_e", type number}, {"componente_l", type number}, {"puntaje_compuesto", type number}, {"indicadores_en_rojo", Int64.Type}, {"indicadores_en_amarillo", Int64.Type}})
+				in
+				    Tipos

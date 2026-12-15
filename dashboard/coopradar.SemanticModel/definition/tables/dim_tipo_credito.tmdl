@@ -1,0 +1,23 @@
+table dim_tipo_credito
+	lineageTag: 0dfb85e4-d9be-50c0-95d6-b4971d62e1ad
+
+	column tipo_credito
+		dataType: string
+		lineageTag: 2285202c-881b-5297-bae9-2a63a099180d
+		summarizeBy: none
+		sourceColumn: tipo_credito
+
+	column categoria
+		dataType: string
+		lineageTag: d078b82b-7605-527a-8661-b21d3c1c4a75
+		summarizeBy: none
+		sourceColumn: categoria
+
+	partition dim_tipo_credito = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "dim_tipo_credito.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"tipo_credito", type text}, {"categoria", type text}})
+				in
+				    Tipos

@@ -1,0 +1,68 @@
+table fct_concentracion
+	lineageTag: 417f17d3-5678-5662-a2a4-084b8025b8af
+
+	column fecha_corte
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 894ae919-b9d7-5955-9db5-9123af089e12
+		summarizeBy: none
+		sourceColumn: fecha_corte
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ambito
+		dataType: string
+		lineageTag: cd799de5-2ec2-59a4-bbba-4d106d71af3d
+		summarizeBy: none
+		sourceColumn: ambito
+
+	column entidades
+		dataType: int64
+		lineageTag: 2681ba7e-f733-509f-8d77-b13e057dd41a
+		summarizeBy: none
+		sourceColumn: entidades
+
+	column hhi_activo
+		dataType: double
+		lineageTag: c3321fa1-42d8-5122-a061-c246f9b54e09
+		summarizeBy: none
+		sourceColumn: hhi_activo
+
+	column participacion_top5_activo
+		dataType: double
+		lineageTag: 300aaa78-2682-5fc2-a9b9-73a25a10d5d7
+		summarizeBy: none
+		sourceColumn: participacion_top5_activo
+
+	column participacion_top10_activo
+		dataType: double
+		lineageTag: 297d0f32-ea32-5b68-8d57-737f270471d5
+		summarizeBy: none
+		sourceColumn: participacion_top10_activo
+
+	column hhi_cartera
+		dataType: double
+		lineageTag: 0712b92c-2bd8-5e70-8d03-58425a5f42e7
+		summarizeBy: none
+		sourceColumn: hhi_cartera
+
+	column participacion_top5_cartera
+		dataType: double
+		lineageTag: 5924f67f-9678-5a70-9a8b-c504f625a627
+		summarizeBy: none
+		sourceColumn: participacion_top5_cartera
+
+	column participacion_top10_cartera
+		dataType: double
+		lineageTag: 577cd428-b758-5d37-807e-05f62cbc76c0
+		summarizeBy: none
+		sourceColumn: participacion_top10_cartera
+
+	partition fct_concentracion = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_concentracion.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"fecha_corte", type date}, {"ambito", type text}, {"entidades", Int64.Type}, {"hhi_activo", type number}, {"participacion_top5_activo", type number}, {"participacion_top10_activo", type number}, {"hhi_cartera", type number}, {"participacion_top5_cartera", type number}, {"participacion_top10_cartera", type number}})
+				in
+				    Tipos

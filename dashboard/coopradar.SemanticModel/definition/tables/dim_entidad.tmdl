@@ -1,0 +1,53 @@
+table dim_entidad
+	lineageTag: e0734753-e28a-5422-bc4e-a12703a92bdb
+
+	column ruc
+		dataType: string
+		lineageTag: 58bac1fe-99d8-5d28-90eb-11da6b10a604
+		summarizeBy: none
+		sourceColumn: ruc
+
+	column razon_social
+		dataType: string
+		lineageTag: 4733fdb0-612e-5658-adf2-61d44d8490bc
+		summarizeBy: none
+		sourceColumn: razon_social
+
+	column segmento_actual
+		dataType: string
+		lineageTag: 1f33e034-e046-58b4-95e8-41c3221a5372
+		summarizeBy: none
+		sourceColumn: segmento_actual
+
+	column primer_mes
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: b44b87de-d0e0-594f-aec3-7d9777f5dd4a
+		summarizeBy: none
+		sourceColumn: primer_mes
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ultimo_mes
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: a059cbbc-f70a-5806-a899-6d92928a1248
+		summarizeBy: none
+		sourceColumn: ultimo_mes
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column activa
+		dataType: boolean
+		lineageTag: abc6495a-2f5d-55b6-9929-b255b3047019
+		summarizeBy: none
+		sourceColumn: activa
+
+	partition dim_entidad = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "dim_entidad.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"ruc", type text}, {"razon_social", type text}, {"segmento_actual", type text}, {"primer_mes", type date}, {"ultimo_mes", type date}, {"activa", type logical}})
+				in
+				    Tipos

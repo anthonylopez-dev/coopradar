@@ -1,0 +1,22 @@
+model Model
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["RutaMarts", "dim_tiempo", "dim_entidad", "dim_segmento", "dim_tipo_credito", "dim_geografia", "fct_indicadores_mensuales", "fct_volumen_credito", "fct_concentracion", "fct_alertas_riesgo", "fct_puntaje_camel", "fct_sensibilidad_solvencia"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table dim_tiempo
+ref table dim_entidad
+ref table dim_segmento
+ref table dim_tipo_credito
+ref table dim_geografia
+ref table fct_indicadores_mensuales
+ref table fct_volumen_credito
+ref table fct_concentracion
+ref table fct_alertas_riesgo
+ref table fct_puntaje_camel
+ref table fct_sensibilidad_solvencia
+ref table _Medidas

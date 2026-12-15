@@ -1,0 +1,270 @@
+table _Medidas
+	lineageTag: c93a6661-2967-5c8f-93c3-3003e4f1018b
+
+	measure Morosidad = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[morosidad_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[morosidad_denominador] ) ), SUM ( fct_indicadores_mensuales[morosidad_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Crédito
+		lineageTag: bf4c5146-0e0b-5c3d-b501-313caadc268b
+
+	measure Cobertura = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[cobertura_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[cobertura_denominador] ) ), SUM ( fct_indicadores_mensuales[cobertura_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Crédito
+		lineageTag: 461d9b54-08ac-55ff-8f3a-65aed2cc66bc
+
+	measure Solvencia = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[solvencia_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[solvencia_denominador] ) ), SUM ( fct_indicadores_mensuales[solvencia_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Solvencia
+		lineageTag: e60834a2-6175-58d7-9171-00cbf48d3aba
+
+	measure Liquidez = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[liquidez_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[liquidez_denominador] ) ), SUM ( fct_indicadores_mensuales[liquidez_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Liquidez
+		lineageTag: 5e2d3331-f5d2-5b30-9de6-47203e402db6
+
+	measure ROA = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[roa_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[roa_denominador] ) ), SUM ( fct_indicadores_mensuales[roa_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Rentabilidad
+		lineageTag: f32cb1da-dfa8-5e78-990d-501980965578
+
+	measure ROE = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[roe_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[roe_denominador] ) ), SUM ( fct_indicadores_mensuales[roe_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Rentabilidad
+		lineageTag: e5663d67-5c9b-56dd-85ff-298b0f4ca2e3
+
+	measure Eficiencia = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[eficiencia_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[eficiencia_denominador] ) ), SUM ( fct_indicadores_mensuales[eficiencia_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Rentabilidad
+		lineageTag: d90dd572-6610-56b3-9b05-e9c83a66a3bf
+
+	measure 'Intermediación' = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[intermediacion_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[intermediacion_denominador] ) ), SUM ( fct_indicadores_mensuales[intermediacion_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Liquidez
+		lineageTag: 80085123-5af8-5543-ae34-fb078681dc3a
+
+	measure 'Crecimiento del activo' = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[crecimiento_activo_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[crecimiento_activo_denominador] ) ), SUM ( fct_indicadores_mensuales[crecimiento_activo_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Crecimiento
+		lineageTag: c24a40dc-a7fa-542d-830d-c6e0b597a3c5
+
+	measure 'Crecimiento de la cartera' = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[crecimiento_cartera_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[crecimiento_cartera_denominador] ) ), SUM ( fct_indicadores_mensuales[crecimiento_cartera_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Crecimiento
+		lineageTag: e3679093-fdd5-5a73-bed5-123149e107b3
+
+	measure 'Crecimiento de los depósitos' = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[crecimiento_depositos_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[crecimiento_depositos_denominador] ) ), SUM ( fct_indicadores_mensuales[crecimiento_depositos_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Crecimiento
+		lineageTag: ea812b6c-f6d1-51e4-a8ad-dc35d09c8a94
+
+	measure 'Mezcla productivo' = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[mezcla_productivo_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[mezcla_productivo_denominador] ) ), SUM ( fct_indicadores_mensuales[mezcla_productivo_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Mezcla de cartera
+		lineageTag: f2a93f26-bed3-51b0-adc9-ad067110cadb
+
+	measure 'Mezcla consumo' = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[mezcla_consumo_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[mezcla_consumo_denominador] ) ), SUM ( fct_indicadores_mensuales[mezcla_consumo_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Mezcla de cartera
+		lineageTag: 078f341a-af22-58c4-a58d-59b94f0066b1
+
+	measure 'Mezcla inmobiliario' = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[mezcla_inmobiliario_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[mezcla_inmobiliario_denominador] ) ), SUM ( fct_indicadores_mensuales[mezcla_inmobiliario_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Mezcla de cartera
+		lineageTag: e73fa805-7d6e-54eb-a45f-e132dd398b09
+
+	measure 'Mezcla microcrédito' = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[mezcla_microcredito_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[mezcla_microcredito_denominador] ) ), SUM ( fct_indicadores_mensuales[mezcla_microcredito_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Mezcla de cartera
+		lineageTag: 605128d9-77f2-524b-bdad-2363e716b721
+
+	measure 'Mezcla vivienda de interés social' = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[mezcla_vivienda_interes_social_publico_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[mezcla_vivienda_interes_social_publico_denominador] ) ), SUM ( fct_indicadores_mensuales[mezcla_vivienda_interes_social_publico_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Mezcla de cartera
+		lineageTag: 2b854a5d-2304-54c6-88fb-bb2910eb8eb6
+
+	measure 'Mezcla educativo' = DIVIDE ( CALCULATE ( SUM ( fct_indicadores_mensuales[mezcla_educativo_numerador] ), NOT ISBLANK ( fct_indicadores_mensuales[mezcla_educativo_denominador] ) ), SUM ( fct_indicadores_mensuales[mezcla_educativo_denominador] ) )
+		formatString: 0.00%
+		displayFolder: Indicadores\Mezcla de cartera
+		lineageTag: 8ae479f8-2c46-5f00-be90-494be5ac54d1
+
+	measure 'Morosidad (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( [Morosidad], dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Indicadores\Último mes
+		lineageTag: 8c574f27-b4fe-5878-94ba-432784423063
+
+	measure 'Cobertura (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( [Cobertura], dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Indicadores\Último mes
+		lineageTag: 49b0dbda-2456-5c50-9e8f-4b3ad8904808
+
+	measure 'Solvencia (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( [Solvencia], dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Indicadores\Último mes
+		lineageTag: c3fe925b-85db-5aca-8770-40ea3acc034b
+
+	measure 'Liquidez (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( [Liquidez], dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Indicadores\Último mes
+		lineageTag: c11b0141-8b53-5341-bcd4-a8c64711d312
+
+	measure 'ROA (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( [ROA], dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Indicadores\Último mes
+		lineageTag: f3ee8980-6bc2-555f-a736-8181359d6710
+
+	measure 'ROE (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( [ROE], dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Indicadores\Último mes
+		lineageTag: 5d1244c4-185c-5405-92d5-1f036664d17c
+
+	measure 'Eficiencia (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( [Eficiencia], dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Indicadores\Último mes
+		lineageTag: 955e5fa4-a844-54da-8e9f-de6fca5d5e58
+
+	measure 'Intermediación (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( [Intermediación], dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Indicadores\Último mes
+		lineageTag: 8cd1e3c1-aa29-5498-8198-dc6e2d882433
+
+	measure Entidades = DISTINCTCOUNT ( fct_indicadores_mensuales[ruc] )
+		formatString: #,0
+		displayFolder: Sistema
+		lineageTag: 7b3f2c14-56ec-5211-a329-a10537418f35
+
+	measure 'Entidades (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( [Entidades], dim_tiempo[fecha_corte] = fecha )
+		formatString: #,0
+		displayFolder: Sistema
+		lineageTag: 0dd25fe6-246d-5cae-abfb-2a9f0bddf65c
+
+	measure 'Último corte' = MAX ( fct_indicadores_mensuales[fecha_corte] )
+		formatString: mmmm yyyy
+		displayFolder: Sistema
+		lineageTag: 47f9b368-1bf5-5e86-9541-bb057ec2ceb7
+
+	measure 'Morosidad del grupo de pares' =
+			VAR grupos = CALCULATETABLE ( VALUES ( dim_segmento[grupo_pares] ), fct_indicadores_mensuales )
+			RETURN CALCULATE ( [Morosidad], REMOVEFILTERS ( dim_entidad ), dim_segmento[grupo_pares] IN grupos )
+		formatString: 0.00%
+		displayFolder: Benchmarking
+		lineageTag: d17d0190-9f5f-5ade-bd55-4f534007a028
+
+	measure 'Monto concedido' = CALCULATE ( SUM ( fct_volumen_credito[monto_concedido] ), fct_volumen_credito[tipo_operacion] = "CARTERA DE CREDITOS(cuenta 14, excepto tarjetas de crédito)" )
+		formatString: #,0
+		displayFolder: Crédito
+		lineageTag: bf55e100-5428-52af-a4fc-d69b426d4b2c
+
+	measure 'Operaciones concedidas' = CALCULATE ( SUM ( fct_volumen_credito[nro_operaciones] ), fct_volumen_credito[tipo_operacion] = "CARTERA DE CREDITOS(cuenta 14, excepto tarjetas de crédito)" )
+		formatString: #,0
+		displayFolder: Crédito
+		lineageTag: d4583889-d8e5-5a7e-8110-de6d2783d904
+
+	measure 'HHI del activo (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( SUM ( fct_concentracion[hhi_activo] ), fct_concentracion[ambito] = "SISTEMA", dim_tiempo[fecha_corte] = fecha )
+		formatString: #,0
+		displayFolder: Concentración
+		lineageTag: ee78ea1d-7abf-5070-b14c-79e9aa6e7b2c
+
+	measure 'Participación de las 5 mayores (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( SUM ( fct_concentracion[participacion_top5_activo] ), fct_concentracion[ambito] = "SISTEMA", dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.0%
+		displayFolder: Concentración
+		lineageTag: af0e5634-1d8b-529e-8e51-3309a5f27812
+
+	measure 'Entidades con 3 o más rojos (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( COUNTROWS ( fct_puntaje_camel ), fct_puntaje_camel[indicadores_en_rojo] >= 3, dim_tiempo[fecha_corte] = fecha )
+		formatString: #,0
+		displayFolder: Riesgos
+		lineageTag: 067169b2-4f13-53f4-8903-18fff2dfb042
+
+	measure 'Puntaje CAMEL promedio (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( AVERAGE ( fct_puntaje_camel[puntaje_compuesto] ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00
+		displayFolder: Riesgos
+		lineageTag: c053efe2-e236-5ac8-9bcb-ba2002ad803e
+
+	measure 'Entidades con puntaje CAMEL' = COUNTROWS ( fct_puntaje_camel )
+		formatString: #,0
+		displayFolder: Riesgos
+		lineageTag: 7b8b8914-fe6d-5345-980a-9b9f514c86da
+
+	measure 'Alertas (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), dim_tiempo[fecha_corte] = fecha )
+		formatString: #,0
+		displayFolder: Riesgos
+		lineageTag: 59280814-a33e-528c-ad7a-8027bbf1e26c
+
+	measure 'Solvencia base (sensibilidad, último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( DIVIDE ( SUM ( fct_sensibilidad_solvencia[patrimonio] ), SUM ( fct_sensibilidad_solvencia[activo] ) ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Riesgos
+		lineageTag: 56c67f7d-7193-5424-bcbd-6ef12ef5d9e0
+
+	measure 'Solvencia estresada (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( DIVIDE ( SUM ( fct_sensibilidad_solvencia[patrimonio] ) - SUM ( fct_sensibilidad_solvencia[perdida] ), SUM ( fct_sensibilidad_solvencia[activo] ) - SUM ( fct_sensibilidad_solvencia[perdida] ) ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Riesgos
+		lineageTag: 323f9ba9-f3aa-5a16-a183-de97bc7c9a86
+
+	measure 'Entidades bajo el P10 histórico (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( SUM ( fct_sensibilidad_solvencia[entidades_bajo_p10_historico] ), dim_tiempo[fecha_corte] = fecha )
+		formatString: #,0
+		displayFolder: Riesgos
+		lineageTag: 05f4c378-2a3d-57c5-bc36-26dc152df917
+
+	measure 'Valor (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( AVERAGE ( fct_alertas_riesgo[valor] ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Benchmarking
+		lineageTag: 57037312-6fd7-5e6a-9f56-b641ff2fd61d
+
+	measure 'Percentil de riesgo (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( AVERAGE ( fct_alertas_riesgo[percentil_riesgo] ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00
+		displayFolder: Benchmarking
+		lineageTag: bad2918c-aae7-5875-9416-35299b524567
+
+	measure 'Semáforo (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( SELECTEDVALUE ( fct_alertas_riesgo[semaforo] ), dim_tiempo[fecha_corte] = fecha )
+		displayFolder: Benchmarking
+		lineageTag: 08599e58-6240-551c-b506-c83e68f2161e
+
+	column Columna
+		dataType: string
+		isHidden
+		lineageTag: bc448990-481e-56bf-bc8f-910bcbfd8ec2
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Columna]
+
+	partition _Medidas = calculated
+		mode: import
+		source = ROW ( "Columna", BLANK () )
