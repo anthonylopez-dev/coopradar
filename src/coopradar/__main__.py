@@ -68,15 +68,25 @@ def ejecutable_dbt() -> str:
 
 
 def construir_con_dbt() -> None:
-    """dbt deps, seed y build; la conexión a DuckDB debe estar cerrada."""
+    """dbt deps, seed y build; la conexión a DuckDB debe estar cerrada. La salida de dbt va al
+    log, para que una ejecución programada deje registro de qué test falló."""
     carpeta = str(config.RAIZ / "dbt")
     dbt = ejecutable_dbt()
+    log = logging.getLogger("coopradar.dbt")
     for comando in ("deps", "seed", "build"):
-        subprocess.run(
-            [dbt, comando, "--project-dir", carpeta, "--profiles-dir", carpeta],
-            check=True,
+        resultado = subprocess.run(
+            [dbt, "--no-use-colors", comando, "--project-dir", carpeta, "--profiles-dir", carpeta],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
             env={**os.environ, "COOPRADAR_DB": str(config.RUTA_DB)},
         )
+        for linea in (resultado.stdout + resultado.stderr).splitlines():
+            if linea.strip():
+                log.info(linea)
+        if resultado.returncode != 0:
+            raise RuntimeError(f"dbt {comando} falló (código {resultado.returncode})")
 
 
 def exportar() -> None:
