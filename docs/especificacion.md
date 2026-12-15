@@ -431,12 +431,13 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 | `umbrales_alertas.csv` | `indicador, direccion_riesgo, percentil_amarillo, percentil_rojo` |
 | `escenarios_sensibilidad.csv` | `escenario, aumento_morosidad_pp, severidad_perdida` |
 | `eventos.csv` | `evento, fecha_inicio, fecha_fin, descripcion` (pandemia, alza de morosidad, crisis energética) |
+| `homologacion_tipo_credito.csv` | `tipo_credito, categoria, nota` — categoría estable (consumo, microcredito, productivo, inmobiliario, vivienda_interes_social_publico, educativo) para cada tipo de crédito publicado antes y después de la segmentación de mayo de 2021 |
 
 ### Modelos
 
 **Staging**
 - `stg_seps__estados_financieros` — grano: entidad × fecha_corte × cuenta.
-- `stg_seps__volumen_credito` — grano: mes × segmento × columnas descriptivas (tipo de crédito, actividad económica, geografía, rangos, sexo, tipo de persona). La base no publica la entidad y trae filas repetidas en esas columnas, así que staging suma sujetos, operaciones y monto.
+- `stg_seps__volumen_credito` — grano: mes × segmento × columnas descriptivas (tipo de crédito, actividad económica, geografía, rangos, sexo, tipo de persona). La base no publica la entidad y trae filas repetidas en esas columnas, así que staging suma sujetos, operaciones y monto. Excluye los segmentos 4 y 5. Se materializa como tabla (no vista) porque agrega unos 10 millones de filas.
 
 **Intermediate**
 - `int_entidad_segmento_historial` — segmento de cada entidad por mes, colapsado en rangos `valido_desde`/`valido_hasta` (historial tipo SCD 2 derivado de los datos).
@@ -450,11 +451,11 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 - `dim_tiempo` (fecha_corte, anio, mes, trimestre, nombre_mes, es_cierre_anio, evento)
 - `dim_cuenta` (código, descripción, nivel, rubro)
 - `dim_segmento` (segmento y grupo de pares)
-- `dim_tipo_credito` (desde volumen de crédito)
-- `dim_geografia` (provincia, cantón y parroquia, desde volumen de crédito)
+- `dim_tipo_credito` (tipo publicado y categoría homologada)
+- `dim_geografia` (cantón y provincia, desde volumen de crédito; la parroquia solo existe desde 2021 y queda en staging)
 - `fct_saldos_mensuales` (entidad × mes × cuenta)
 - `fct_indicadores_mensuales` (entidad × mes, una columna por indicador con su numerador y su denominador para la razón de sumas; incluye la mezcla de cartera por tipo de crédito calculada con las cuentas 14)
-- `fct_volumen_credito` (mes × segmento × tipo de crédito × geografía; sin entidad)
+- `fct_volumen_credito` (mes × segmento × tipo de operación × estado de la operación × tipo de crédito × cantón; sin entidad)
 - `fct_concentracion` (mes × segmento: HHI y participación de las N mayores)
 - `fct_alertas_riesgo` (entidad × mes × indicador: valor, percentil, semáforo, deterioro a 6 y 12 meses)
 - `fct_puntaje_camel` (entidad × mes: componentes y puntaje compuesto)
@@ -741,7 +742,7 @@ Orden de trabajo: después de la fase 2 se construye primero una versión mínim
 En la versión mínima la fase 3 cubre solo estados financieros. Volumen de crédito se añade en la ampliación: una entrada en `extraccion.BASES` y sus columnas en `carga.COLUMNAS`, con alias para los nombres que cambian entre años (`CODIG DPA`, encabezados sin espacios).
 
 ### Fase 4 — Modelado con dbt
-- [ ] Staging de ambas bases
+- [x] Staging de ambas bases
 - [ ] `mapeo_cuentas.csv` con fuentes documentadas
 - [ ] Intermediate y marts de la sección 11
 - [ ] Tests de datos, incluida la cuadratura, pasan

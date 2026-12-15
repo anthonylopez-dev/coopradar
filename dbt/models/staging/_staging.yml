@@ -32,3 +32,44 @@ models:
                 field: segmento
       - name: saldo
         description: Saldo en USD.
+
+  - name: stg_seps__volumen_credito
+    description: >
+      Volumen de crédito tipado y sumado por las columnas descriptivas, sin los segmentos 4 y 5.
+      El monto es NULL en las filas que la SEPS publica sin monto (2015, cerca del 12 % de las
+      operaciones de cada mes).
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "fecha_corte = last_day(fecha_corte)"
+    columns:
+      - name: fecha_corte
+        data_tests: [not_null]
+      - name: segmento
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_segmento')
+                field: segmento
+      - name: tipo_credito
+        description: Tipo de crédito tal como lo publica la SEPS.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('homologacion_tipo_credito')
+                field: tipo_credito
+      - name: codigo_canton
+        description: Código DPA del cantón (4 dígitos).
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "~ '^[0-9]{4}$'"
+      - name: codigo_parroquia
+        description: Código DPA de la parroquia (6 dígitos), solo desde 2021.
+      - name: nro_operaciones
+        data_tests: [not_null]
+      - name: monto_concedido
+        description: Monto concedido en USD.

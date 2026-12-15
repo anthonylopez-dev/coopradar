@@ -5,7 +5,7 @@ author: "Anthony López"
 date: 2026-12-15
 ---
 
-Este informe crece con el proyecto. Por ahora cubre los datos, la metodología de la versión mínima (estados financieros y cuatro indicadores) y su validación contra los boletines de la SEPS. Los resultados del análisis, la discusión de hipótesis y las recomendaciones se agregan en las fases siguientes.
+Este informe crece con el proyecto. Por ahora cubre los datos (estados financieros y volumen de crédito), la metodología de la versión mínima (cuatro indicadores) y su validación contra los boletines de la SEPS. Los resultados del análisis, la discusión de hipótesis y las recomendaciones se agregan en las fases siguientes.
 
 # Datos
 
@@ -24,6 +24,16 @@ La SEPS publica un archivo comprimido por año, que acumula los meses del año e
 - En mayo de 2021 cambió la segmentación del crédito y con ella las cuentas de cartera: desaparecieron las de crédito productivo, comercial ordinario y consumo ordinario. El mapeo de cuentas registra esa vigencia.
 
 El detalle por año está en `docs/fuentes.md`.
+
+## Volumen de crédito
+
+La segunda base es el volumen de crédito mensual: el número de sujetos, de operaciones y el monto concedido por segmento, tipo de crédito, tipo de operación, actividad económica, ubicación (provincia, cantón y, desde 2021, parroquia) y características del deudor. No identifica a la entidad que concedió el crédito. Cargada, suma 10 291 641 filas de febrero de 2015 a octubre de 2026.
+
+- El formato cambia casi cada año (separador, comillas, nombres y orden de columnas, formato de fecha y separador decimal). Los encabezados se unifican al cargar y los valores se convierten en dbt.
+- La segmentación del crédito cambió en mayo de 2021. Para comparar las series, cada tipo de crédito publicado se asigna a una categoría estable: consumo, microcrédito, productivo, inmobiliario, vivienda de interés social y público, y educativo.
+- En 2015 cerca del 12 % de las operaciones de cada mes viene sin monto, así que el monto de ese año está subestimado.
+- La base trae filas del segmento 5 en 2023 y 2024, que se excluyen por estar fuera del alcance.
+- Frente a los boletines de volumen de crédito de 2026, la base queda por debajo en todos los segmentos: entre 0,1 % y 3,4 % según el segmento y el mes (6 % en el segmento 1 en octubre). El boletín del segmento 1 incluye además a la CONAFIPS y a la Caja Central FINANCOOP, entidades de segundo piso que no están en la base. Como la base no identifica a la entidad, el faltante no se puede reconstruir. Se reparte entre todas las actividades, así que la composición del crédito no cambia en proporción, pero los montos absolutos quedan por debajo de los publicados.
 
 # Metodología
 

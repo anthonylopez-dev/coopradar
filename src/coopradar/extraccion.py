@@ -21,7 +21,10 @@ from coopradar import manifiesto
 log = logging.getLogger(__name__)
 
 # Título del panel de cada base dentro de la sección "Bases de Datos" del portal.
-BASES = {"estados_financieros": "Estados Financieros Mensuales"}
+BASES = {
+    "estados_financieros": "Estados Financieros Mensuales",
+    "volumen_credito": "Volumen de crédito mensual",
+}
 
 
 class Enlace(NamedTuple):
@@ -63,18 +66,27 @@ def periodo_desde_texto(texto: str) -> str:
 def listar_enlaces(html: str, titulo_panel: str) -> list[Enlace]:
     """Enlaces de descarga de una base, uno por año, sin el bloque de segmentos 4 y 5."""
     soup = BeautifulSoup(html, "html.parser")
-    seccion = next(
+    # Cada pestaña temática del portal tiene su propio bloque "Bases de Datos".
+    secciones = [
+        bloque
+        for bloque in soup.select("div.vc_toggle")
+        if (titulo := bloque.select_one(".vc_toggle_title"))
+        and titulo.get_text(strip=True).startswith("Bases de Datos")
+    ]
+    if not secciones:
+        raise ValueError("El portal no tiene la sección 'Bases de Datos'")
+    panel = next(
         (
-            bloque
-            for bloque in soup.select("div.vc_toggle")
-            if (titulo := bloque.select_one(".vc_toggle_title"))
-            and titulo.get_text(strip=True).startswith("Bases de Datos")
+            encontrado
+            for seccion in secciones
+            if (
+                encontrado := seccion.find(
+                    "div", class_="panel-collapse", attrs={"aria-labelledby": titulo_panel}
+                )
+            )
         ),
         None,
     )
-    if seccion is None:
-        raise ValueError("El portal no tiene la sección 'Bases de Datos'")
-    panel = seccion.find("div", class_="panel-collapse", attrs={"aria-labelledby": titulo_panel})
     if panel is None:
         raise ValueError(f"El portal no tiene el panel {titulo_panel!r} en 'Bases de Datos'")
 

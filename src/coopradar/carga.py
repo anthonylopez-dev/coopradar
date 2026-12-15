@@ -26,7 +26,38 @@ COLUMNAS = {
         "descripcion_cuenta",
         "saldo_usd",
     ),
+    "volumen_credito": (
+        "tipo_operacion",
+        "estado_operacion",
+        "segmento",
+        "codigo_actividad_economica",
+        "actividad_economica_seccion",
+        "actividad_economica_division",
+        "actividad_economica_grupo",
+        "actividad_economica_clase",
+        "actividad_economica_subclase",
+        "actividad_economica",
+        "canton",
+        "codigo_dpa",
+        "parroquia",
+        "provincia",
+        "fecha_de_corte",
+        "tipo_credito_general",
+        "instruccion",
+        "sexo",
+        "destino_financiero",
+        "rango_edad",
+        "rango_monto_credito_concedido",
+        "rango_plazo_original_concesion",
+        "tipo_persona",
+        "tipo_de_credito",
+        "nro_sujetos_credito",
+        "nro_operaciones",
+        "monto_concedido_usd",
+    ),
 }
+# Encabezados que la SEPS escribe distinto en algunos años, normalizados y sin guiones bajos.
+ALIAS = {"codigdpa": "codigo_dpa"}
 EXTENSIONES_DATOS = {".txt", ".csv"}
 
 
@@ -34,6 +65,15 @@ def normalizar_columna(nombre: str) -> str:
     """'SALDO (USD)' y 'SALDO_USD' pasan a 'saldo_usd'."""
     ascii_ = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", "_", ascii_.lower()).strip("_")
+
+
+def columna_canonica(base: str, nombre: str) -> str:
+    """Nombre esperado de una columna: 'FECHADECORTE' y 'FECHA DE CORTE' dan 'fecha_de_corte'."""
+    normalizada = normalizar_columna(nombre)
+    clave = normalizada.replace("_", "")
+    canonicas = {c.replace("_", ""): c for c in COLUMNAS[base]}
+    canonicas |= {alias: c for alias, c in ALIAS.items() if c in COLUMNAS[base]}
+    return canonicas.get(clave, normalizada)
 
 
 def detectar_separador(ruta: Path) -> str:
@@ -88,7 +128,7 @@ def cargar_archivo(
         f"delim='{detectar_separador(ruta)}', header=true, all_varchar=true, quote='\"')"
     )
     originales = [fila[0] for fila in con.execute(f"describe select * from {origen}").fetchall()]
-    normalizadas = [normalizar_columna(c) for c in originales]
+    normalizadas = [columna_canonica(base, c) for c in originales]
     if sorted(normalizadas) != sorted(COLUMNAS[base]):
         raise ValueError(
             f"{ruta.name}: columnas {normalizadas}, se esperaban {list(COLUMNAS[base])}"

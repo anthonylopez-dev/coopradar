@@ -177,3 +177,99 @@ def test_archivos_manuales_se_registran_y_cargan(dir_raw: Path) -> None:
     registro = manifiesto.buscar(con, "estados_financieros", "manual/2026_EEFF-Men.txt")
     assert registro["estado"] == "cargado"
     assert cargar(con, dir_raw) == 0
+
+
+# Volumen de crédito: 2015 a 2020 con `;`, sin espacios en los encabezados y la fecha primero;
+# 2025 y 2026 con tabulación, comillas, `CODIG DPA` y fecha con hora.
+VC_ANTIGUO = (
+    "﻿FECHADECORTE;SEGMENTO;ESTADOOPERACION;TIPOOPERACION;TIPOCREDITOGENERAL;TIPODECRÉDITO;"
+    "DESTINOFINANCIERO;CODIGOACTIVIDADECONOMICA;ACTIVIDADECONOMICASECCION;"
+    "ACTIVIDADECONOMICADIVISION;ACTIVIDADECONOMICAGRUPO;ACTIVIDADECONOMICACLASE;"
+    "ACTIVIDADECONOMICASUBCLASE;ACTIVIDADECONOMICA;PROVINCIA;CODIGODPA;CANTON;PARROQUIA;"
+    "TIPOPERSONA;SEXO;INSTRUCCION;RANGOEDAD;RANGOMONTOCREDITOCONCEDIDO;"
+    "RANGOPLAZOORIGINALCONCESION;NRO.SUJETOSCREDITO;NRO.OPERACIONES;MONTOCONCEDIDO_USD\r\n"
+    "28/02/2015;SEGMENTO 3;Original;CARTERA DE CREDITOS(cuenta 14, excepto tarjetas de crédito);"
+    "Microcrédito;Microcrédito;Capital de Trabajo;-99;NO DEFINIDO; ; ; ; ; ;PICHINCHA;1701;"
+    "QUITO; ;NATURAL;HOMBRE;BASICA;Entre 18 a 29;Hasta mil dólares;Negativo;1;1;1000\r\n"
+)
+VC_NUEVO = (
+    "\t".join(
+        [
+            "TIPO OPERACION",
+            "ESTADO OPERACION",
+            "SEGMENTO",
+            "CODIGO ACTIVIDAD ECONOMICA",
+            "ACTIVIDAD ECONOMICA SECCION",
+            "ACTIVIDAD ECONOMICA DIVISION",
+            "ACTIVIDAD ECONOMICA GRUPO",
+            "ACTIVIDAD ECONOMICA CLASE",
+            "ACTIVIDAD ECONOMICA SUBCLASE",
+            "ACTIVIDAD ECONOMICA",
+            "CANTON",
+            "CODIG DPA",
+            "PARROQUIA",
+            "PROVINCIA",
+            "FECHA DE CORTE",
+            "TIPO CREDITO GENERAL",
+            "INSTRUCCION",
+            "SEXO",
+            "DESTINO FINANCIERO",
+            "RANGO EDAD",
+            "RANGO MONTO CREDITO CONCEDIDO",
+            "RANGO PLAZO ORIGINAL CONCESION",
+            "TIPO PERSONA",
+            "TIPO DE CRÉDITO",
+            "NRO. SUJETOS CREDITO",
+            "NRO. OPERACIONES",
+            "MONTO CONCEDIDO (USD)",
+        ]
+    )
+    + "\r\n"
+    + '"CARTERA DE CREDITOS(cuenta 14, excepto tarjetas de crédito)"\t"Original"\t"SEGMENTO 1"'
+    '\t"N000000"\t"CONSUMO - NO PRODUCTIVO"\t""\t""\t""\t""\t""\t"QUITO"\t"170118"'
+    '\t"LA ECUATORIANA"\t"PICHINCHA"\t2026-01-31 00:00:00,000\t"Consumo"\t"BACHILLERATO"'
+    '\t"HOMBRE"\t"No productivas"\t"Entre 18 a 29"\t"Mayor a 1 hasta 5 mil dólares"'
+    '\t"Entre 13 a 72 meses"\t"NATURAL"\t"Consumo"\t1\t1\t5000,5\r\n'
+)
+
+
+def test_volumen_de_credito_con_encabezados_distintos(tmp_path: Path) -> None:
+    con = duckdb.connect()
+    carpeta = tmp_path / "raw" / "volumen_credito"
+    carpeta.mkdir(parents=True)
+    antiguo = _zip(carpeta / "2015.zip", {"2015 Volumen Men.csv": VC_ANTIGUO.encode()})
+    nuevo = _zip(carpeta / "2026.zip", {"2026-VOL-MEN.txt": VC_NUEVO.encode()})
+    manifiesto.crear(con)
+    for ruta, periodo in ((antiguo, "anteriores"), (nuevo, "2026")):
+        manifiesto.registrar_descarga(
+            con,
+            base="volumen_credito",
+            periodo=periodo,
+            nombre_archivo=ruta.name,
+            url=f"https://ejemplo/{ruta.name}",
+            sha256=sha256_de(ruta),
+            bytes_=ruta.stat().st_size,
+            etag=None,
+            ultima_modificacion=None,
+        )
+
+    assert cargar(con, tmp_path / "raw") == 2
+
+    filas = con.execute(
+        "select fecha_de_corte, codigo_dpa, canton, tipo_de_credito, monto_concedido_usd "
+        "from raw.volumen_credito order by codigo_dpa"
+    ).fetchall()
+    assert filas == [
+        ("28/02/2015", "1701", "QUITO", "Microcrédito", "1000"),
+        ("2026-01-31 00:00:00,000", "170118", "QUITO", "Consumo", "5000,5"),
+    ]
+
+
+def test_columna_canonica() -> None:
+    from coopradar.carga import columna_canonica
+
+    assert columna_canonica("volumen_credito", "FECHADECORTE") == "fecha_de_corte"
+    assert columna_canonica("volumen_credito", "CODIG DPA") == "codigo_dpa"
+    assert columna_canonica("volumen_credito", "MONTOCONCEDIDO_USD") == "monto_concedido_usd"
+    assert columna_canonica("estados_financieros", "SALDO (USD)") == "saldo_usd"
+    assert columna_canonica("estados_financieros", "OTRA COLUMNA") == "otra_columna"

@@ -11,3 +11,7 @@ sources:
           como texto. Ver docs/fuentes.md para los formatos de cada año.
       - name: manifiesto_archivos
         description: Registro de archivos descargados y cargados.
+      - name: volumen_credito
+        description: >
+          Base mensual de volumen de crédito (operaciones concedidas), todas las columnas como
+          texto. No identifica a la entidad. Ver docs/fuentes.md para los formatos de cada año.

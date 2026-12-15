@@ -32,8 +32,8 @@ def test_lista_solo_la_base_mensual_de_segmentos_1_a_3() -> None:
 
 
 def test_falla_si_el_panel_no_existe() -> None:
-    with pytest.raises(ValueError, match="Volumen"):
-        listar_enlaces(FIXTURE.read_text(encoding="utf-8"), "Volumen de crédito mensual")
+    with pytest.raises(ValueError, match="Tarjetas"):
+        listar_enlaces(FIXTURE.read_text(encoding="utf-8"), "Tarjetas de crédito mensual")
 
 
 def test_periodo_desde_texto() -> None:
@@ -114,3 +114,11 @@ def test_descarga_completa_devuelve_sha256(tmp_path: Path) -> None:
     sha = descargar(_SesionFalsa(b"abc"), META._replace(bytes_=3), destino)
     assert destino.read_bytes() == b"abc"
     assert sha == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+
+def test_busca_el_panel_en_todos_los_bloques_de_bases_de_datos() -> None:
+    enlaces = listar_enlaces(FIXTURE.read_text(encoding="utf-8"), "Volumen de crédito mensual")
+    assert [(e.periodo, e.url.rsplit("=", 1)[1]) for e in enlaces] == [
+        ("2026", "3277"),
+        ("anteriores", "1085"),
+    ]
