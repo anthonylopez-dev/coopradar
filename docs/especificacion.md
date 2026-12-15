@@ -467,7 +467,7 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 - `accepted_values` para segmento y semáforo.
 - Rangos válidos: morosidad entre 0 y 1, saldos de activo no negativos.
 - **Cuadratura contable por entidad y mes** (test genérico en `tests/` o `macros/`), con tolerancia de 1 USD. De enero a noviembre: **activo + gastos = pasivo + patrimonio + ingresos** (1 + 4 = 2 + 3 + 5). En diciembre el resultado ya está cerrado en el patrimonio: **activo = pasivo + patrimonio** (1 = 2 + 3). Verificada con datos de 2015 a 2018, 2025 y 2026 (`docs/fuentes.md`).
-- **Validación contra boletines:** test que compara indicadores agregados de `agg_indicadores_sistema_mes` con una seed de cifras publicadas por la SEPS (`validacion_boletines.csv`), con la tolerancia acordada.
+- **Validación contra boletines:** test que compara los indicadores de `agg_indicadores_segmento_mes` con el total de cada segmento publicado en los boletines financieros mensuales de la SEPS (`validacion_boletines.csv`), con una tolerancia de ±0,10 pp (variable `tolerancia_validacion` de `dbt_project.yml`). Las diferencias conocidas llevan una explicación en la columna `excepcion` y el test no las exige.
 
 `packages.yml`:
 
@@ -656,7 +656,7 @@ Notas:
 
 ## 18. Exportaciones para la web
 
-`exportacion.py` genera en `exports/web/` archivos JSON livianos (agregados, sin datos por cuenta):
+`exportacion.py` genera en `exports/web/` archivos JSON livianos (agregados, sin datos por cuenta). En la versión mínima `exportar` produce solo los Parquet de `data/marts/`; los JSON llegan en la fase 10, cuando se define su formato:
 
 | Archivo | Contenido |
 |---|---|
@@ -749,9 +749,11 @@ En la versión mínima la fase 3 cubre solo estados financieros. Volumen de cré
 Versión mínima (diciembre de 2026): staging de estados financieros, `mapeo_cuentas.csv` para morosidad, solvencia, liquidez y ROA, `int_entidad_mes`, `int_saldos_por_rubro`, `int_indicadores_entidad_mes`, `dim_entidad`, `dim_segmento`, `dim_cuenta`, `fct_indicadores_mensuales` y los dos agregados, con 42 tests de datos (incluida la cuadratura) que pasan. Las casillas se marcan al completar la ampliación.
 
 ### Fase 5 — Validación
-- [ ] Tolerancia de validación acordada
-- [ ] `validacion_boletines.csv` con cifras publicadas por la SEPS (al menos 6 cortes distintos)
-- [ ] Indicadores del sistema dentro de la tolerancia; diferencias explicadas en el informe
+- [x] Tolerancia de validación acordada
+- [x] `validacion_boletines.csv` con cifras publicadas por la SEPS (al menos 6 cortes distintos)
+- [x] Indicadores del sistema dentro de la tolerancia; diferencias explicadas en el informe
+
+Versión mínima (diciembre de 2026): morosidad, liquidez y ROA por segmento en 8 cortes (96 valores), dentro de ±0,10 pp salvo una excepción explicada; la solvencia aproximada no tiene equivalente publicado. En la ampliación se agregan los demás indicadores a la seed.
 
 ### Fase 6 — Análisis y módulo de riesgos
 - [ ] P1 a P7 respondidas con evidencia
@@ -797,7 +799,7 @@ Versión mínima (diciembre de 2026): staging de estados financieros, `mapeo_cue
 | Formato del dashboard | PBIP (texto versionable) en lugar de `.pbix` | Tomada |
 | Fijación de versiones | A mano en `environment.yml`, sin archivo lock | Tomada |
 | Repositorio | Público en GitHub, licencia MIT, una rama y un PR por fase | Tomada |
-| Tolerancia de validación frente a boletines | ±0,25 pp absolutos, provisional; se fija en la fase 5 | Provisional |
+| Tolerancia de validación frente a boletines | ±0,10 pp absolutos por segmento, con excepciones documentadas | Tomada |
 | Día del cron mensual | Día 22 de cada mes | Tomada |
 | Persistencia de `data/raw` entre ejecuciones mensuales | No se conserva: cada ejecución descarga todo el histórico (unos 664 MB comprimidos) | Tomada |
 | Carga de archivos con formatos distintos | Detección de formato por archivo y nombres de columna normalizados; valores intactos en raw | Tomada |
