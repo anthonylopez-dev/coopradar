@@ -1,6 +1,13 @@
 {% set rubros = [
-    'activo', 'patrimonio', 'ingresos', 'gastos', 'cartera_bruta',
-    'cartera_improductiva', 'fondos_disponibles', 'depositos_corto_plazo'
+    'activo', 'patrimonio', 'ingresos', 'gastos', 'cartera_bruta', 'cartera_improductiva',
+    'provisiones_cartera', 'fondos_disponibles', 'depositos_corto_plazo', 'depositos_vista_plazo',
+    'obligaciones_publico', 'gastos_operacion', 'margen_financiero_neto',
+    'cartera_productivo', 'cartera_consumo', 'cartera_inmobiliario', 'cartera_microcredito',
+    'cartera_vivienda_interes_social_publico', 'cartera_educativo'
+] %}
+{% set categorias = [
+    'productivo', 'consumo', 'inmobiliario', 'microcredito',
+    'vivienda_interes_social_publico', 'educativo'
 ] %}
 
 with rubros as (
@@ -15,13 +22,15 @@ with rubros as (
     group by ruc, fecha_corte
 ),
 
--- Activo promedio desde diciembre del año anterior hasta el mes de corte, y cuántos meses hay.
-activo_promedio as (
+-- Activo y patrimonio promedio desde diciembre del año anterior hasta el mes de corte, y
+-- cuántos meses hay.
+promedios as (
     select
         corte.ruc,
         corte.fecha_corte,
         avg(historia.activo) as activo_promedio,
-        count(*) as meses_con_activo
+        avg(historia.patrimonio) as patrimonio_promedio,
+        count(*) as meses_promedio
     from rubros as corte
     inner join rubros as historia
         on
@@ -36,9 +45,22 @@ componentes as (
         rubros.*,
         rubros.cartera_improductiva as morosidad_numerador,
         rubros.cartera_bruta as morosidad_denominador,
+        rubros.provisiones_cartera as cobertura_numerador,
+        rubros.cartera_improductiva as cobertura_denominador,
         rubros.activo as solvencia_denominador,
         rubros.fondos_disponibles as liquidez_numerador,
         rubros.depositos_corto_plazo as liquidez_denominador,
+        rubros.gastos_operacion as eficiencia_numerador,
+        rubros.margen_financiero_neto as eficiencia_denominador,
+        rubros.cartera_bruta as intermediacion_numerador,
+        rubros.depositos_vista_plazo as intermediacion_denominador,
+        anterior.activo as crecimiento_activo_denominador,
+        anterior.cartera_bruta as crecimiento_cartera_denominador,
+        anterior.obligaciones_publico as crecimiento_depositos_denominador,
+        {%- for categoria in categorias %}
+            rubros.cartera_{{ categoria }} as mezcla_{{ categoria }}_numerador,
+            rubros.cartera_bruta as mezcla_{{ categoria }}_denominador,
+        {%- endfor %}
         rubros.ingresos - rubros.gastos as resultado_acumulado,
         -- Enero a noviembre: el resultado del año aún no está en el patrimonio (cuenta 3).
         rubros.patrimonio
@@ -49,20 +71,36 @@ componentes as (
         -- activo promedio solo si están todos los meses desde diciembre anterior.
         case
             when rubros.mes = 12 then rubros.activo
-            when activo_promedio.meses_con_activo = rubros.mes + 1
-                then activo_promedio.activo_promedio
-        end as roa_denominador
+            when promedios.meses_promedio = rubros.mes + 1 then promedios.activo_promedio
+        end as roa_denominador,
+        (rubros.ingresos - rubros.gastos) * 12 / rubros.mes as roe_numerador,
+        -- Como la ficha de la SEPS: en diciembre, patrimonio sin el resultado del año; en los
+        -- demás meses, patrimonio promedio con todos los meses desde diciembre anterior.
+        case
+            when rubros.mes = 12 then rubros.patrimonio - (rubros.ingresos - rubros.gastos)
+            when promedios.meses_promedio = rubros.mes + 1 then promedios.patrimonio_promedio
+        end as roe_denominador,
+        -- Crecimiento interanual como (actual - año anterior) / año anterior, para que la
+        -- razón de sumas de segmento y sistema sea el crecimiento del agregado.
+        rubros.activo - anterior.activo as crecimiento_activo_numerador,
+        rubros.cartera_bruta - anterior.cartera_bruta as crecimiento_cartera_numerador,
+        rubros.obligaciones_publico - anterior.obligaciones_publico
+            as crecimiento_depositos_numerador
     from rubros
-    inner join activo_promedio
+    inner join promedios
         on
-            rubros.ruc = activo_promedio.ruc
-            and rubros.fecha_corte = activo_promedio.fecha_corte
+            rubros.ruc = promedios.ruc
+            and rubros.fecha_corte = promedios.fecha_corte
+    left join rubros as anterior
+        on
+            rubros.ruc = anterior.ruc
+            and anterior.fecha_corte = last_day(rubros.fecha_corte - interval 12 month)
 )
 
 select
     *,
-    {{ dividir('morosidad_numerador', 'morosidad_denominador') }} as morosidad,
-    {{ dividir('solvencia_numerador', 'solvencia_denominador') }} as solvencia,
-    {{ dividir('liquidez_numerador', 'liquidez_denominador') }} as liquidez,
-    {{ dividir('roa_numerador', 'roa_denominador') }} as roa
+    {%- for indicador in indicadores() %}
+        {{ dividir(indicador ~ '_numerador', indicador ~ '_denominador') }} as {{ indicador }}
+        {%- if not loop.last %},{% endif %}
+    {%- endfor %}
 from componentes

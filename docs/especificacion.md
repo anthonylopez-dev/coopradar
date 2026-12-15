@@ -456,7 +456,7 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 - `fct_saldos_mensuales` (entidad × mes × cuenta)
 - `fct_indicadores_mensuales` (entidad × mes, una columna por indicador con su numerador y su denominador para la razón de sumas; incluye la mezcla de cartera por tipo de crédito calculada con las cuentas 14)
 - `fct_volumen_credito` (mes × segmento × tipo de operación × estado de la operación × tipo de crédito × cantón; sin entidad)
-- `fct_concentracion` (mes × segmento: HHI y participación de las N mayores)
+- `fct_concentracion` (mes × ámbito, donde ámbito es cada segmento o el sistema: HHI y participación de las 5 y 10 mayores, sobre activo y cartera bruta)
 - `fct_alertas_riesgo` (entidad × mes × indicador: valor, percentil, semáforo, deterioro a 6 y 12 meses)
 - `fct_puntaje_camel` (entidad × mes: componentes y puntaje compuesto)
 - `fct_sensibilidad_solvencia` (segmento × mes × escenario)
@@ -487,15 +487,16 @@ Se calculan por entidad y mes. **Para segmento y sistema se usa la razón de sum
 | Indicador | Fórmula conceptual | Lectura | Cuentas de referencia (a validar) |
 |---|---|---|---|
 | Morosidad de cartera | Cartera improductiva / cartera bruta | Más alto = peor | (1425 a 1472, 1479 a 1489 impares) / (14 − 1499) |
-| Cobertura de cartera improductiva | Provisiones / cartera improductiva | Más alto = mejor | 1499 (valor absoluto) |
+| Cobertura de cartera improductiva | Provisiones / cartera improductiva | Más alto = mejor | \|1499\| / cartera improductiva |
 | Liquidez | Fondos disponibles / depósitos de corto plazo | Más alto = más holgura | 11 / (2101 + 2102 + 210305 + 210310) |
 | Solvencia aproximada | (Patrimonio + resultado del año no cerrado) / activo total | Más alto = más colchón | (3 + 5 − 4) / 1 de enero a noviembre; 3 / 1 en diciembre |
 | ROA | Resultado anualizado / activo promedio | Más alto = mejor | (5 − 4) × 12 / mes sobre el activo promedio; en diciembre, sobre el activo de diciembre |
-| ROE | Resultado anualizado / patrimonio promedio | Más alto = mejor | (5 − 4) / 3 |
-| Eficiencia operativa | Gastos de operación / margen financiero | Más bajo = mejor | 45 y cuentas de margen |
+| ROE | Resultado anualizado / patrimonio promedio | Más alto = mejor | (5 − 4) × 12 / mes sobre el patrimonio promedio; en diciembre, sobre 3 − (5 − 4) |
+| Eficiencia operativa | Gastos de operación / margen financiero neto | Más bajo = mejor | 45 / (51 − 41 + 52 + 54 − 42 + 53 − 43 − 44) |
 | Intermediación | Cartera bruta / (depósitos a la vista + a plazo) | Cuánto de lo captado se presta | 14 / (2101 + 2103) |
-| Crecimiento interanual | Variación frente al mismo mes del año anterior | Dinamismo | 1, 14, 21 |
-| Concentración (HHI) | Σ (participación × 100)² | Más alto = más concentrado | Activo o cartera por entidad |
+| Crecimiento interanual | Variación frente al mismo mes del año anterior | Dinamismo | 1, 14 − 1499 (cartera bruta), 21 |
+| Mezcla de cartera | Cartera de cada tipo / cartera bruta | Composición | 1401 a 1489 por tipo de crédito |
+| Concentración (HHI) | Σ (participación × 100)² | Más alto = más concentrado | Activo y cartera bruta por entidad; también participación de las 5 y 10 mayores |
 
 **Reglas de cálculo:**
 - Ingresos y gastos son acumulados del año. Resultado anualizado = resultado acumulado × 12 / número de mes.
@@ -743,7 +744,7 @@ En la versión mínima la fase 3 cubre solo estados financieros. Volumen de cré
 
 ### Fase 4 — Modelado con dbt
 - [x] Staging de ambas bases
-- [ ] `mapeo_cuentas.csv` con fuentes documentadas
+- [x] `mapeo_cuentas.csv` con fuentes documentadas
 - [ ] Intermediate y marts de la sección 11
 - [ ] Tests de datos, incluida la cuadratura, pasan
 

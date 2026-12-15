@@ -115,7 +115,7 @@ Verificada con tolerancia de 1 USD en las 24 412 combinaciones de entidad y mes 
 - De enero a noviembre: activo + gastos = pasivo + patrimonio + ingresos (1 + 4 = 2 + 3 + 5).
 - En diciembre: activo = pasivo + patrimonio (1 = 2 + 3). El resultado del año ya está cerrado dentro del patrimonio, pero las cuentas 4 y 5 siguen reportando los acumulados del año, así que el resultado anual se puede calcular como 5 − 4 también en diciembre.
 
-Hay una sola excepción: el RUC 1891723241001 en febrero de 2015, con patrimonio negativo, cumple 1 = 2 + 3 en lugar de la forma general (diferencia de 39 355,57 USD). El test de cuadratura de la fase 4 la tiene que tratar como excepción conocida.
+Hay una sola excepción: el RUC 1891723241001 en febrero de 2015, con patrimonio negativo, cumple 1 = 2 + 3 en lugar de la forma general (diferencia de 39 355,57 USD). El test de cuadratura de la fase 4 la tiene que tratar como excepción conocida. Ese mismo mes la entidad reporta la cuenta 14 sin su desglose por tipo de crédito, así que su mezcla de cartera no suma 1.
 
 ### Cambios del catálogo en la cartera (cuenta 14)
 

@@ -32,6 +32,17 @@ seeds:
                   - cartera_improductiva
                   - fondos_disponibles
                   - depositos_corto_plazo
+                  - provisiones_cartera
+                  - gastos_operacion
+                  - margen_financiero_neto
+                  - depositos_vista_plazo
+                  - obligaciones_publico
+                  - cartera_productivo
+                  - cartera_consumo
+                  - cartera_inmobiliario
+                  - cartera_microcredito
+                  - cartera_vivienda_interes_social_publico
+                  - cartera_educativo
       - name: signo
         data_tests:
           - not_null
@@ -62,7 +73,7 @@ seeds:
         data_tests:
           - accepted_values:
               arguments:
-                values: [morosidad, liquidez, roa]
+                values: [morosidad, cobertura, liquidez, roa, roe, eficiencia, intermediacion]
       - name: valor_boletin
         data_tests: [not_null]
 

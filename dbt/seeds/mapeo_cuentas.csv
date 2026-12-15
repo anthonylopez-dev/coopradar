@@ -64,3 +64,97 @@ codigo_cuenta,rubro,signo,vigente_desde,vigente_hasta,nota
 2102,depositos_corto_plazo,1,2015-02-28,,Operaciones de reporto
 210305,depositos_corto_plazo,1,2015-02-28,,De 1 a 30 días
 210310,depositos_corto_plazo,1,2015-02-28,,De 31 a 90 días
+1499,provisiones_cartera,-1,2015-02-28,,(provisiones para créditos incobrables)
+45,gastos_operacion,1,2015-02-28,,Gastos de operación
+51,margen_financiero_neto,1,2015-02-28,,Intereses y descuentos ganados
+41,margen_financiero_neto,-1,2015-02-28,,Intereses causados
+52,margen_financiero_neto,1,2015-02-28,,Comisiones ganadas
+54,margen_financiero_neto,1,2015-02-28,,Ingresos por servicios
+42,margen_financiero_neto,-1,2015-02-28,,Comisiones causadas
+53,margen_financiero_neto,1,2015-02-28,,Utilidades financieras
+43,margen_financiero_neto,-1,2015-02-28,,Pérdidas financieras
+44,margen_financiero_neto,-1,2015-02-28,,Provisiones
+2101,depositos_vista_plazo,1,2015-02-28,,Depósitos a la vista
+2103,depositos_vista_plazo,1,2015-02-28,,Depósitos a plazo
+21,obligaciones_publico,1,2015-02-28,,Obligaciones con el público
+1401,cartera_productivo,1,2015-02-28,,Cartera de crédito productivo por vencer
+1402,cartera_consumo,1,2015-02-28,,Cartera de crédito de consumo por vencer
+1403,cartera_inmobiliario,1,2015-02-28,,Cartera de crédito inmobiliario por vencer
+1404,cartera_microcredito,1,2015-02-28,,Cartera de microcrédito por vencer
+1405,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito productivo por vencer
+1406,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario por vencer
+1407,cartera_consumo,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario por vencer
+1408,cartera_vivienda_interes_social_publico,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público por vencer
+1409,cartera_productivo,1,2015-02-28,,Cartera de crédito productivo refinanciada por vencer
+1410,cartera_consumo,1,2015-02-28,,Cartera de crédito de consumo refinanciada por vencer
+1411,cartera_inmobiliario,1,2015-02-28,,Cartera de crédito inmobiliario refinanciada por vencer
+1412,cartera_microcredito,1,2015-02-28,,Cartera de microcrédito refinanciada por vencer
+1413,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito productivo refinanciada por vencer
+1414,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario refinanciada por vencer
+1415,cartera_consumo,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario refinanciada por vencer
+1416,cartera_vivienda_interes_social_publico,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público refinanciada por vencer
+1417,cartera_productivo,1,2015-02-28,,Cartera de crédito productivo reestructurada por vencer
+1418,cartera_consumo,1,2015-02-28,,Cartera de crédito de consumo reestructurada por vencer
+1419,cartera_inmobiliario,1,2015-02-28,,Cartera de crédito inmobiliario reestructurada por vencer
+1420,cartera_microcredito,1,2015-02-28,,Cartera de microcrédito reestructurada por vencer
+1421,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito productivo reestructurada por vencer
+1422,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario reestructurada por vencer
+1423,cartera_consumo,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario reestructurada por vencer
+1424,cartera_vivienda_interes_social_publico,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público reestructurada por vencer
+1425,cartera_productivo,1,2015-02-28,,Cartera de crédito productivo que no devenga intereses
+1426,cartera_consumo,1,2015-02-28,,Cartera de crédito de consumo que no devenga intereses
+1427,cartera_inmobiliario,1,2015-02-28,,Cartera de crédito inmobiliario que no devenga intereses
+1428,cartera_microcredito,1,2015-02-28,,Cartera de microcrédito que no devenga intereses
+1429,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito productivo que no devenga intereses
+1430,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario que no devenga intereses
+1431,cartera_consumo,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario que no devenga intereses
+1432,cartera_vivienda_interes_social_publico,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público que no devenga intereses
+1433,cartera_productivo,1,2015-02-28,,Cartera de crédito productivo refinanciada que no devenga intereses
+1434,cartera_consumo,1,2015-02-28,,Cartera de crédito de consumo refinanciada que no devenga intereses
+1435,cartera_inmobiliario,1,2015-02-28,,Cartera de crédito inmobiliario refinanciada que no devenga intereses
+1436,cartera_microcredito,1,2015-02-28,,Cartera microcrédito refinanciada que no devenga intereses
+1437,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito productivo refinanciada que no devenga intereses
+1438,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario refinanciada que no devenga intereses
+1439,cartera_consumo,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario refinanciada que no devenga intereses
+1440,cartera_vivienda_interes_social_publico,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público refinanciada que no devenga intereses
+1441,cartera_productivo,1,2015-02-28,,Cartera de crédito productivo reestructurada que no devenga intereses
+1442,cartera_consumo,1,2015-02-28,,Cartera de crédito de consumo reestructurada que no devenga intereses
+1443,cartera_inmobiliario,1,2015-02-28,,Cartera de crédito inmobiliario reestructurada que no devenga intereses
+1444,cartera_microcredito,1,2015-02-28,,Cartera microcrédito reestructurada que no devenga intereses
+1445,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito productivo reestructurada que no devenga intereses
+1446,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario reestructurada que no devenga intereses
+1447,cartera_consumo,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario reestructurada que no devenga intereses
+1448,cartera_vivienda_interes_social_publico,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público reestructurada que no devenga intereses
+1449,cartera_productivo,1,2015-02-28,,Cartera de crédito productivo vencida
+1450,cartera_consumo,1,2015-02-28,,Cartera de crédito de consumo vencida
+1451,cartera_inmobiliario,1,2015-02-28,,Cartera de crédito inmobiliario vencida
+1452,cartera_microcredito,1,2015-02-28,,Cartera de microcrédito vencida
+1453,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito productivo vencida
+1454,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario vencida
+1455,cartera_consumo,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario vencida
+1456,cartera_vivienda_interes_social_publico,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público vencida
+1457,cartera_productivo,1,2015-02-28,,Cartera de crédito productivo refinanciada vencida
+1458,cartera_consumo,1,2015-02-28,,Cartera de crédito de consumo refinanciada vencida
+1459,cartera_inmobiliario,1,2015-02-28,,Cartera de crédito inmobiliario refinanciada vencida
+1460,cartera_microcredito,1,2015-02-28,,Cartera de microcrédito refinanciada vencida
+1461,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito productivo refinanciada vencida
+1462,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario refinanciada vencida
+1463,cartera_consumo,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario refinanciada vencida
+1464,cartera_vivienda_interes_social_publico,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público refinanciada vencida
+1465,cartera_productivo,1,2015-02-28,,Cartera de crédito productivo reestructurada vencida
+1466,cartera_consumo,1,2015-02-28,,Cartera de crédito de consumo reestructurada vencida
+1467,cartera_inmobiliario,1,2015-02-28,,Cartera de crédito inmobiliario reestructurada vencida
+1468,cartera_microcredito,1,2015-02-28,,Cartera de microcrédito reestructurada vencida
+1469,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito productivo reestructurada vencida
+1470,cartera_productivo,1,2015-02-28,2021-04-30,Cartera de credito comercial ordinario reestructurada vencida
+1471,cartera_consumo,1,2015-02-28,2021-04-30,Cartera de creditos de consumo ordinario reestructurada vencida
+1472,cartera_vivienda_interes_social_publico,1,2015-02-28,,Cartera de crédito de vivienda de interés social y público reestructurada vencida
+1473,cartera_educativo,1,2015-02-28,,Cartera de crédito educativo por vencer
+1475,cartera_educativo,1,2015-02-28,,Cartera de crédito educativo refinanciada por vencer
+1477,cartera_educativo,1,2015-02-28,,Cartera de crédito educativo reestructurada por vencer
+1479,cartera_educativo,1,2015-02-28,,Cartera de crédito educativo que no devenga intereses
+1481,cartera_educativo,1,2015-02-28,,Cartera de crédito educativo refinanciada que no devenga intereses
+1483,cartera_educativo,1,2015-02-28,,Cartera de crédito educativo reestructurada que no devenga intereses
+1485,cartera_educativo,1,2015-02-28,,Cartera de crédito educativo vencida
+1487,cartera_educativo,1,2015-02-28,,Cartera de crédito educativo refinanciada vencida
+1489,cartera_educativo,1,2015-02-28,,Cartera de crédito educativo reestructurada vencida

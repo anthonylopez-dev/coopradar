@@ -225,3 +225,37 @@ Decisión: ese modelo se materializa como tabla. El build completo pasó de más
 Contexto: comparada con los boletines de volumen de crédito de enero a octubre de 2026, la base descargable queda por debajo en todos los segmentos. El boletín del segmento 1 incluye además a la CONAFIPS y a la Caja Central FINANCOOP, que la base no trae.
 
 Decisión: se usa la base tal como se publica y la diferencia se documenta en `docs/fuentes.md` y en el informe. Sin el identificador de entidad no se puede reconstruir el faltante, que se reparte entre todas las actividades y no altera la composición por tipo de crédito o provincia. No hay test contra estos boletines; el test de cuadre con raw garantiza que el pipeline no pierde filas.
+
+## 2026-12-15. ROE como en la ficha de la SEPS
+
+Contexto: igual que con el ROA, la ficha calcula el ROE de enero a noviembre sobre el patrimonio promedio y en diciembre sobre el patrimonio de diciembre sin el resultado del año.
+
+Decisión: se sigue la ficha, con NULL si falta un mes del promedio. El ROE por segmento coincide con los boletines dentro de 0,035 pp.
+
+## 2026-12-15. Eficiencia con margen financiero no positivo
+
+Contexto: la ficha calcula el grado de absorción también cuando el margen financiero neto es negativo, lo que da razones negativas sin lectura clara.
+
+Decisión: se mantiene la regla general: NULL si el denominador es nulo, cero o negativo. No afecta a los agregados por segmento, cuyo margen es positivo.
+
+## 2026-12-15. Crecimiento como variación sobre el año anterior
+
+Decisión: el crecimiento interanual se guarda con numerador = saldo actual − saldo de hace doce meses y denominador = saldo de hace doce meses, para que la razón de sumas de segmento y sistema sea el crecimiento del agregado de las entidades presentes en los dos meses. La cartera se mide bruta (14 − 1499) y los depósitos con la cuenta 21.
+
+## 2026-12-15. Mezcla de cartera por posición en la cuenta 14
+
+Contexto: las cuentas 1401 a 1472 van en bloques de 8 por estado, y dentro de cada bloque la posición indica el tipo de crédito (ficha metodológica, indicadores 5 a 17).
+
+Decisión: cada cuenta se asigna en `mapeo_cuentas.csv` a una de las seis categorías de `homologacion_tipo_credito.csv`. Un test exige que las seis carteras sumen la cartera bruta de cada entidad y mes, con la excepción conocida de febrero de 2015.
+
+## 2026-12-15. `fct_concentracion` por ámbito
+
+Decisión: una fila por mes y ámbito, donde el ámbito es cada segmento (las mutualistas por separado) o `SISTEMA`. HHI y participación de las 5 y 10 mayores, sobre activo y sobre cartera bruta. La participación de las mayores se calcula como su saldo sumado sobre el total, no como suma de participaciones, para evitar errores de punto flotante.
+
+## 2026-12-15. Validación de los nuevos indicadores
+
+Decisión: `validacion_boletines.csv` suma cobertura, ROE, eficiencia e intermediación (224 valores en total). El segmento 3 de abril de 2021 queda como excepción en cobertura e intermediación: la base tiene una entidad más que el boletín, y en razones mayores a 1 esa entidad pesa más de 0,10 pp.
+
+## 2026-12-15. Lista de indicadores en una macro
+
+Decisión: la macro `indicadores()` lista los indicadores de `fct_indicadores_mensuales`. El hecho y los agregados recorren esa lista, así que un indicador nuevo se agrega en `int_indicadores_entidad_mes` y en la macro, y los agregados lo incluyen solos.

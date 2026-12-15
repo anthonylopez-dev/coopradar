@@ -2,18 +2,14 @@ select
     indicadores.ruc,
     indicadores.fecha_corte,
     entidad_mes.segmento,
-    indicadores.morosidad,
-    indicadores.solvencia,
-    indicadores.liquidez,
-    indicadores.roa,
-    indicadores.morosidad_numerador,
-    indicadores.morosidad_denominador,
-    indicadores.solvencia_numerador,
-    indicadores.solvencia_denominador,
-    indicadores.liquidez_numerador,
-    indicadores.liquidez_denominador,
-    indicadores.roa_numerador,
-    indicadores.roa_denominador
+    {%- for indicador in indicadores() %}
+        indicadores.{{ indicador }},
+    {%- endfor %}
+    {%- for indicador in indicadores() %}
+        indicadores.{{ indicador }}_numerador,
+        indicadores.{{ indicador }}_denominador
+        {%- if not loop.last %},{% endif %}
+    {%- endfor %}
 from {{ ref('int_indicadores_entidad_mes') }} as indicadores
 inner join {{ ref('int_entidad_mes') }} as entidad_mes
     on
