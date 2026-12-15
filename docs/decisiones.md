@@ -103,3 +103,25 @@ Contexto: GitHub borra las cachés que llevan 7 días sin usarse, así que con u
 Decisión: cada ejecución descarga todo el histórico del portal y reconstruye la base desde cero. No se guarda estado entre ejecuciones.
 
 Descartado: guardar los zips en un release de GitHub y bajar del portal solo los que cambiaron, porque añade código y estado para ahorrar una descarga mensual de menos de 1 GB.
+
+## 2026-12-15. Descompresión temporal al cargar
+
+Contexto: los zips de estados financieros pesan 286 MB y descomprimidos ocupan unos 4,4 GB. Con volumen de crédito serían cerca de 10 GB, y el runner de GitHub Actions tiene unos 14 GB libres.
+
+Decisión: `data/raw` guarda solo los zips. `cargar` descomprime cada uno en una carpeta temporal, lo carga a DuckDB y la borra.
+
+Descartado: descomprimir junto al zip y conservar los archivos de texto.
+
+## 2026-12-15. Manifiesto por base y periodo
+
+Contexto: cada base se publica como un archivo por año, y la SEPS vuelve a subir el del año en curso cada mes, a veces con otro nombre.
+
+Decisión: la clave del manifiesto es `base` y `periodo` (el año, `anteriores` o `manual/<nombre>`). Una versión nueva reemplaza la fila del manifiesto, y al cargarla se borran de raw las filas cuyo `_sha256` ya no está en el manifiesto.
+
+Descartado: usar el nombre del archivo como clave, porque un archivo renombrado dejaría en raw las filas de su versión anterior.
+
+## 2026-12-15. `COOPRADAR_DB` relativa a `dbt/`
+
+Contexto: `dbt/profiles.yml` lee `COOPRADAR_DB` desde la carpeta `dbt/`, y el valor por defecto de `.env.example` es `../data/coopradar.duckdb`.
+
+Decisión: `config.py` interpreta una ruta relativa en `COOPRADAR_DB` desde `dbt/`, de modo que Python y dbt abren la misma base con la misma variable. `COOPRADAR_DATA_DIR` sigue siendo relativa a la raíz del repositorio.
