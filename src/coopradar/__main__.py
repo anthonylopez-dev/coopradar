@@ -1,13 +1,17 @@
 """Línea de comandos: python -m coopradar <comando>."""
 
 import argparse
+import logging
 import os
+import shutil
 import subprocess
+import sys
 from datetime import UTC, datetime
+from pathlib import Path
 
 import duckdb
 
-from coopradar import __version__, carga, config, exportacion, extraccion
+from coopradar import __version__, carga, config, exportacion, extraccion, publicacion
 from coopradar.utils_log import configurar_log
 
 
@@ -25,6 +29,12 @@ def construir_parser() -> argparse.ArgumentParser:
     comandos.add_parser("cargar", help="carga los archivos pendientes a DuckDB (esquema raw)")
     comandos.add_parser("exportar", help="exporta los marts a Parquet y los JSON de exports/web")
     comandos.add_parser("todo", help="extraer, cargar, dbt build y exportar")
+    comandos.add_parser(
+        "publicar", help="sube los Parquet al release datos-latest y versiona exports/web en main"
+    )
+    comandos.add_parser(
+        "mensual", help="todo y publicar, con log en data/logs (para la tarea programada)"
+    )
     return parser
 
 
@@ -44,12 +54,26 @@ def extraer_y_cargar(extraer: bool, cargar: bool) -> None:
             carga.cargar(con, config.DIR_RAW)
 
 
+def ejecutable_dbt() -> str:
+    """dbt del mismo entorno que este Python, aunque el entorno no esté activado (tarea
+    programada); si no está ahí, el del PATH."""
+    entorno = Path(sys.executable).parent
+    rutas = [entorno, entorno / "Scripts", entorno / "bin"]
+    encontrado = shutil.which(
+        "dbt", path=os.pathsep.join([*map(str, rutas), os.environ.get("PATH", "")])
+    )
+    if encontrado is None:
+        raise FileNotFoundError("No se encontró dbt en el entorno ni en el PATH")
+    return encontrado
+
+
 def construir_con_dbt() -> None:
     """dbt deps, seed y build; la conexión a DuckDB debe estar cerrada."""
     carpeta = str(config.RAIZ / "dbt")
+    dbt = ejecutable_dbt()
     for comando in ("deps", "seed", "build"):
         subprocess.run(
-            ["dbt", comando, "--project-dir", carpeta, "--profiles-dir", carpeta],
+            [dbt, comando, "--project-dir", carpeta, "--profiles-dir", carpeta],
             check=True,
             env={**os.environ, "COOPRADAR_DB": str(config.RUTA_DB)},
         )
@@ -67,16 +91,26 @@ def main(argv: list[str] | None = None) -> int:
     if argumentos.comando is None:
         parser.print_help()
         return 0
-    configurar_log()
-    if argumentos.comando in ("extraer", "cargar", "todo"):
-        extraer_y_cargar(
-            extraer=argumentos.comando in ("extraer", "todo"),
-            cargar=argumentos.comando in ("cargar", "todo"),
-        )
-    if argumentos.comando == "todo":
-        construir_con_dbt()
-    if argumentos.comando in ("exportar", "todo"):
-        exportar()
+    comando = argumentos.comando
+    archivo_log = None
+    if comando == "mensual":
+        archivo_log = config.DIR_DATOS / "logs" / f"mensual_{datetime.now():%Y%m%d_%H%M%S}.log"
+    configurar_log(archivo=archivo_log)
+    completo = comando in ("todo", "mensual")
+    try:
+        if comando in ("extraer", "cargar") or completo:
+            extraer_y_cargar(
+                extraer=comando == "extraer" or completo, cargar=comando == "cargar" or completo
+            )
+        if completo:
+            construir_con_dbt()
+        if comando == "exportar" or completo:
+            exportar()
+        if comando in ("publicar", "mensual"):
+            publicacion.publicar(config.RAIZ, config.DIR_DATOS / "marts", config.DIR_WEB)
+    except Exception:
+        logging.getLogger("coopradar").exception("El comando %s falló", comando)
+        return 1
     return 0
 
 

@@ -10,6 +10,7 @@ Exploración hecha el 15 de diciembre de 2026 sobre el portal estadístico de la
 - El enlace responde con un 302 hacia `/wp-content/uploads/<año>/<mes>/<nombre>.zip`. La ruta final cambia cuando la SEPS vuelve a subir el archivo; el `download_id` del año se mantiene.
 - La respuesta final trae `Last-Modified`, `ETag` y `Content-Length`, y acepta peticiones `Range`. Con una petición de rango sobre el final del zip se puede leer su contenido sin descargarlo entero.
 - Se descargó con el `User-Agent` `coopradar/0.1 (proyecto academico de analisis de datos)` y 2 segundos de pausa entre peticiones, sin bloqueos.
+- Desde los servidores de GitHub Actions (runner de Ubuntu, diciembre de 2026) `estadisticas.seps.gob.ec` y `data.seps.gob.ec` (IP 190.152.152.51) agotan el tiempo de conexión por los puertos 443 y 80, igual que `www.gob.ec`; `www.seps.gob.ec`, alojado en Azure, sí responde. El portal estadístico no acepta conexiones desde fuera del país o desde centros de datos, así que el pipeline corre en un equipo en Ecuador.
 
 ## Organización de los archivos
 
