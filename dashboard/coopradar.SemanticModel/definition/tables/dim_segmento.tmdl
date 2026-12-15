@@ -1,0 +1,30 @@
+table dim_segmento
+	lineageTag: cafe743d-09b1-5143-b557-7e958c37fa08
+
+	column segmento
+		dataType: string
+		sortByColumn: orden
+		lineageTag: ac38e27c-6c1b-5e7d-a9f7-e9889812267e
+		summarizeBy: none
+		sourceColumn: segmento
+
+	column grupo_pares
+		dataType: string
+		lineageTag: e0983253-b9e5-5a9e-82d9-7d948c4214dd
+		summarizeBy: none
+		sourceColumn: grupo_pares
+
+	column orden
+		dataType: int64
+		lineageTag: 89f3fdae-e6e7-5b71-84b9-69df5a5b4faf
+		summarizeBy: none
+		sourceColumn: orden
+
+	partition dim_segmento = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "dim_segmento.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"segmento", type text}, {"grupo_pares", type text}, {"orden", Int64.Type}})
+				in
+				    Tipos

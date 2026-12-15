@@ -1,0 +1,59 @@
+table dim_tiempo
+	lineageTag: e32717fc-e682-52d5-b936-6c7109c7501a
+	dataCategory: Time
+
+	column fecha_corte
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		isKey
+		lineageTag: b795bf54-4e18-556f-967a-b46b2d7ffdbb
+		summarizeBy: none
+		sourceColumn: fecha_corte
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column evento
+		dataType: string
+		lineageTag: 4239dadb-fcf9-5e9a-af98-162575fccd8d
+		summarizeBy: none
+		sourceColumn: evento
+
+	column anio
+		dataType: int64
+		lineageTag: 26711550-9d48-59e0-aae6-3ea68f95f56c
+		summarizeBy: none
+		sourceColumn: anio
+
+	column mes
+		dataType: int64
+		lineageTag: 7d240a78-e4b9-515b-9146-9874c96ae902
+		summarizeBy: none
+		sourceColumn: mes
+
+	column trimestre
+		dataType: int64
+		lineageTag: 038a9819-69ad-5a7e-ac29-6d0b24bcdcd9
+		summarizeBy: none
+		sourceColumn: trimestre
+
+	column nombre_mes
+		dataType: string
+		sortByColumn: mes
+		lineageTag: 996aa099-5526-53ab-98dc-b7e3e75cea11
+		summarizeBy: none
+		sourceColumn: nombre_mes
+
+	column es_cierre_anio
+		dataType: boolean
+		lineageTag: 29f9721f-2f2b-5d8b-bf8e-f8a6096d494a
+		summarizeBy: none
+		sourceColumn: es_cierre_anio
+
+	partition dim_tiempo = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "dim_tiempo.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"fecha_corte", type date}, {"evento", type text}, {"anio", Int64.Type}, {"mes", Int64.Type}, {"trimestre", Int64.Type}, {"nombre_mes", type text}, {"es_cierre_anio", type logical}})
+				in
+				    Tipos

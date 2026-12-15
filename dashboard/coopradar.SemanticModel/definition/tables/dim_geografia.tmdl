@@ -1,0 +1,35 @@
+table dim_geografia
+	lineageTag: e048f921-5379-5600-b8c8-804df6c62ee7
+
+	column codigo_canton
+		dataType: string
+		lineageTag: f095da75-5b99-5244-a1c2-a042282dad81
+		summarizeBy: none
+		sourceColumn: codigo_canton
+
+	column codigo_provincia
+		dataType: string
+		lineageTag: af2e5cfa-912c-52ef-a037-f59a432ea5ad
+		summarizeBy: none
+		sourceColumn: codigo_provincia
+
+	column canton
+		dataType: string
+		lineageTag: dd44ac48-0cbd-5782-a046-dc8d83ee42a8
+		summarizeBy: none
+		sourceColumn: canton
+
+	column provincia
+		dataType: string
+		lineageTag: 9b4da09c-c403-5fe1-9c91-35495a4601ba
+		summarizeBy: none
+		sourceColumn: provincia
+
+	partition dim_geografia = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "dim_geografia.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"codigo_canton", type text}, {"codigo_provincia", type text}, {"canton", type text}, {"provincia", type text}})
+				in
+				    Tipos

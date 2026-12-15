@@ -1,0 +1,372 @@
+table fct_indicadores_mensuales
+	lineageTag: 3ec72b42-8950-5fd1-be6c-02f7886df33c
+
+	column ruc
+		dataType: string
+		lineageTag: 0f95aef7-66bf-52c8-b98c-782f2499bf05
+		summarizeBy: none
+		sourceColumn: ruc
+
+	column fecha_corte
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 60b87ddd-d915-54af-9c63-a89f771aa44d
+		summarizeBy: none
+		sourceColumn: fecha_corte
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column segmento
+		dataType: string
+		lineageTag: f4828412-5f80-56ea-990d-365c07984cdf
+		summarizeBy: none
+		sourceColumn: segmento
+
+	column morosidad
+		dataType: double
+		lineageTag: 127aa590-065e-5d34-b21c-0455a840083d
+		summarizeBy: none
+		sourceColumn: morosidad
+
+	column cobertura
+		dataType: double
+		lineageTag: ec8dca32-78d1-552b-b13c-fb4d5908cff0
+		summarizeBy: none
+		sourceColumn: cobertura
+
+	column solvencia
+		dataType: double
+		lineageTag: 137047b1-9520-51bb-bab3-5c7caa00e137
+		summarizeBy: none
+		sourceColumn: solvencia
+
+	column liquidez
+		dataType: double
+		lineageTag: cf1e930c-901f-5228-a13e-406f58ff9e22
+		summarizeBy: none
+		sourceColumn: liquidez
+
+	column roa
+		dataType: double
+		lineageTag: 7b9abd93-a15b-5586-a5e3-910b3ab82bdc
+		summarizeBy: none
+		sourceColumn: roa
+
+	column roe
+		dataType: double
+		lineageTag: a08d8f03-8817-5838-82fa-f82815006f09
+		summarizeBy: none
+		sourceColumn: roe
+
+	column eficiencia
+		dataType: double
+		lineageTag: d39599da-fd70-5f5a-9378-eefeb2f16b84
+		summarizeBy: none
+		sourceColumn: eficiencia
+
+	column intermediacion
+		dataType: double
+		lineageTag: 127d94e3-db01-5c66-8e26-374060ba4651
+		summarizeBy: none
+		sourceColumn: intermediacion
+
+	column crecimiento_activo
+		dataType: double
+		lineageTag: 41d8cd5d-08f6-585d-b5ee-b00316d12b73
+		summarizeBy: none
+		sourceColumn: crecimiento_activo
+
+	column crecimiento_cartera
+		dataType: double
+		lineageTag: d2799b5a-ac27-5458-af9f-e9d9c051d7df
+		summarizeBy: none
+		sourceColumn: crecimiento_cartera
+
+	column crecimiento_depositos
+		dataType: double
+		lineageTag: afdcedeb-f51e-5b64-bf23-b133313df0a0
+		summarizeBy: none
+		sourceColumn: crecimiento_depositos
+
+	column mezcla_productivo
+		dataType: double
+		lineageTag: c0826ecd-2206-5e70-96a9-a817c00201bc
+		summarizeBy: none
+		sourceColumn: mezcla_productivo
+
+	column mezcla_consumo
+		dataType: double
+		lineageTag: 0bca3d36-dfd3-50a1-b33c-90a359d1633a
+		summarizeBy: none
+		sourceColumn: mezcla_consumo
+
+	column mezcla_inmobiliario
+		dataType: double
+		lineageTag: d3316b19-c3e0-55ca-81a0-1e520c0177db
+		summarizeBy: none
+		sourceColumn: mezcla_inmobiliario
+
+	column mezcla_microcredito
+		dataType: double
+		lineageTag: f91fcbcf-b4fb-5839-aa69-3b2d49bb0f9e
+		summarizeBy: none
+		sourceColumn: mezcla_microcredito
+
+	column mezcla_vivienda_interes_social_publico
+		dataType: double
+		lineageTag: aa0f4adf-d894-587c-ab1b-1ac7263aead0
+		summarizeBy: none
+		sourceColumn: mezcla_vivienda_interes_social_publico
+
+	column mezcla_educativo
+		dataType: double
+		lineageTag: ae2dd581-8b8c-50f7-b605-ac50dd8464c2
+		summarizeBy: none
+		sourceColumn: mezcla_educativo
+
+	column morosidad_numerador
+		dataType: double
+		isHidden
+		lineageTag: 23d8da3e-3356-5379-aad2-ee360870aa08
+		summarizeBy: none
+		sourceColumn: morosidad_numerador
+
+	column morosidad_denominador
+		dataType: double
+		isHidden
+		lineageTag: 657f2703-1253-5b30-a91b-d02ffb1137d4
+		summarizeBy: none
+		sourceColumn: morosidad_denominador
+
+	column cobertura_numerador
+		dataType: double
+		isHidden
+		lineageTag: 1025c7f7-037c-5c2f-9e78-525eb1492d15
+		summarizeBy: none
+		sourceColumn: cobertura_numerador
+
+	column cobertura_denominador
+		dataType: double
+		isHidden
+		lineageTag: 9292ff28-7d80-5811-9ce8-49189320dd54
+		summarizeBy: none
+		sourceColumn: cobertura_denominador
+
+	column solvencia_numerador
+		dataType: double
+		isHidden
+		lineageTag: d91cd6a9-5764-50dd-8d5d-3f78903a8680
+		summarizeBy: none
+		sourceColumn: solvencia_numerador
+
+	column solvencia_denominador
+		dataType: double
+		isHidden
+		lineageTag: e8bd83c2-21fe-5c04-b6a5-4f74d76a937f
+		summarizeBy: none
+		sourceColumn: solvencia_denominador
+
+	column liquidez_numerador
+		dataType: double
+		isHidden
+		lineageTag: 0a1429d0-de90-5ab1-b909-7372fca63fdd
+		summarizeBy: none
+		sourceColumn: liquidez_numerador
+
+	column liquidez_denominador
+		dataType: double
+		isHidden
+		lineageTag: 1b463269-92cf-52d5-84fa-0a6930b1b5fe
+		summarizeBy: none
+		sourceColumn: liquidez_denominador
+
+	column roa_numerador
+		dataType: double
+		isHidden
+		lineageTag: fb321fb0-e2a2-5ad1-bc93-5d02319eb883
+		summarizeBy: none
+		sourceColumn: roa_numerador
+
+	column roa_denominador
+		dataType: double
+		isHidden
+		lineageTag: 8ed86246-dd4a-5b8a-9bdc-5719e77b70fa
+		summarizeBy: none
+		sourceColumn: roa_denominador
+
+	column roe_numerador
+		dataType: double
+		isHidden
+		lineageTag: 53a3c2a2-12ff-5da5-9bb2-a3ed5e4ec205
+		summarizeBy: none
+		sourceColumn: roe_numerador
+
+	column roe_denominador
+		dataType: double
+		isHidden
+		lineageTag: c4a30a5a-f3db-522e-83a3-4cd04bdbf318
+		summarizeBy: none
+		sourceColumn: roe_denominador
+
+	column eficiencia_numerador
+		dataType: double
+		isHidden
+		lineageTag: 32d3a17b-bf78-5ea0-aec7-bb3f7fa45074
+		summarizeBy: none
+		sourceColumn: eficiencia_numerador
+
+	column eficiencia_denominador
+		dataType: double
+		isHidden
+		lineageTag: 995baa89-0b34-5c17-8df0-7f2b1300e9cc
+		summarizeBy: none
+		sourceColumn: eficiencia_denominador
+
+	column intermediacion_numerador
+		dataType: double
+		isHidden
+		lineageTag: 56bd8da5-8510-5096-ac48-4060806b1fe0
+		summarizeBy: none
+		sourceColumn: intermediacion_numerador
+
+	column intermediacion_denominador
+		dataType: double
+		isHidden
+		lineageTag: 4d7c2fe7-5de7-5f77-a93d-d44b4de2cc22
+		summarizeBy: none
+		sourceColumn: intermediacion_denominador
+
+	column crecimiento_activo_numerador
+		dataType: double
+		isHidden
+		lineageTag: 39d98d7a-f208-528f-b9a3-dde336b36e19
+		summarizeBy: none
+		sourceColumn: crecimiento_activo_numerador
+
+	column crecimiento_activo_denominador
+		dataType: double
+		isHidden
+		lineageTag: b1cea6fa-2a8c-5db7-a660-ace79e574845
+		summarizeBy: none
+		sourceColumn: crecimiento_activo_denominador
+
+	column crecimiento_cartera_numerador
+		dataType: double
+		isHidden
+		lineageTag: b551a3a9-52ba-5258-8030-d05d67efa8c0
+		summarizeBy: none
+		sourceColumn: crecimiento_cartera_numerador
+
+	column crecimiento_cartera_denominador
+		dataType: double
+		isHidden
+		lineageTag: eff7d5b6-8c09-5c16-b693-74b33b732e38
+		summarizeBy: none
+		sourceColumn: crecimiento_cartera_denominador
+
+	column crecimiento_depositos_numerador
+		dataType: double
+		isHidden
+		lineageTag: f7321157-3b53-580b-acc8-32c36d3d3b79
+		summarizeBy: none
+		sourceColumn: crecimiento_depositos_numerador
+
+	column crecimiento_depositos_denominador
+		dataType: double
+		isHidden
+		lineageTag: a6fe7d09-8562-5109-bc2a-1445d8521f25
+		summarizeBy: none
+		sourceColumn: crecimiento_depositos_denominador
+
+	column mezcla_productivo_numerador
+		dataType: double
+		isHidden
+		lineageTag: e2c7d88f-5380-599e-9fc6-ae4fb1292ec8
+		summarizeBy: none
+		sourceColumn: mezcla_productivo_numerador
+
+	column mezcla_productivo_denominador
+		dataType: double
+		isHidden
+		lineageTag: 400ac038-4098-5a1e-a877-4977664ae5b0
+		summarizeBy: none
+		sourceColumn: mezcla_productivo_denominador
+
+	column mezcla_consumo_numerador
+		dataType: double
+		isHidden
+		lineageTag: 88db6d34-ad03-5cd3-90f1-093cfd299884
+		summarizeBy: none
+		sourceColumn: mezcla_consumo_numerador
+
+	column mezcla_consumo_denominador
+		dataType: double
+		isHidden
+		lineageTag: 91681693-24f2-5557-bda7-870a36872e0b
+		summarizeBy: none
+		sourceColumn: mezcla_consumo_denominador
+
+	column mezcla_inmobiliario_numerador
+		dataType: double
+		isHidden
+		lineageTag: f6ececa0-d1d6-5f9b-9b2e-b25a99fa50c7
+		summarizeBy: none
+		sourceColumn: mezcla_inmobiliario_numerador
+
+	column mezcla_inmobiliario_denominador
+		dataType: double
+		isHidden
+		lineageTag: 7013b419-ce39-5de0-9f22-e737f3b65b2f
+		summarizeBy: none
+		sourceColumn: mezcla_inmobiliario_denominador
+
+	column mezcla_microcredito_numerador
+		dataType: double
+		isHidden
+		lineageTag: 49137f4c-3432-52e7-9d08-560ccb08cba3
+		summarizeBy: none
+		sourceColumn: mezcla_microcredito_numerador
+
+	column mezcla_microcredito_denominador
+		dataType: double
+		isHidden
+		lineageTag: 61b2b408-cf55-5279-818d-98cc6316da6d
+		summarizeBy: none
+		sourceColumn: mezcla_microcredito_denominador
+
+	column mezcla_vivienda_interes_social_publico_numerador
+		dataType: double
+		isHidden
+		lineageTag: 5178db15-da57-574c-81d5-6e93fd1ee9bd
+		summarizeBy: none
+		sourceColumn: mezcla_vivienda_interes_social_publico_numerador
+
+	column mezcla_vivienda_interes_social_publico_denominador
+		dataType: double
+		isHidden
+		lineageTag: 7b2f367e-ac8c-55bb-b046-9cca004efefb
+		summarizeBy: none
+		sourceColumn: mezcla_vivienda_interes_social_publico_denominador
+
+	column mezcla_educativo_numerador
+		dataType: double
+		isHidden
+		lineageTag: 9824d3fc-a519-5251-8e7b-ea2569ca0383
+		summarizeBy: none
+		sourceColumn: mezcla_educativo_numerador
+
+	column mezcla_educativo_denominador
+		dataType: double
+		isHidden
+		lineageTag: 938cb4ba-7b62-5de4-a12a-4c62fd256dd0
+		summarizeBy: none
+		sourceColumn: mezcla_educativo_denominador
+
+	partition fct_indicadores_mensuales = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_indicadores_mensuales.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"ruc", type text}, {"fecha_corte", type date}, {"segmento", type text}, {"morosidad", type number}, {"cobertura", type number}, {"solvencia", type number}, {"liquidez", type number}, {"roa", type number}, {"roe", type number}, {"eficiencia", type number}, {"intermediacion", type number}, {"crecimiento_activo", type number}, {"crecimiento_cartera", type number}, {"crecimiento_depositos", type number}, {"mezcla_productivo", type number}, {"mezcla_consumo", type number}, {"mezcla_inmobiliario", type number}, {"mezcla_microcredito", type number}, {"mezcla_vivienda_interes_social_publico", type number}, {"mezcla_educativo", type number}, {"morosidad_numerador", type number}, {"morosidad_denominador", type number}, {"cobertura_numerador", type number}, {"cobertura_denominador", type number}, {"solvencia_numerador", type number}, {"solvencia_denominador", type number}, {"liquidez_numerador", type number}, {"liquidez_denominador", type number}, {"roa_numerador", type number}, {"roa_denominador", type number}, {"roe_numerador", type number}, {"roe_denominador", type number}, {"eficiencia_numerador", type number}, {"eficiencia_denominador", type number}, {"intermediacion_numerador", type number}, {"intermediacion_denominador", type number}, {"crecimiento_activo_numerador", type number}, {"crecimiento_activo_denominador", type number}, {"crecimiento_cartera_numerador", type number}, {"crecimiento_cartera_denominador", type number}, {"crecimiento_depositos_numerador", type number}, {"crecimiento_depositos_denominador", type number}, {"mezcla_productivo_numerador", type number}, {"mezcla_productivo_denominador", type number}, {"mezcla_consumo_numerador", type number}, {"mezcla_consumo_denominador", type number}, {"mezcla_inmobiliario_numerador", type number}, {"mezcla_inmobiliario_denominador", type number}, {"mezcla_microcredito_numerador", type number}, {"mezcla_microcredito_denominador", type number}, {"mezcla_vivienda_interes_social_publico_numerador", type number}, {"mezcla_vivienda_interes_social_publico_denominador", type number}, {"mezcla_educativo_numerador", type number}, {"mezcla_educativo_denominador", type number}})
+				in
+				    Tipos

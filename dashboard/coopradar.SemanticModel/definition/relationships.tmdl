@@ -1,0 +1,59 @@
+relationship 368e5609-8b85-5c62-9cbe-6319ec25a9d2
+	fromColumn: fct_indicadores_mensuales.fecha_corte
+	toColumn: dim_tiempo.fecha_corte
+
+relationship 08c77e8e-b3b0-5f33-86d8-fa5daf2d923f
+	fromColumn: fct_indicadores_mensuales.ruc
+	toColumn: dim_entidad.ruc
+
+relationship 139ae954-79b9-5b2a-84be-b81e2ad780a4
+	fromColumn: fct_indicadores_mensuales.segmento
+	toColumn: dim_segmento.segmento
+
+relationship e8aecf8f-caf9-5ad6-bdd6-9cad4f59bfea
+	fromColumn: fct_volumen_credito.fecha_corte
+	toColumn: dim_tiempo.fecha_corte
+
+relationship fc083dc2-526e-5003-b73c-344535043e91
+	fromColumn: fct_volumen_credito.segmento
+	toColumn: dim_segmento.segmento
+
+relationship 678bcb68-61e3-55ca-8810-2a33ae0974a8
+	fromColumn: fct_volumen_credito.tipo_credito
+	toColumn: dim_tipo_credito.tipo_credito
+
+relationship 4a605b93-a715-524a-84ca-40282ff8745e
+	fromColumn: fct_volumen_credito.codigo_canton
+	toColumn: dim_geografia.codigo_canton
+
+relationship 9c2a8d0f-3a27-5c75-8611-580e2b705c72
+	fromColumn: fct_concentracion.fecha_corte
+	toColumn: dim_tiempo.fecha_corte
+
+relationship aefbfed8-2a41-573f-b844-728f231a6d47
+	fromColumn: fct_alertas_riesgo.fecha_corte
+	toColumn: dim_tiempo.fecha_corte
+
+relationship a7fab534-0052-5f28-a465-62ebf582111e
+	fromColumn: fct_alertas_riesgo.ruc
+	toColumn: dim_entidad.ruc
+
+relationship df3b0245-aabe-55c8-958b-a7ef0cb70db0
+	fromColumn: fct_puntaje_camel.fecha_corte
+	toColumn: dim_tiempo.fecha_corte
+
+relationship a1b0e462-3751-5c7d-892d-33d47753cf2b
+	fromColumn: fct_puntaje_camel.ruc
+	toColumn: dim_entidad.ruc
+
+relationship 3d026871-a9ad-5e2d-aaf2-2fd701bc49cd
+	fromColumn: fct_puntaje_camel.segmento
+	toColumn: dim_segmento.segmento
+
+relationship 1c14ef19-3424-5ff1-b056-8dc43c7f2777
+	fromColumn: fct_sensibilidad_solvencia.fecha_corte
+	toColumn: dim_tiempo.fecha_corte
+
+relationship 9766ab7a-1983-5cc9-afc2-9f618e676651
+	fromColumn: fct_sensibilidad_solvencia.segmento
+	toColumn: dim_segmento.segmento

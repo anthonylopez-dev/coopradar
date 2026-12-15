@@ -1,0 +1,96 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
+  "name": "riesgos_semaforo",
+  "position": {
+    "x": 24,
+    "y": 216,
+    "z": 4,
+    "width": 600,
+    "height": 472,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_alertas_riesgo"
+                    }
+                  },
+                  "Property": "indicador"
+                }
+              },
+              "queryRef": "fct_alertas_riesgo.indicador",
+              "nativeQueryRef": "indicador"
+            }
+          ]
+        },
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fct_alertas_riesgo"
+                    }
+                  },
+                  "Property": "semaforo"
+                }
+              },
+              "queryRef": "fct_alertas_riesgo.semaforo",
+              "nativeQueryRef": "semaforo"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Alertas (último mes)"
+                }
+              },
+              "queryRef": "_Medidas.Alertas (último mes)",
+              "nativeQueryRef": "Alertas (último mes)"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Entidades por indicador y semáforo (último mes)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

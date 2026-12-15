@@ -1,0 +1,57 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.0.0/schema.json",
+  "themeCollection": {
+    "customTheme": {
+      "name": "tema_coopradar.json",
+      "reportVersionAtImport": {
+        "visual": "2.0.0",
+        "report": "3.0.0",
+        "page": "2.0.0"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "resourcePackages": [
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "tema_coopradar.json",
+          "path": "tema_coopradar.json",
+          "type": "CustomTheme"
+        },
+        {
+          "name": "fondo_resumen.png",
+          "path": "fondo_resumen.png",
+          "type": "Image"
+        },
+        {
+          "name": "fondo_segmentos.png",
+          "path": "fondo_segmentos.png",
+          "type": "Image"
+        },
+        {
+          "name": "fondo_credito.png",
+          "path": "fondo_credito.png",
+          "type": "Image"
+        },
+        {
+          "name": "fondo_riesgos.png",
+          "path": "fondo_riesgos.png",
+          "type": "Image"
+        },
+        {
+          "name": "fondo_benchmarking.png",
+          "path": "fondo_benchmarking.png",
+          "type": "Image"
+        },
+        {
+          "name": "fondo_tooltip.png",
+          "path": "fondo_tooltip.png",
+          "type": "Image"
+        }
+      ]
+    }
+  ]
+}

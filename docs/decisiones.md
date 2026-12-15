@@ -331,3 +331,23 @@ Decisión:
 - Las cifras del texto se calculan en línea (`{python}`) y los veredictos de las hipótesis se escriben según el resultado de cada prueba, para que sigan siendo correctos cuando los datos se actualicen.
 - P5 usa K-means sobre nueve rasgos estandarizados y recortados a ±3 desviaciones; el número de perfiles es el de mejor silueta entre 3 y 6, y el nombre de cada perfil sale de sus dos rasgos más alejados del promedio.
 - H5 se contrasta con una regresión de la morosidad mensual del sistema (tendencia, pandemia, después de la pandemia, quiebre de 2023 y diciembre) con errores estándar HAC.
+
+## 2026-12-15. Dashboard generado como código
+
+Contexto: el dashboard va en formato PBIP. El modelo (TMDL) y el reporte (PBIR) son texto, así que se pueden generar y revisar como código.
+
+Decisión: `dashboard/generar_pbip.py` escribe el tema, los fondos, el modelo semántico y el reporte desde una sola definición de tablas, relaciones, medidas, páginas y visuales. Las columnas del modelo se leen del esquema de los Parquet exportados, y los identificadores (`lineageTag`, nombres de relaciones) son UUID deterministas, así que regenerar sin cambios produce archivos idénticos. Una vez que el reporte se edite en Power BI Desktop, Desktop pasa a ser la fuente de verdad.
+
+Versiones de esquema: PBIR 4.0 (`definition.pbir`), versión de definición 2.0.0, `report` 3.0.0, `page` 2.0.0 y `visualContainer` 2.0.0, compatibles con Power BI Desktop 2.159 (octubre de 2026). El reporte declara solo el tema propio, sin tema base, para no depender de los archivos de temas de Desktop.
+
+Validación: cada JSON se valida contra el esquema oficial que declara (repositorio público `microsoft/json-schemas`) y un chequeo propio confirma que cada tabla, columna y medida usada por un visual existe en el TMDL. El TMDL no tiene validador disponible fuera de Desktop.
+
+## 2026-12-15. Alcance del modelo de Power BI
+
+Decisión: el modelo carga las dimensiones y los hechos que usan las páginas. No carga `fct_saldos_mensuales` (33 millones de filas sin uso en el dashboard), `dim_cuenta`, `dim_entidad_segmento` ni los agregados de dbt: las medidas recalculan segmento y sistema con razón de sumas a partir de los numeradores y denominadores de `fct_indicadores_mensuales`, que dan las mismas cifras validadas. Las tarjetas usan medidas "(último mes)" que toman el último mes del rango de fechas filtrado.
+
+## 2026-12-15. Paleta del dashboard
+
+Contexto: el dashboard va sobre fondo oscuro, y la paleta de los análisis está validada sobre blanco.
+
+Decisión: los mismos tres tonos, aclarados (`#1fb58f`, `#e8743b`, `#4a9af0`), que pasan todas las pruebas de daltonismo y contraste sobre el panel `#15201e`; gris `#9c9c9c` para las mutualistas y la paleta de estado fija para el semáforo.

@@ -763,9 +763,11 @@ Versión mínima (diciembre de 2026): morosidad, liquidez y ROA por segmento en 
 - [x] `fct_alertas_riesgo`, `fct_puntaje_camel` y `fct_sensibilidad_solvencia` construidos y probados
 
 ### Fase 7 — Dashboard
-- [ ] Tema JSON y fondos de página
+- [x] Tema JSON y fondos de página
 - [ ] Cinco páginas y tooltips
 - [ ] Capturas y video
+
+El proyecto PBIP completo (modelo TMDL, medidas, seis páginas y sus visuales) lo genera `dashboard/generar_pbip.py` y valida contra los esquemas oficiales de PBIR; falta abrirlo en Power BI Desktop para marcar las páginas y hacer las capturas.
 
 ### Fase 8 — Orquestación
 - [ ] Flujo mensual corre de punta a punta con `workflow_dispatch`

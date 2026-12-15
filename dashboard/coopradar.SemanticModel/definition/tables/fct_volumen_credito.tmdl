@@ -1,0 +1,68 @@
+table fct_volumen_credito
+	lineageTag: 92961014-06a5-5c49-94d7-1aa61ada15dd
+
+	column fecha_corte
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: d4cb5b54-5ff4-5c44-9bee-98f5a747fb83
+		summarizeBy: none
+		sourceColumn: fecha_corte
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column segmento
+		dataType: string
+		lineageTag: 675a85bb-366f-5c91-8f9f-189f5dc77a08
+		summarizeBy: none
+		sourceColumn: segmento
+
+	column tipo_operacion
+		dataType: string
+		lineageTag: 07c90f0e-4691-5d5f-b2dc-d21160d900e9
+		summarizeBy: none
+		sourceColumn: tipo_operacion
+
+	column estado_operacion
+		dataType: string
+		lineageTag: 409eff9f-f68e-5520-abbd-e149c94d8397
+		summarizeBy: none
+		sourceColumn: estado_operacion
+
+	column tipo_credito
+		dataType: string
+		lineageTag: 050e8e87-38cf-59c3-bd87-1e6454b58679
+		summarizeBy: none
+		sourceColumn: tipo_credito
+
+	column codigo_canton
+		dataType: string
+		lineageTag: 5b3f85b4-be9c-53ec-9e2e-bc3562c9d9fd
+		summarizeBy: none
+		sourceColumn: codigo_canton
+
+	column nro_sujetos_credito
+		dataType: double
+		lineageTag: 842c1aec-0510-5bdc-8840-a83a43dd2b1d
+		summarizeBy: none
+		sourceColumn: nro_sujetos_credito
+
+	column nro_operaciones
+		dataType: double
+		lineageTag: df62b8f7-fb74-52c2-b340-6fa2d39880d4
+		summarizeBy: none
+		sourceColumn: nro_operaciones
+
+	column monto_concedido
+		dataType: double
+		lineageTag: 3ddf76a8-2a62-56fe-bdfc-3fbba9338a8a
+		summarizeBy: none
+		sourceColumn: monto_concedido
+
+	partition fct_volumen_credito = m
+		mode: import
+		source =
+				let
+				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_volumen_credito.parquet")),
+				    Tipos = Table.TransformColumnTypes(Origen, {{"fecha_corte", type date}, {"segmento", type text}, {"tipo_operacion", type text}, {"estado_operacion", type text}, {"tipo_credito", type text}, {"codigo_canton", type text}, {"nro_sujetos_credito", type number}, {"nro_operaciones", type number}, {"monto_concedido", type number}})
+				in
+				    Tipos
