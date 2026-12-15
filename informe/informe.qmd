@@ -3,15 +3,80 @@ title: "Coop Radar: informe técnico"
 subtitle: "Salud financiera y riesgo de las cooperativas de ahorro y crédito del Ecuador"
 author: "Anthony López"
 date: 2026-12-15
+date-format: long
 ---
 
-Este informe crece con el proyecto. Cubre los datos (estados financieros y volumen de crédito), la metodología de los indicadores y del módulo de riesgos, su validación contra los boletines de la SEPS, los resultados de las preguntas P1 a P7 y el contraste de las hipótesis H1 a H5, con datos a octubre de 2026. El detalle de cada análisis, con sus gráficos y pruebas, está en `analisis/`. Las recomendaciones y los gráficos de este documento se agregan en la fase 9.
+```{python}
+#| include: false
+import sys
+from pathlib import Path
+
+RAIZ = Path.cwd().parent
+sys.path.insert(0, str(RAIZ / "analisis"))
+
+import matplotlib.pyplot as plt
+import numpy as np
+import polars as pl
+import yaml
+from IPython.display import Markdown
+
+from comun import (
+    COLOR_SEGMENTO, COLOR_TEXTO, DIR_MARTS, ETIQUETA_SEGMENTO, aplicar_estilo, eventos,
+    formato_porcentaje, leer, lineas_por_segmento, mes_anio, num, rotular_finales,
+    sombrear_eventos,
+)
+
+aplicar_estilo()
+segmentos = leer("agg_indicadores_segmento_mes")
+ultimo = segmentos["fecha_corte"].max()
+```
+
+Con datos de febrero de 2015 a `{python} mes_anio(ultimo)`. Los gráficos se generan desde los marts del pipeline cada vez que se compila el informe. El detalle de cada análisis, con sus pruebas, está en la carpeta `analisis/` del repositorio.
+
+# Resumen ejecutivo
+
+Coop Radar descarga cada mes las bases públicas de la Superintendencia de Economía Popular y Solidaria (SEPS) y calcula, desde los saldos contables, 17 indicadores financieros y de riesgo para cada cooperativa de ahorro y crédito de los segmentos 1, 2 y 3 y para las mutualistas: 242 entidades en 141 meses, a partir de 33 millones de saldos. Los indicadores por segmento reproducen los boletines de la SEPS: 217 de 224 valores comparados quedan a menos de 0,10 puntos porcentuales, y los 7 restantes tienen una explicación en la fuente.
+
+Lo que muestran los datos:
+
+- La salud del sistema se deterioró entre 2019 y 2025. La morosidad promedio pasó de 4,2 % a 8,2 %, el ROA de 1,33 % a 0,41 % y la solvencia aproximada de 14,7 % a 12,0 %. Los gastos de operación, que equivalían al 78 % del margen financiero neto, ya lo igualan.
+- La liquidez va en sentido contrario: subió de 20,4 % a 37,5 % y está en máximos de la serie.
+- El sistema es poco concentrado y cada vez menos. El HHI sobre activo nunca superó 421 y baja desde 2019, mientras el número de entidades creció de 159 a 208.
+- Las cooperativas con más microcrédito tienen más morosidad, pero también más margen de intereses.
+- El puntaje tipo CAMEL del proyecto anticipa salidas del sistema: un año antes de dejar de reportar, las entidades que salieron estaban en el percentil 0,96 de su grupo de pares.
+- En octubre de 2026, 26 de 206 entidades tienen 3 o más indicadores en rojo frente a sus pares. Si la morosidad subiera 5 puntos y esa cartera se perdiera, ninguna quedaría con patrimonio negativo, pero 114 (55 %) caerían por debajo del percentil 10 histórico de solvencia de su segmento.
+
+De las cinco hipótesis iniciales se aceptan dos (H2 y H4), una en parte (H5) y se rechazan dos (H1 y H3).
+
+# Contexto y planteamiento del problema
+
+Las cooperativas de ahorro y crédito y las asociaciones mutualistas forman el Sector Financiero Popular y Solidario, que controla la SEPS. En noviembre de 2023 el sector tenía 406 entidades, y entre noviembre de 2022 y noviembre de 2023 su morosidad subió 2,9 puntos porcentuales.
+
+La SEPS publica bases mensuales con el saldo de cada cuenta contable de cada entidad, pero en archivos pesados y a nivel de cuenta. Sus boletines y el portal DATA SEPS muestran cortes y agregados ya calculados. No había una herramienta abierta y reproducible que calculara los indicadores desde las cuentas, comparara a cada entidad con sus pares en series largas y se actualizara sola.
+
+El problema, entonces, es convertir millones de saldos contables en indicadores comparables y actualizados, que expliquen cómo evoluciona la salud del sistema cooperativo y qué distingue a las entidades con mejor desempeño.
+
+# Objetivos y preguntas
+
+El objetivo general es construir un sistema automatizado y reproducible que mida la salud financiera y el riesgo de las cooperativas de ahorro y crédito del Ecuador desde 2015 y permita compararlas con sus pares. La pregunta de negocio es cómo ha evolucionado esa salud, qué distingue a las cooperativas con mejor desempeño y dónde se ubica cada entidad frente a sus pares. Se divide en siete preguntas:
+
+| ID | Pregunta |
+|---|---|
+| P1 | ¿Cómo evolucionaron morosidad, liquidez, solvencia, rentabilidad y eficiencia por segmento entre 2015 y hoy? |
+| P2 | ¿Qué efecto tuvieron la pandemia (2020–2021), el alza de morosidad (2022–2023) y la crisis energética (2024)? |
+| P3 | ¿Qué tan concentrado está el sistema y cómo ha cambiado esa concentración? |
+| P4 | ¿Cómo cambió la composición del crédito y se relaciona con la morosidad? |
+| P5 | ¿Qué perfiles financieros existen entre las cooperativas y qué rasgos comparten las de mejor desempeño? |
+| P6 | ¿Dónde se ubica cada cooperativa frente a su grupo de pares en cada indicador? |
+| P7 | ¿Qué cooperativas muestran señales tempranas de deterioro y cuánto colchón patrimonial tiene cada segmento ante un alza de morosidad? |
+
+Antes de ver los datos se plantearon cinco hipótesis (H1 a H5), que se contrastan en la sección de discusión. Los objetivos específicos fueron automatizar la descarga, modelar los datos con pruebas de calidad, calcular y validar los indicadores, responder las preguntas con análisis estadístico, construir un módulo de riesgos y publicar los resultados en un dashboard, este informe y un caso de estudio web.
 
 # Datos
 
 ## Fuente
 
-Los datos son la base mensual de estados financieros que la Superintendencia de Economía Popular y Solidaria (SEPS) publica en su portal estadístico. Cubre las cooperativas de ahorro y crédito de los segmentos 1, 2 y 3 y las asociaciones mutualistas, con el saldo en dólares de cada cuenta del Catálogo Único de Cuentas para cada entidad y mes.
+Los datos son la base mensual de estados financieros que la SEPS publica en su portal estadístico. Cubre las cooperativas de ahorro y crédito de los segmentos 1, 2 y 3 y las asociaciones mutualistas, con el saldo en dólares de cada cuenta del Catálogo Único de Cuentas para cada entidad y mes.
 
 La SEPS publica un archivo comprimido por año, que acumula los meses del año en curso. El histórico completo son 10 archivos (286 MB comprimidos) y, una vez cargado, suma 32 959 477 filas: de febrero de 2015 a octubre de 2026, 141 meses y 242 entidades distintas.
 
@@ -41,7 +106,9 @@ La segunda base es el volumen de crédito mensual: el número de sujetos, de ope
 
 ## Arquitectura
 
-El pipeline sigue un esquema ELT. Python descarga del portal solo los archivos nuevos o modificados (compara `ETag`, `Last-Modified` y tamaño) y los carga sin cambios al esquema `raw` de DuckDB, junto con un manifiesto de lo descargado y cargado. dbt transforma los datos dentro de la base en tres capas (staging, intermediate y marts) y corre los tests de calidad. Los marts se exportan a Parquet para Power BI. `python -m coopradar todo` ejecuta el pipeline completo.
+El pipeline sigue un esquema ELT. Python descarga del portal solo los archivos nuevos o modificados (compara `ETag`, `Last-Modified` y tamaño) y los carga sin cambios al esquema `raw` de DuckDB, junto con un manifiesto de lo descargado y cargado. dbt transforma los datos dentro de la base en tres capas (staging, intermediate y marts) y corre los tests de calidad. Los marts se exportan a Parquet para Power BI y a JSON livianos para la web. `python -m coopradar todo` ejecuta el pipeline completo, y una tarea programada en Windows lo corre cada mes y publica los resultados.
+
+La ejecución mensual corre en un equipo en Ecuador porque el portal de la SEPS no acepta conexiones desde los servidores de GitHub Actions, que quedan para la integración continua (pre-commit y pytest en cada pull request).
 
 ## Indicadores
 
@@ -66,11 +133,15 @@ Tres de estas fórmulas se apartan de la especificación inicial. El ROA y el RO
 
 Para segmento y sistema se usa la razón de sumas: suma de numeradores sobre suma de denominadores. Un indicador es nulo cuando su denominador es nulo, cero o negativo, y el ROA y el ROE también lo son cuando falta algún mes del promedio (todo 2015 hasta noviembre y las entidades nuevas en su primer año). La ficha calcula la eficiencia también con margen financiero negativo; aquí es nula en ese caso, como cualquier razón con denominador no positivo.
 
+## Validación
+
+Los indicadores por segmento se comparan con los que publica la SEPS en sus boletines financieros mensuales: 224 valores de morosidad, cobertura, liquidez, ROA, ROE, eficiencia e intermediación, en 8 cortes entre diciembre de 2020 y octubre de 2026. Un test de dbt falla si alguno se aleja más de ±0,10 puntos porcentuales. 205 valores coinciden a menos de 0,001 pp y 217 quedan dentro de la tolerancia. Los otros 7 salen de dos cortes en que la base y el boletín difieren en una entidad. El método y cada diferencia están en el anexo de validación.
+
 ## Módulo de riesgos
 
 ### Alertas tempranas
 
-Cada entidad recibe un semáforo por indicador según su percentil de riesgo dentro de su grupo de pares y mes: rojo desde el percentil 90, amarillo desde el 75. El percentil se invierte en los indicadores donde un valor bajo es el riesgoso (cobertura, liquidez, solvencia, ROA, ROE). Se registra también el deterioro frente a 6 y 12 meses antes.
+Cada entidad recibe un semáforo por indicador según su percentil de riesgo dentro de su grupo de pares y mes: rojo desde el percentil 90, amarillo desde el 75. El percentil se invierte en los indicadores donde un valor bajo es el riesgoso (cobertura, liquidez, solvencia, ROA, ROE). Se registra también el deterioro frente a 6 y 12 meses antes. El grupo de pares es el segmento, y las cuatro mutualistas cuentan con el segmento 1.
 
 ### Puntaje tipo CAMEL
 
@@ -79,6 +150,10 @@ Solvencia (C), morosidad y cobertura (A), eficiencia (M), ROA (E) y liquidez (L)
 ### Sensibilidad de la solvencia
 
 Dos escenarios en los que la morosidad sube 2 y 5 puntos y esa cartera se pierde por completo. Por segmento y mes se calcula la solvencia estresada y cuántas entidades quedarían con patrimonio negativo o por debajo del percentil 10 histórico de su segmento.
+
+## Técnicas estadísticas
+
+Las comparaciones entre años usan el promedio anual de cada indicador (razón de sumas de los meses del año) o meses iguales, por la baja de la morosidad en cada diciembre. Las diferencias entre grupos de entidades se prueban con Kruskal-Wallis y Mann-Whitney, las asociaciones con la correlación de Spearman y regresiones con control de segmento, las tendencias con regresión lineal y los perfiles con K-means sobre indicadores estandarizados, eligiendo el número de grupos con el coeficiente de silueta.
 
 ## Dashboard
 
@@ -90,42 +165,6 @@ El proyecto está en formato PBIP y lo genera `dashboard/generar_pbip.py`. Se re
 
 ![Página de riesgos: semáforos del último mes, sensibilidad de la solvencia y distribución del puntaje tipo CAMEL.](../dashboard/capturas/04_riesgos.png)
 
-# Validación contra los boletines de la SEPS
-
-## Método
-
-Los boletines financieros mensuales de la SEPS publican, para cada segmento, la morosidad total, la cobertura, la liquidez, el ROA, el ROE, la eficiencia (gastos de operación sobre margen financiero) y la intermediación del total del segmento. Se tomaron 8 cortes (diciembre de 2020 a 2025, abril de 2021 y octubre de 2026) para los segmentos 1, 2 y 3 y las mutualistas: 224 valores, guardados en `dbt/seeds/validacion_boletines.csv`. Un test de dbt compara cada valor con `agg_indicadores_segmento_mes` y falla si la diferencia supera ±0,10 puntos porcentuales.
-
-Abril de 2021 se eligió a propósito: es el último mes con la segmentación del crédito anterior, así que pone a prueba las cuentas que dejaron de existir.
-
-## Resultados
-
-| Diferencia absoluta | Valores |
-|---|---|
-| Menos de 0,001 pp | 205 de 224 |
-| Menos de 0,01 pp | 209 de 224 |
-| Hasta 0,10 pp (tolerancia) | 217 de 224 |
-
-Los 7 valores fuera de la tolerancia corresponden a dos cortes con una entidad de diferencia entre la base y el boletín, explicados abajo. Sin esas excepciones, la diferencia máxima es 0,035 pp.
-
-## Diferencias explicadas
-
-### Segmento 2, diciembre de 2021
-
-Las diferencias van de 0,05 pp (ROA) a 1,84 pp (eficiencia): liquidez +0,42, intermediación +1,01, cobertura −0,47, ROE +0,32 y morosidad −0,06. El boletín incluye 47 entidades y la base publicada 46: falta la Cooperativa Armada Nacional, que aparece en noviembre de 2021 y en enero de 2022 pero no en diciembre. El boletín de ese mes es una versión actualizada ("act"), posterior a la base. Es una diferencia de la fuente y queda registrada como excepción en la seed.
-
-### Segmento 3, abril de 2021
-
-La base tiene 84 entidades y el boletín 83, probablemente por una entidad que reportó después de la publicación del boletín. En morosidad, liquidez, ROA, ROE y eficiencia la diferencia es de 0,003 a 0,03 pp. En cobertura (−0,10 pp) e intermediación (−0,50 pp), razones mayores a 1, la entidad adicional pesa más y supera la tolerancia; esas dos filas quedan como excepción.
-
-### ROA y ROE de octubre de 2026
-
-Diferencias de 0,001 a 0,006 pp en el ROA y de hasta 0,035 pp en el ROE, en los segmentos 1, 2 y 3. En 2026 cuatro entidades cambiaron de segmento. La SEPS promedia el activo y el patrimonio totales de cada segmento con su composición de cada mes; este proyecto promedia el activo de cada entidad y suma las entidades del segmento en el mes de corte. Con el método de la SEPS se reproduce el boletín exactamente (0,5109 %, 0,4374 % y 0,2002 %). Se mantiene el cálculo por entidad porque numerador y denominador se refieren siempre a las mismas entidades.
-
-## Conclusión
-
-Con estas tres explicaciones, el mapeo de cuentas y las fórmulas reproducen los indicadores oficiales de la SEPS en los cuatro segmentos y en los dos periodos del catálogo de cuentas.
-
 # Resultados
 
 Los análisis comparan promedios anuales (razón de sumas de los meses del año) o meses iguales entre años, por la baja de la morosidad en cada diciembre, y tratan enero de 2023 como quiebre de la serie de morosidad.
@@ -133,6 +172,20 @@ Los análisis comparan promedios anuales (razón de sumas de los meses del año)
 ## P1. Evolución por segmento
 
 Entre 2019, el último año completo antes de la pandemia, y 2025, la morosidad promedio del sistema pasó de 4,2 % a 8,2 %, la liquidez de 20,4 % a 37,5 % y la solvencia aproximada de 14,7 % a 12,0 %. El ROA cayó de 1,33 % a 0,41 %, con el mínimo en 2024, y los gastos de operación pasaron de equivaler al 78 % del margen financiero neto al 100 %. El segmento 1 tuvo el mayor deterioro de rentabilidad y eficiencia; el segmento 3, el menor aumento de morosidad. El año de mayor morosidad promedio sigue siendo 2016 (8,5 %).
+
+```{python}
+#| label: fig-evolucion
+#| fig-cap: "Indicadores mensuales por segmento. Las franjas grises marcan la pandemia, el alza de morosidad y la crisis energética."
+INDICADORES = {"morosidad": "Morosidad", "liquidez": "Liquidez", "solvencia": "Solvencia aproximada", "roa": "ROA"}
+periodos = eventos()
+fig, ejes = plt.subplots(len(INDICADORES), 1, figsize=(9, 2.7 * len(INDICADORES)), sharex=True)
+for n, (eje, (indicador, nombre)) in enumerate(zip(ejes, INDICADORES.items(), strict=True)):
+    sombrear_eventos(eje, periodos, rotular=n == 0)
+    lineas_por_segmento(eje, segmentos, indicador)
+    eje.set_title(nombre, loc="left", fontsize=11, pad=28 if n == 0 else 8)
+fig.tight_layout()
+plt.show()
+```
 
 ## P2. Periodos de estrés
 
@@ -142,9 +195,67 @@ Durante la pandemia la morosidad se mantuvo cerca de su nivel previo, mientras e
 
 El sistema es poco concentrado: el HHI sobre activo estuvo entre 355 y 421 en todo el periodo, muy por debajo del umbral habitual de 1500. Subió hasta 2019 y desde entonces baja, mientras el número de entidades pasó de 159 a 208. Las 5 mayores tenían el 35,6 % del activo en 2019 y el 33,1 % en 2025.
 
+```{python}
+#| label: fig-concentracion
+#| fig-cap: "Concentración del sistema sobre activo. Izquierda: HHI. Derecha: participación de las 5 y las 10 entidades con más activo."
+concentracion = leer("fct_concentracion")
+sistema = concentracion.filter(pl.col("ambito") == "SISTEMA").sort("fecha_corte")
+fig, (izq, der) = plt.subplots(1, 2, figsize=(10, 3.8))
+izq.plot(sistema["fecha_corte"], sistema["hhi_activo"], color=COLOR_SEGMENTO["SEGMENTO 1"])
+izq.set_title("HHI sobre activo", loc="left")
+for columna, color in [
+    ("participacion_top5_activo", COLOR_SEGMENTO["SEGMENTO 1"]),
+    ("participacion_top10_activo", COLOR_SEGMENTO["SEGMENTO 3"]),
+]:
+    der.plot(sistema["fecha_corte"], sistema[columna] * 100, color=color)
+formato_porcentaje(der)
+rotular_finales(der, [
+    (sistema["participacion_top5_activo"][-1] * 100, "5 mayores", sistema["fecha_corte"][-1]),
+    (sistema["participacion_top10_activo"][-1] * 100, "10 mayores", sistema["fecha_corte"][-1]),
+])
+der.set_title("Participación en el activo", loc="left")
+fig.tight_layout()
+plt.show()
+```
+
 ## P4. Composición del crédito
 
 El crédito concedido es mayoritariamente de consumo (entre 48 % y 53 % del monto anual) y microcrédito (entre 38 % y 46 %), con una composición estable desde 2017. Entre entidades, más microcrédito se asocia con más morosidad y más margen de intereses (H2).
+
+```{python}
+#| label: fig-credito
+#| fig-cap: "Participación de cada categoría en el monto de crédito concedido por año (cartera nueva, 2016 a 2025). Otros: productivo, inmobiliario, vivienda de interés social y público, y educativo."
+GRUPOS = {"consumo": "Consumo", "microcredito": "Microcrédito"}
+composicion = (
+    leer("fct_volumen_credito")
+    .filter(pl.col("tipo_operacion").str.starts_with("CARTERA DE CREDITOS"))
+    .join(leer("dim_tipo_credito"), on="tipo_credito")
+    .with_columns(
+        anio=pl.col("fecha_corte").dt.year(),
+        grupo=pl.col("categoria").replace_strict(GRUPOS, default="Otros"),
+    )
+    .filter(pl.col("anio").is_between(2016, 2025))
+    .group_by("anio", "grupo")
+    .agg(pl.col("monto_concedido").sum())
+    .with_columns(participacion=pl.col("monto_concedido") / pl.col("monto_concedido").sum().over("anio"))
+)
+COLORES = {"Consumo": COLOR_SEGMENTO["SEGMENTO 1"], "Microcrédito": COLOR_SEGMENTO["SEGMENTO 2"], "Otros": COLOR_SEGMENTO["SEGMENTO 3"]}
+anios = sorted(composicion["anio"].unique().to_list())
+fig, ax = plt.subplots(figsize=(9, 4))
+base = np.zeros(len(anios))
+for grupo, color in COLORES.items():
+    valores = np.array([
+        composicion.filter((pl.col("anio") == a) & (pl.col("grupo") == grupo))["participacion"].sum() * 100
+        for a in anios
+    ])
+    ax.bar(anios, valores, bottom=base, color=color, edgecolor="white", linewidth=2, width=0.7, label=grupo)
+    base += valores
+ax.set_ylim(0, 100)
+formato_porcentaje(ax)
+ax.set_xticks(anios)
+ax.legend(ncols=3, loc="upper left", bbox_to_anchor=(0, 1.12))
+plt.show()
+```
 
 ## P5. Perfiles
 
@@ -160,6 +271,41 @@ En octubre de 2026, 26 de 206 entidades tienen 3 o más indicadores en rojo fren
 
 Si la morosidad subiera 5 puntos y esa cartera se perdiera por completo, ninguna entidad quedaría con patrimonio negativo, pero 114 de 206 (55 %) quedarían por debajo del percentil 10 histórico de la solvencia de su segmento.
 
+```{python}
+#| label: fig-sensibilidad
+#| fig-cap: "Solvencia aproximada de cada segmento en el último mes, actual y en los dos escenarios de sensibilidad. La marca negra es el percentil 10 histórico de la solvencia de las entidades del segmento."
+sensibilidad = leer("fct_sensibilidad_solvencia")
+corte = sensibilidad.filter(pl.col("fecha_corte") == sensibilidad["fecha_corte"].max())
+orden = [s for s in COLOR_SEGMENTO if s in corte["segmento"].to_list()]
+
+
+def valor(segmento: str, escenario: str, columna: str) -> float:
+    fila = corte.filter((pl.col("segmento") == segmento) & (pl.col("escenario") == escenario))
+    return fila[columna][0] * 100
+
+
+barras = [
+    ("Actual", "severo", "solvencia", COLOR_SEGMENTO["SEGMENTO 1"]),
+    ("Morosidad +2 pp", "moderado", "solvencia_estresada", COLOR_SEGMENTO["SEGMENTO 3"]),
+    ("Morosidad +5 pp", "severo", "solvencia_estresada", COLOR_SEGMENTO["SEGMENTO 2"]),
+]
+y = np.arange(len(orden))
+alto = 0.26
+fig, ax = plt.subplots(figsize=(9, 4))
+for i, (nombre, escenario, columna, color) in enumerate(barras):
+    ax.barh(y + (i - 1) * alto, [valor(s, escenario, columna) for s in orden], height=alto, color=color, label=nombre)
+for posicion, segmento in zip(y, orden, strict=True):
+    p10 = valor(segmento, "severo", "solvencia_p10_historico")
+    ax.plot([p10, p10], [posicion - 0.45, posicion + 0.45], color=COLOR_TEXTO, lw=1.5)
+ax.set_yticks(y, [ETIQUETA_SEGMENTO[s] for s in orden])
+ax.invert_yaxis()
+ax.grid(axis="y", visible=False)
+ax.grid(axis="x", visible=True)
+formato_porcentaje(ax, "x")
+ax.legend(ncols=3, loc="upper left", bbox_to_anchor=(0, 1.12))
+plt.show()
+```
+
 # Discusión: contraste de hipótesis
 
 | Hipótesis | Resultado | Evidencia |
@@ -171,3 +317,120 @@ Si la morosidad subiera 5 puntos y esa cartera se perdiera por completo, ninguna
 | H5. Los diferimientos de 2020–2021 mantuvieron baja la morosidad y luego hubo un rebote | Se acepta en parte | La morosidad no subió durante la pandemia (−0,44 pp frente a la tendencia, p = 0,597) y la cobertura subió de 113,9 % a 124,5 %. Descontado el quiebre de enero de 2023, no hay un rebote significativo después de la pandemia. |
 
 Los resultados de H1 y H3 contradicen la intuición inicial y se reportan igual que los demás. En H5 la regresión es descriptiva: no separa el efecto de los diferimientos de otros cambios del periodo, y el quiebre de 2023 absorbe buena parte de la subida posterior.
+
+# Recomendaciones
+
+Las recomendaciones se dirigen a quien analiza el sistema o una cartera de entidades (áreas de riesgo, supervisión, organismos de integración). No evalúan a ninguna cooperativa en particular.
+
+1. Vigilar la rentabilidad antes que la solvencia. Con un ROA de 0,41 % y gastos de operación que igualan el margen financiero neto, el sistema genera poco patrimonio propio, y la solvencia aproximada ya bajó casi 3 puntos desde 2019. Si el ROA no se recupera, la solvencia seguirá cayendo aunque la morosidad se estabilice.
+2. Tratar la eficiencia como un indicador de riesgo. Las entidades más eficientes tienen mejor ROA y mejor solvencia (H4), y el perfil de peor desempeño combina morosidad alta, cobertura por debajo de 1 y pérdidas. Como el margen financiero neto ya descuenta las provisiones, el indicador de eficiencia recoge a la vez el gasto operativo y el costo del deterioro de la cartera.
+3. Revisar el costo de la liquidez acumulada. La liquidez está en máximos de la serie. Protege frente a retiros, pero los fondos disponibles rinden menos que la cartera y presionan un margen que ya es estrecho.
+4. Comparar la morosidad en meses iguales y con el quiebre de enero de 2023 presente. Los diciembres bajan por castigos y la reclasificación de 2023 infla la subida de ese año. Una comparación entre diciembre y enero, o un promedio que cruce 2023 sin advertirlo, exagera o esconde el deterioro.
+5. Usar el puntaje tipo CAMEL para priorizar la revisión, no para calificar. Anticipa las salidas del sistema con un año de anticipación, pero es relativo a los pares: siempre habrá un 10 % de entidades en rojo en cada indicador. La señal útil es la acumulación de rojos en una misma entidad y su persistencia en el tiempo.
+6. Acompañar el microcrédito con precios y provisiones acordes a su riesgo. El microcrédito trae más margen y también más morosidad (H2). Conviene comprobar que las provisiones de esa cartera crecen al mismo ritmo que su morosidad, para que el margen adicional no se lea como ganancia antes de cubrir las pérdidas.
+7. Pedir a la SEPS más detalle en sus bases públicas. Identificar a la entidad en el volumen de crédito y publicar la ubicación de cada cooperativa permitiría medir la mezcla de cartera colocada por entidad y analizar los indicadores financieros por provincia.
+
+# Limitaciones y trabajo futuro
+
+## Limitaciones
+
+- La solvencia es una aproximación (patrimonio más resultado sobre activo). La oficial usa patrimonio técnico y activos ponderados por riesgo, que no se publican.
+- Sin datos préstamo a préstamo no se pueden estimar probabilidades de incumplimiento, cosechas ni matrices de transición. El riesgo de crédito se mide con saldos agregados por entidad.
+- El volumen de crédito no identifica a la entidad, queda por debajo de los boletines de 2026 y subestima el monto de 2015. La relación entre mezcla de cartera y morosidad por entidad usa las cuentas 14 de los estados financieros.
+- El quiebre de enero de 2023 impide medir con precisión cuánto subió la morosidad ese año.
+- Los segmentos 4 y 5 no están en la base mensual de estados financieros y quedan fuera.
+- Las alertas y el puntaje CAMEL son relativos a los pares de cada mes: si todo el sistema se deteriora, la proporción de rojos no cambia.
+- La sensibilidad de la solvencia es un choque instantáneo, con severidad del 100 % y sin descontar las provisiones ya constituidas ni el resultado futuro. Sirve para comparar colchones entre segmentos, no para predecir quiebras.
+- Las regresiones y correlaciones describen asociaciones, no efectos causales, y los perfiles de K-means tienen una separación modesta (silueta 0,20).
+- Los datos se usan como los reportan las entidades; el proyecto no los audita.
+
+## Trabajo futuro
+
+- Incorporar la base de tarjetas de crédito de la SEPS.
+- Comparar el sistema cooperativo con la banca privada, con los datos de la Superintendencia de Bancos.
+- Cruzar los estados financieros con el catastro de entidades de la SEPS para obtener su ubicación y analizar los indicadores por provincia.
+- Publicar el caso de estudio web con los JSON de `exports/web`, que el pipeline actualiza cada mes.
+
+# Anexos
+
+## Diccionario de datos
+
+Los marts que produce el pipeline, con la descripción de dbt y el número de filas a `{python} mes_anio(ultimo)`. La documentación completa de dbt, con cada columna, test y el linaje desde las fuentes, está publicada junto con este informe. Las fórmulas de los indicadores están en `docs/diccionario_indicadores.md`.
+
+```{python}
+modelos = yaml.safe_load((RAIZ / "dbt" / "models" / "marts" / "_marts.yml").read_text(encoding="utf-8"))["models"]
+# Separador con anchos relativos (35/53/12): los nombres de mart no se pueden partir en el PDF.
+lineas = ["| Mart | Contenido | Filas |", f"|{'-' * 35}|{'-' * 53}|{'-' * 11}:|"]
+for modelo in sorted(modelos, key=lambda m: m["name"]):
+    ruta = DIR_MARTS / f"{modelo['name']}.parquet"
+    n = pl.scan_parquet(ruta).select(pl.len()).collect().item() if ruta.exists() else None
+    descripcion = " ".join(modelo.get("description", "").split()).replace("|", "\\|")
+    lineas.append(f"| `{modelo['name']}` | {descripcion} | {num(n, 0) if n is not None else '–'} |")
+Markdown("\n".join(lineas))
+```
+
+## Consultas clave
+
+Las consultas se muestran tal como están en el repositorio.
+
+Asignación de las cuentas a rubros según el mapeo y su vigencia (`int_saldos_por_rubro`):
+
+```{python}
+def sql(ruta: str) -> Markdown:
+    return Markdown(f"```sql\n{(RAIZ / ruta).read_text(encoding='utf-8').strip()}\n```")
+
+
+sql("dbt/models/intermediate/int_saldos_por_rubro.sql")
+```
+
+División para los indicadores, nula con denominador no positivo (macro `dividir`):
+
+```{python}
+sql("dbt/macros/dividir.sql")
+```
+
+Razón de sumas para segmento y sistema (macro `agregar_indicadores`):
+
+```{python}
+sql("dbt/macros/agregar_indicadores.sql")
+```
+
+Cuadratura contable por entidad y mes (test `assert_cuadratura_contable`):
+
+```{python}
+sql("dbt/tests/assert_cuadratura_contable.sql")
+```
+
+## Validación contra los boletines de la SEPS
+
+### Método
+
+Los boletines financieros mensuales de la SEPS publican, para cada segmento, la morosidad total, la cobertura, la liquidez, el ROA, el ROE, la eficiencia (gastos de operación sobre margen financiero) y la intermediación del total del segmento. Se tomaron 8 cortes (diciembre de 2020 a 2025, abril de 2021 y octubre de 2026) para los segmentos 1, 2 y 3 y las mutualistas: 224 valores, guardados en `dbt/seeds/validacion_boletines.csv`. Un test de dbt compara cada valor con `agg_indicadores_segmento_mes` y falla si la diferencia supera ±0,10 puntos porcentuales.
+
+Abril de 2021 se eligió a propósito: es el último mes con la segmentación del crédito anterior, así que pone a prueba las cuentas que dejaron de existir.
+
+### Resultados
+
+| Diferencia absoluta | Valores |
+|---|---|
+| Menos de 0,001 pp | 205 de 224 |
+| Menos de 0,01 pp | 209 de 224 |
+| Hasta 0,10 pp (tolerancia) | 217 de 224 |
+
+Los 7 valores fuera de la tolerancia corresponden a dos cortes con una entidad de diferencia entre la base y el boletín, explicados abajo. Sin esas excepciones, la diferencia máxima es 0,035 pp.
+
+### Segmento 2, diciembre de 2021
+
+Las diferencias van de 0,05 pp (ROA) a 1,84 pp (eficiencia): liquidez +0,42, intermediación +1,01, cobertura −0,47, ROE +0,32 y morosidad −0,06. El boletín incluye 47 entidades y la base publicada 46: falta la Cooperativa Armada Nacional, que aparece en noviembre de 2021 y en enero de 2022 pero no en diciembre. El boletín de ese mes es una versión actualizada ("act"), posterior a la base. Es una diferencia de la fuente y queda registrada como excepción en la seed.
+
+### Segmento 3, abril de 2021
+
+La base tiene 84 entidades y el boletín 83, probablemente por una entidad que reportó después de la publicación del boletín. En morosidad, liquidez, ROA, ROE y eficiencia la diferencia es de 0,003 a 0,03 pp. En cobertura (−0,10 pp) e intermediación (−0,50 pp), razones mayores a 1, la entidad adicional pesa más y supera la tolerancia; esas dos filas quedan como excepción.
+
+### ROA y ROE de octubre de 2026
+
+Diferencias de 0,001 a 0,006 pp en el ROA y de hasta 0,035 pp en el ROE, en los segmentos 1, 2 y 3. En 2026 cuatro entidades cambiaron de segmento. La SEPS promedia el activo y el patrimonio totales de cada segmento con su composición de cada mes; este proyecto promedia el activo de cada entidad y suma las entidades del segmento en el mes de corte. Con el método de la SEPS se reproduce el boletín exactamente (0,5109 %, 0,4374 % y 0,2002 %). Se mantiene el cálculo por entidad porque numerador y denominador se refieren siempre a las mismas entidades.
+
+### Conclusión
+
+Con estas tres explicaciones, el mapeo de cuentas y las fórmulas reproducen los indicadores oficiales de la SEPS en los cuatro segmentos y en los dos periodos del catálogo de cuentas.
