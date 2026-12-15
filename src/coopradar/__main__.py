@@ -3,6 +3,7 @@
 import argparse
 import os
 import subprocess
+from datetime import UTC, datetime
 
 import duckdb
 
@@ -22,7 +23,7 @@ def construir_parser() -> argparse.ArgumentParser:
     comandos = parser.add_subparsers(dest="comando", metavar="comando")
     comandos.add_parser("extraer", help="descarga archivos nuevos y actualiza el manifiesto")
     comandos.add_parser("cargar", help="carga los archivos pendientes a DuckDB (esquema raw)")
-    comandos.add_parser("exportar", help="exporta los marts a data/marts/*.parquet")
+    comandos.add_parser("exportar", help="exporta los marts a Parquet y los JSON de exports/web")
     comandos.add_parser("todo", help="extraer, cargar, dbt build y exportar")
     return parser
 
@@ -57,6 +58,7 @@ def construir_con_dbt() -> None:
 def exportar() -> None:
     with conectar() as con:
         exportacion.exportar(con, config.DIR_DATOS / "marts")
+        exportacion.exportar_web(con, config.DIR_WEB, __version__, datetime.now(UTC))
 
 
 def main(argv: list[str] | None = None) -> int:

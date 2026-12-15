@@ -351,3 +351,13 @@ Decisión: el modelo carga las dimensiones y los hechos que usan las páginas. N
 Contexto: el dashboard va sobre fondo oscuro, y la paleta de los análisis está validada sobre blanco.
 
 Decisión: los mismos tres tonos, aclarados (`#1fb58f`, `#e8743b`, `#4a9af0`), que pasan todas las pruebas de daltonismo y contraste sobre el panel `#15201e`; gris `#9c9c9c` para las mutualistas y la paleta de estado fija para el semáforo.
+
+## 2026-12-15. Formato inicial de los JSON web
+
+Contexto: la fase 8 pide que el flujo mensual actualice `exports/web`, y el formato de esos JSON estaba previsto para la fase 10.
+
+Decisión: `exportar` escribe ya los seis archivos de la sección 18 con un formato simple: listas de registros (uno por línea, para que el historial de Git muestre qué cambió cada mes), fechas ISO, razones con seis decimales y solo agregados por segmento o sistema. `metadatos.json` lleva la versión del pipeline, el primer y el último mes de datos y la fecha de actualización. En la fase 10 el formato se puede ajustar a lo que necesite la web.
+
+## 2026-12-15. Flujo mensual
+
+Decisión: `pipeline_mensual.yml` sigue la sección 17, sin la caché de `data/raw` (se descarga todo cada mes), con `concurrency` para no solapar ejecuciones, un límite de 90 minutos y un `git pull --rebase` antes de subir el commit de `exports/web`, por si `main` cambió durante la ejecución.
