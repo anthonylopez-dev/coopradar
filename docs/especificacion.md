@@ -716,9 +716,11 @@ Versión mínima (diciembre de 2026): morosidad, liquidez y ROA por segmento en 
 El proyecto PBIP completo (modelo TMDL, medidas, seis páginas y sus visuales) lo genera `dashboard/generar_pbip.py` y valida contra los esquemas oficiales de PBIR; falta abrirlo en Power BI Desktop para marcar las páginas y hacer las capturas.
 
 ### Fase 8 — Orquestación
-- [ ] Flujo mensual corre de punta a punta (`python -m coopradar mensual`)
-- [ ] Marts publicados en el release `datos-latest`
-- [ ] JSON web actualizados automáticamente
+- [x] Flujo mensual corre de punta a punta (`python -m coopradar mensual`)
+- [x] Marts publicados en el release `datos-latest`
+- [x] JSON web actualizados automáticamente
+
+Primera ejecución completa el 15 de diciembre de 2026: 4 min 48 s con el entorno sin activar, 154 nodos de dbt, 16 Parquet (54 MB) en `datos-latest` y el commit de `exports/web` en `main`. Falta registrar la tarea con `scripts/programar_tarea_mensual.ps1` en el equipo que la va a correr.
 
 ### Fase 9 — Documentación
 - [ ] Informe Quarto completo (HTML y PDF)
