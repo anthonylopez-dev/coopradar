@@ -7,7 +7,10 @@ subtitle: "¿Dónde se ubica cada cooperativa frente a su grupo de pares en cada
 import matplotlib.pyplot as plt
 import polars as pl
 
-from comun import COLOR_SEGMENTO, aplicar_estilo, formato_porcentaje, leer, mes_anio, num, tabla
+from comun import (
+    COLOR_SEGMENTO, aplicar_estilo, formato_porcentaje, guardar_resultados, leer, mes_anio, num,
+    tabla,
+)
 
 aplicar_estilo()
 alertas = leer("fct_alertas_riesgo")
@@ -84,3 +87,11 @@ contraste = medianas.row(0, named=True)
 ```
 
 La dispersión entre pares es grande: en `{python} mes_anio(ultimo)` la morosidad del percentil 90 supera a la del percentil 10 en `{python} num(amplitud["rango"].min(), 1)` a `{python} num(amplitud["rango"].max(), 1)` puntos según el grupo. Los grupos tampoco se parecen entre sí: la mayor diferencia de medianas está en `{python} contraste["Indicador"].lower()`, con `{python} num(contraste["baja"], 1)` % en `{python} contraste["grupo_baja"].lower()` frente a `{python} num(contraste["alta"], 1)` % en `{python} contraste["grupo_alta"].lower()`. Por eso el semáforo compara a cada entidad con su grupo y no con un umbral fijo.
+
+```{python}
+guardar_resultados("p6", {
+    "rango_morosidad_minimo": amplitud["rango"].min(),
+    "rango_morosidad_maximo": amplitud["rango"].max(),
+    "indicador_mas_distinto": contraste["Indicador"],
+})
+```

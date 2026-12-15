@@ -12,7 +12,10 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 from sklearn.preprocessing import StandardScaler
 
-from comun import COLOR_SEGMENTO, ETIQUETA_SEGMENTO, aplicar_estilo, leer, mes_anio, num, sumar_meses, tabla
+from comun import (
+    COLOR_SEGMENTO, ETIQUETA_SEGMENTO, aplicar_estilo, guardar_resultados, leer, mes_anio, num,
+    sumar_meses, tabla,
+)
 
 aplicar_estilo()
 entidades = leer("fct_indicadores_mensuales")
@@ -38,7 +41,7 @@ ventana = (
     .agg(
         *[(pl.col(f"{r}_numerador").sum() / pl.col(f"{r}_denominador").sum()).alias(r) for r in RASGOS if r != "tamano"],
         pl.col("solvencia_denominador").mean().log10().alias("tamano"),
-        pl.col("segmento").last(),
+        pl.col("segmento").sort_by("fecha_corte").last(),
         pl.len().alias("meses"),
     )
     .filter(pl.col("meses") == 12)
@@ -141,3 +144,30 @@ tabla(cuartiles, decimales=2)
 Spearman entre eficiencia y ROA: `{python} num(rho_roa.statistic, 2)` (p = `{python} num(rho_roa.pvalue, 3)`); entre eficiencia y solvencia: `{python} num(rho_sol.statistic, 2)` (p = `{python} num(rho_sol.pvalue, 3)`).
 
 Resultado: `{python} "se acepta H4" if roa_ok and sol_ok else "se acepta en parte H4" if roa_ok or sol_ok else "se rechaza H4"`. Las entidades con menor gasto de operación por dólar de margen `{python} "tienen mayor ROA" if roa_ok else "no tienen un ROA significativamente mayor"` y `{python} "mayor solvencia" if sol_ok else "no tienen una solvencia significativamente mayor"`. Parte de la relación con el ROA es mecánica: el margen financiero neto del denominador de la eficiencia y el resultado del ROA comparten ingresos, gastos financieros y provisiones.
+
+```{python}
+def perfil(fila: dict) -> dict:
+    miembros = perfiles.filter(pl.col("perfil") == fila["perfil"])
+    return {
+        "nombre": fila["perfil"],
+        "entidades": miembros.height,
+        "roa": miembros["roa"].median(),
+        "morosidad": miembros["morosidad"].median(),
+        "cobertura": miembros["cobertura"].median(),
+        "segmento_3": miembros.filter(pl.col("segmento") == "SEGMENTO 3").height,
+    }
+
+
+guardar_resultados("p5", {
+    "perfiles": k,
+    "silueta": siluetas[k],
+    "mejor": perfil(mejor),
+    "peor": perfil(peor),
+    "spearman_roa": rho_roa.statistic,
+    "p_roa": rho_roa.pvalue,
+    "spearman_solvencia": rho_sol.statistic,
+    "p_solvencia": rho_sol.pvalue,
+    "roa_ok": roa_ok,
+    "solvencia_ok": sol_ok,
+})
+```

@@ -112,12 +112,14 @@ def documentar() -> None:
     quarto = shutil.which("quarto")
     if quarto is None:
         raise FileNotFoundError("No se encontró Quarto en el PATH")
-    # QUARTO_PYTHON: los gráficos del informe se ejecutan con el Python de este entorno.
-    subprocess.run(
-        [quarto, "render", str(config.RAIZ / "informe")],
-        check=True,
-        env={**os.environ, "QUARTO_PYTHON": sys.executable},
-    )
+    # Los análisis van primero: guardan en data/resultados las cifras que cita el informe.
+    # QUARTO_PYTHON: el código de ambos corre con el Python de este entorno.
+    for proyecto in ("analisis", "informe"):
+        subprocess.run(
+            [quarto, "render", str(config.RAIZ / proyecto)],
+            check=True,
+            env={**os.environ, "QUARTO_PYTHON": sys.executable},
+        )
     compilado = config.RAIZ / "informe" / "_site"
     with tempfile.TemporaryDirectory() as temporal:
         sitio = Path(temporal)

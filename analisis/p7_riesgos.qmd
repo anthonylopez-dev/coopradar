@@ -12,8 +12,8 @@ import polars as pl
 from scipy import stats
 
 from comun import (
-    COLOR_SEGMENTO, ETIQUETA_SEGMENTO, aplicar_estilo, formato_porcentaje, leer, lineas_por_segmento,
-    mes_anio, num, pct, sumar_meses, tabla,
+    COLOR_SEGMENTO, ETIQUETA_SEGMENTO, aplicar_estilo, formato_porcentaje, guardar_resultados, leer,
+    lineas_por_segmento, mes_anio, num, pct, sumar_meses, tabla,
 )
 
 aplicar_estilo()
@@ -166,3 +166,19 @@ total = ultima_sens.filter(pl.col("escenario") == "severo")["entidades"].sum()
 ```
 
 En el escenario severo, `{python} "ninguna entidad quedaría" if neg_severo == 0 else f"{neg_severo} entidades quedarían"` con patrimonio negativo y `{python} bajo_severo` de `{python} total` (`{python} pct(bajo_severo / total, 0)`) quedarían por debajo del percentil 10 histórico de su segmento. `{python} "El sistema absorbe la pérdida sin entidades insolventes, pero" if neg_severo == 0 else "Además de las entidades insolventes, quedaría"` con una parte importante de las entidades en una solvencia que antes solo tenía el 10 % más débil. El ejercicio supone que la cartera adicional en mora se pierde por completo y no descuenta las provisiones ya constituidas, así que es una cota exigente.
+
+```{python}
+guardar_resultados("p7", {
+    "ultimo": ultimo,
+    "entidades": actuales.height,
+    "con_senal": actuales["senal"].sum(),
+    "con_senal_y_deterioro": foco.height,
+    "percentil_camel_salidas": previas["percentil_camel"].median(),
+    "p_salidas": prueba_salidas.pvalue,
+    "anticipa_salidas": anticipa_salidas,
+    "anticipa_morosidad": anticipa_morosidad,
+    "patrimonio_negativo_severo": neg_severo,
+    "bajo_p10_severo": bajo_severo,
+    "entidades_severo": total,
+})
+```
