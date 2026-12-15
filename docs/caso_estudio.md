@@ -60,7 +60,7 @@ El proyecto de Power BI está en formato PBIP, que es texto. Un script de Python
 
 - Entre 2019 y 2025 la morosidad promedio del sistema pasó de 4,2 % a 8,2 %, el ROA cayó de 1,33 % a 0,41 % y la solvencia aproximada bajó de 14,7 % a 12,0 %. Los gastos de operación pasaron de equivaler al 78 % del margen financiero neto a igualarlo.
 - La liquidez subió de 20,4 % a 37,5 %, el máximo de la serie: las cooperativas guardan más efectivo mientras ganan menos.
-- La hipótesis de que el sistema se estaba concentrando resultó falsa. El HHI sobre activo nunca superó 421, baja desde 2019 y las grandes no crecieron más rápido que las pequeñas.
+- La hipótesis de que el sistema se estaba concentrando resultó falsa. El HHI sobre activo nunca superó 424, baja desde 2019 y las grandes no crecieron más rápido que las pequeñas.
 - Tampoco se cumplió que el alza de morosidad de 2023 fuera peor en los segmentos pequeños. El segmento 2 tuvo el alza menor.
 - Las cooperativas con más microcrédito tienen más morosidad, pero también más margen de intereses.
 - El puntaje tipo CAMEL anticipa salidas del sistema: un año antes de dejar de reportar, las entidades que salieron estaban en el percentil 0,96 de su grupo de pares.

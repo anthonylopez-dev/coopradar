@@ -12,6 +12,7 @@ Coop Radar descarga cada mes los estados financieros y el volumen de crédito qu
 - [Documentación de dbt](https://anthonylopez-dev.github.io/coopradar/dbt/): modelos, columnas, tests y linaje
 - [Dashboard de Power BI](dashboard/): proyecto PBIP y [capturas](dashboard/capturas/)
 - [Marts en Parquet](https://github.com/anthonylopez-dev/coopradar/releases/tag/datos-latest), actualizados cada mes
+- [Caso de estudio](docs/caso_estudio.md): problema, decisiones clave y hallazgos
 
 ### El problema
 
@@ -23,7 +24,7 @@ Con datos de febrero de 2015 a octubre de 2026 (242 entidades de los segmentos 1
 
 - Entre 2019 y 2025 la morosidad promedio del sistema pasó de 4,2 % a 8,2 %, el ROA de 1,33 % a 0,41 % y la solvencia aproximada de 14,7 % a 12,0 %. Los gastos de operación ya igualan al margen financiero neto.
 - La liquidez subió de 20,4 % a 37,5 %, el máximo de la serie.
-- El sistema es poco concentrado (HHI sobre activo entre 355 y 421) y la concentración baja desde 2019.
+- El sistema es poco concentrado (HHI sobre activo entre 333 y 424) y la concentración baja desde 2019.
 - Más microcrédito se asocia con más morosidad y también con más margen de intereses.
 - Un año antes de salir del sistema, las entidades que dejaron de reportar estaban en el percentil 0,96 del puntaje tipo CAMEL de sus pares.
 - Si la morosidad subiera 5 puntos y esa cartera se perdiera, ninguna entidad quedaría con patrimonio negativo, pero el 55 % caería por debajo del percentil 10 histórico de solvencia de su segmento.
@@ -64,7 +65,7 @@ python -m coopradar documentar   # informe y dbt docs a GitHub Pages
 python -m coopradar --help       # todos los comandos
 ```
 
-Para correr cada paso por separado: `extraer`, `cargar`, `cd dbt && dbt build`, `exportar` y `quarto render informe`. El dashboard se abre con `dashboard/coopradar.pbip` en Power BI Desktop después de `todo`; si el repositorio no está en `C:\Proyectos\Cooperativa`, hay que cambiar el parámetro `RutaMarts`. Para registrar la ejecución mensual en Windows: `scripts/programar_tarea_mensual.ps1`.
+Para correr cada paso por separado: `extraer`, `cargar`, `cd dbt && dbt build`, `exportar` y `quarto render analisis` antes de `quarto render informe`. El dashboard se abre con `dashboard/coopradar.pbip` en Power BI Desktop después de `todo`; si el repositorio no está en `C:\Proyectos\Cooperativa`, hay que cambiar el parámetro `RutaMarts`. Para registrar la ejecución mensual en Windows: `scripts/programar_tarea_mensual.ps1`.
 
 ### Estructura
 
@@ -76,7 +77,7 @@ Para correr cada paso por separado: `extraer`, `cargar`, `cd dbt && dbt build`, 
 | `informe/` | Informe técnico |
 | `dashboard/` | Proyecto PBIP, su generador, tema, fondos y capturas |
 | `exports/web/` | JSON agregados para el caso de estudio web |
-| `docs/` | Especificación, fuentes, decisiones y diccionario de indicadores |
+| `docs/` | Especificación, fuentes, decisiones, diccionario de indicadores y caso de estudio |
 
 ### Limitaciones
 
@@ -102,6 +103,7 @@ Coop Radar downloads the monthly financial statements and credit volume data pub
 - [dbt documentation](https://anthonylopez-dev.github.io/coopradar/dbt/): models, columns, tests and lineage
 - [Power BI dashboard](dashboard/): PBIP project and [screenshots](dashboard/capturas/)
 - [Marts as Parquet](https://github.com/anthonylopez-dev/coopradar/releases/tag/datos-latest), refreshed every month
+- [Case study](docs/caso_estudio.md), in Spanish
 
 ### Findings
 
@@ -109,7 +111,7 @@ With data from February 2015 to October 2026 (242 credit unions in segments 1, 2
 
 - Between 2019 and 2025, average delinquency rose from 4.2% to 8.2%, ROA fell from 1.33% to 0.41% and approximate solvency fell from 14.7% to 12.0%. Operating expenses now equal the net financial margin.
 - Liquidity rose from 20.4% to 37.5%, the highest in the series.
-- The system has low concentration (HHI on assets between 355 and 421), and concentration has been falling since 2019.
+- The system has low concentration (HHI on assets between 333 and 424), and concentration has been falling since 2019.
 - A larger share of microcredit goes with higher delinquency and also with a higher interest margin.
 - One year before they stopped reporting, the credit unions that left the system were at the 0.96 percentile of their peers' CAMEL-style score.
 - If delinquency rose 5 points and that portfolio were lost, no credit union would end up with negative equity, but 55% would fall below the 10th historical percentile of solvency in their segment.

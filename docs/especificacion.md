@@ -162,6 +162,7 @@ coopradar/
 │       ├── manifiesto.py         # registro de archivos descargados y cargados
 │       ├── carga.py              # carga a DuckDB esquema raw
 │       ├── exportacion.py        # marts → Parquet y JSON web
+│       ├── publicacion.py        # release datos-latest, exports/web y GitHub Pages
 │       └── utils_log.py          # logging uniforme
 ├── dbt/
 │   ├── dbt_project.yml
@@ -171,16 +172,20 @@ coopradar/
 │   │   ├── mapeo_cuentas.csv
 │   │   ├── umbrales_alertas.csv
 │   │   ├── escenarios_sensibilidad.csv
-│   │   └── eventos.csv
+│   │   ├── eventos.csv
+│   │   ├── homologacion_tipo_credito.csv
+│   │   └── validacion_boletines.csv
 │   ├── models/
 │   │   ├── staging/
 │   │   ├── intermediate/
 │   │   └── marts/
 │   ├── macros/
 │   └── tests/
-├── analisis/                     # notebooks o .qmd exploratorios
+├── analisis/                     # un .qmd por pregunta (P1 a P7) y comun.py (lectura, estilo, gráficos)
 ├── informe/                      # proyecto Quarto del informe técnico
 ├── dashboard/
+│   ├── README.md
+│   ├── generar_pbip.py           # genera el tema, los fondos, el modelo y el reporte
 │   ├── coopradar.pbip            # proyecto de Power BI en formato texto (PBIP)
 │   ├── coopradar.Report/
 │   ├── coopradar.SemanticModel/
@@ -193,7 +198,8 @@ coopradar/
 │   ├── especificacion.md         # este documento
 │   ├── fuentes.md                # estructura real de las bases (fase 2)
 │   ├── decisiones.md             # registro de decisiones (ADR breves)
-│   └── diccionario_indicadores.md
+│   ├── diccionario_indicadores.md
+│   └── caso_estudio.md           # texto del caso de estudio para el portafolio
 ├── tests/                        # pytest para el código Python
 ├── scripts/
 │   └── programar_tarea_mensual.ps1  # registra la tarea mensual en Windows
@@ -201,6 +207,8 @@ coopradar/
 │   ├── raw/
 │   ├── muestras/
 │   ├── marts/
+│   ├── resultados/               # cifras de cada análisis que cita el informe
+│   ├── logs/
 │   └── coopradar.duckdb
 └── .github/
     └── workflows/
@@ -312,6 +320,7 @@ python -m coopradar mensual        # todo + publicar, con log en data/logs (tare
 python -m coopradar documentar     # informe (HTML y PDF) y dbt docs a GitHub Pages
 
 cd dbt && dbt docs generate && dbt docs serve
+quarto render analisis             # P1 a P7; guardan en data/resultados las cifras del informe
 quarto render informe
 ```
 
@@ -450,10 +459,10 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 - `int_percentiles_pares` — percentil (`percent_rank`, de 0 a 1 en orden ascendente del valor) de cada indicador dentro de su grupo de pares y mes, en formato largo (entidad × mes × indicador). El grupo de pares es el segmento; las mutualistas (`SEGMENTO 1 MUTUALISTA`, 4 entidades) cuentan con el segmento 1. La dirección del riesgo se aplica en las alertas.
 
 **Marts**
-- `dim_entidad` (clave subrogada, RUC o código, razón social, estado activo o inactivo, primer y último mes reportado)
+- `dim_entidad` (RUC como clave, razón social, estado activo o inactivo, primer y último mes reportado)
 - `dim_entidad_segmento` (historial SCD 2)
 - `dim_tiempo` (fecha_corte, anio, mes, trimestre, nombre_mes, es_cierre_anio, evento; un evento por mes, desde `eventos.csv`)
-- `dim_cuenta` (código, descripción, nivel, rubro)
+- `dim_cuenta` (código, descripción, nivel, primer y último mes; el rubro está en `mapeo_cuentas.csv`, porque una cuenta puede pertenecer a varios rubros)
 - `dim_segmento` (segmento y grupo de pares)
 - `dim_tipo_credito` (tipo publicado y categoría homologada)
 - `dim_geografia` (cantón y provincia, desde volumen de crédito; la parroquia solo existe desde 2021 y queda en staging)
