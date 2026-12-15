@@ -16,11 +16,23 @@ Proyecto de Power BI en formato PBIP: el modelo semántico en TMDL (`coopradar.S
 | Resumen del sistema | Tarjetas de morosidad, solvencia, liquidez, ROA y entidades en el último mes del rango; series del sistema |
 | Segmentos | Morosidad, solvencia, liquidez y ROA por segmento |
 | Crédito | Composición del crédito concedido por año y tipo, monto por provincia, peso del microcrédito en la cartera |
-| Riesgos | Entidades con 3 o más indicadores en rojo, puntaje CAMEL promedio y su distribución, matriz de semáforos por indicador, solvencia estresada por escenario |
+| Riesgos | Entidades con 3 o más indicadores en rojo, puntaje CAMEL promedio y su distribución, entidades bajo el P10 histórico en el escenario severo, matriz de semáforos por indicador, solvencia estresada por escenario |
 | Benchmarking de entidad | Selector de cooperativa; percentil de riesgo de cada indicador frente a su grupo de pares y su morosidad frente a la del grupo |
-| Tooltip (oculta) | Tarjetas de morosidad, solvencia, liquidez y ROA para usar como tooltip |
+| Tooltip (oculta) | Morosidad, solvencia, liquidez y ROA del punto bajo el cursor en los gráficos de líneas |
 
-Todas las páginas tienen un filtro de fechas. Las tarjetas y las medidas "(último mes)" toman el último mes del rango elegido.
+Todas las páginas tienen un filtro de fechas. Las tarjetas y las medidas "(último mes)" toman el último mes del rango elegido. En benchmarking los valores son del último mes que reportó la cooperativa dentro del rango, así que una entidad que salió del sistema muestra su situación antes de salir; sin una cooperativa elegida, la página queda en blanco.
+
+## Capturas
+
+![Recorrido por el dashboard](capturas/recorrido.gif)
+
+| | |
+|---|---|
+| ![Resumen del sistema](capturas/01_resumen.png) | ![Segmentos](capturas/02_segmentos.png) |
+| ![Crédito](capturas/03_credito.png) | ![Riesgos](capturas/04_riesgos.png) |
+| ![Benchmarking de entidad](capturas/05_benchmarking.png) | ![Tooltip en Segmentos](capturas/06_tooltip.png) |
+
+Datos a octubre de 2026.
 
 ## Modelo
 

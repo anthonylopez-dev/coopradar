@@ -63,7 +63,8 @@
                 }
               },
               "queryRef": "dim_segmento.segmento",
-              "nativeQueryRef": "segmento"
+              "nativeQueryRef": "segmento",
+              "displayName": "Segmento"
             }
           ]
         }
@@ -84,6 +85,26 @@
               "expr": {
                 "Literal": {
                   "Value": "'Morosidad por segmento'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualTooltip": [
+        {
+          "properties": {
+            "type": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Canvas'"
+                }
+              }
+            },
+            "section": {
+              "expr": {
+                "Literal": {
+                  "Value": "'tooltip'"
                 }
               }
             }

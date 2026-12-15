@@ -38,6 +38,15 @@ TEXTO_SECUNDARIO = "#9fb3ae"
 ACENTO = "#1fb58f"
 SERIES = ["#1fb58f", "#e8743b", "#4a9af0", "#9c9c9c"]
 ESTADO = {"verde": "#0aac23", "amarillo": "#fbb315", "rojo": "#dc3c3d"}
+# Los tres tipos con más peso llevan los colores de serie; los menores, grises.
+COLORES_CATEGORIA = {
+    "consumo": SERIES[0],
+    "microcredito": SERIES[1],
+    "productivo": SERIES[2],
+    "inmobiliario": SERIES[3],
+    "educativo": "#6f8f88",
+    "vivienda_interes_social_publico": "#c7d6d2",
+}
 
 
 def guid(*partes: str) -> str:
@@ -121,6 +130,19 @@ def ultimo_mes(expresion: str, *filtros: str) -> str:
     return f"VAR fecha = MAX ( dim_tiempo[fecha_corte] )\nRETURN CALCULATE ( {argumentos} )"
 
 
+def una_entidad(expresion: str) -> str:
+    """La expresión en el último mes con datos de la entidad dentro del rango.
+
+    En blanco salvo con una sola entidad elegida (un promedio de percentiles no dice nada). Una
+    entidad que salió del sistema muestra su último mes reportado.
+    """
+    return (
+        "IF ( HASONEVALUE ( dim_entidad[ruc] ),\n"
+        "VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ) )\n"
+        f"RETURN CALCULATE ( {expresion}, dim_tiempo[fecha_corte] = fecha )\n)"
+    )
+
+
 def razon_de_sumas(clave: str) -> str:
     num = f"fct_indicadores_mensuales[{clave}_numerador]"
     den = f"fct_indicadores_mensuales[{clave}_denominador]"
@@ -191,8 +213,25 @@ def medidas() -> list[tuple[str, str, str, str]]:
             "0.00",
             "Riesgos",
         ),
-        ("Entidades con puntaje CAMEL", "COUNTROWS ( fct_puntaje_camel )", "#,0", "Riesgos"),
-        ("Alertas (último mes)", ultimo_mes("COUNTROWS ( fct_alertas_riesgo )"), "#,0", "Riesgos"),
+        (
+            "Entidades con puntaje CAMEL (último mes)",
+            ultimo_mes("COUNTROWS ( fct_puntaje_camel )"),
+            "#,0",
+            "Riesgos",
+        ),
+    ]
+    lista += [
+        (
+            f"Entidades en {color} (último mes)",
+            ultimo_mes(
+                "COUNTROWS ( fct_alertas_riesgo )", f'fct_alertas_riesgo[semaforo] = "{color}"'
+            ),
+            "#,0",
+            "Riesgos",
+        )
+        for color in ESTADO
+    ]
+    lista += [
         (
             "Solvencia base (sensibilidad, último mes)",
             ultimo_mes(f"DIVIDE ( SUM ( {SENS}[patrimonio] ), SUM ( {SENS}[activo] ) )"),
@@ -201,26 +240,28 @@ def medidas() -> list[tuple[str, str, str, str]]:
         ),
         ("Solvencia estresada (último mes)", ultimo_mes(estresado), "0.00%", "Riesgos"),
         (
-            "Entidades bajo el P10 histórico (último mes)",
-            ultimo_mes(f"SUM ( {SENS}[entidades_bajo_p10_historico] )"),
+            "Entidades bajo el P10 histórico, escenario severo (último mes)",
+            ultimo_mes(
+                f"SUM ( {SENS}[entidades_bajo_p10_historico] )", f'{SENS}[escenario] = "severo"'
+            ),
             "#,0",
             "Riesgos",
         ),
         (
             "Valor (último mes)",
-            ultimo_mes("AVERAGE ( fct_alertas_riesgo[valor] )"),
+            una_entidad("AVERAGE ( fct_alertas_riesgo[valor] )"),
             "0.00%",
             "Benchmarking",
         ),
         (
             "Percentil de riesgo (último mes)",
-            ultimo_mes("AVERAGE ( fct_alertas_riesgo[percentil_riesgo] )"),
+            una_entidad("AVERAGE ( fct_alertas_riesgo[percentil_riesgo] )"),
             "0.00",
             "Benchmarking",
         ),
         (
             "Semáforo (último mes)",
-            ultimo_mes("SELECTEDVALUE ( fct_alertas_riesgo[semaforo] )"),
+            una_entidad("SELECTEDVALUE ( fct_alertas_riesgo[semaforo] )"),
             "",
             "Benchmarking",
         ),
@@ -510,21 +551,52 @@ def fondo(
 # --------------------------------------------------------------------------------------------
 
 
-def columna(tabla: str, nombre: str) -> dict:
-    return {
+def columna(tabla: str, nombre: str, visible: str | None = None) -> dict:
+    proyeccion = {
         "field": {"Column": {"Expression": {"SourceRef": {"Entity": tabla}}, "Property": nombre}},
         "queryRef": f"{tabla}.{nombre}",
         "nativeQueryRef": nombre,
     }
+    if visible:
+        proyeccion["displayName"] = visible
+    return proyeccion
 
 
-def medida(nombre: str) -> dict:
-    return {
+def medida(nombre: str, visible: str | None = None) -> dict:
+    proyeccion = {
         "field": {
             "Measure": {"Expression": {"SourceRef": {"Entity": "_Medidas"}}, "Property": nombre}
         },
         "queryRef": f"_Medidas.{nombre}",
         "nativeQueryRef": nombre,
+    }
+    if visible:
+        proyeccion["displayName"] = visible
+    return proyeccion
+
+
+def colores_por_valor(campo: dict, colores: dict[str, str]) -> dict:
+    """Color fijo para cada valor de una serie (más categorías que colores en el tema)."""
+    return {
+        "dataPoint": [
+            {
+                "properties": {"fill": {"solid": {"color": texto(color)}}},
+                "selector": {
+                    "data": [
+                        {
+                            "scopeId": {
+                                "Comparison": {
+                                    "ComparisonKind": 0,
+                                    "Left": campo["field"],
+                                    "Right": {"Literal": {"Value": f"'{valor}'"}},
+                                }
+                            }
+                        }
+                    ]
+                },
+            }
+            for valor, color in colores.items()
+        ]
     }
 
 
@@ -544,14 +616,26 @@ def visual(
     titulo: str | None = None,
     objetos: dict | None = None,
     orden: int = 0,
+    descendente_por: dict | None = None,
+    tooltip_pagina: bool = False,
 ) -> dict:
     x, y, w, h = posicion
     contenedor = {"title": [{"properties": {"show": literal("false")}}]}
     if titulo:
         contenedor = {"title": [{"properties": {"show": literal("true"), "text": texto(titulo)}}]}
+    if tooltip_pagina:
+        contenedor["visualTooltip"] = [
+            {"properties": {"type": texto("Canvas"), "section": texto("tooltip")}}
+        ]
+    consulta = {"queryState": {rol: {"projections": campos} for rol, campos in roles.items()}}
+    if descendente_por:
+        consulta["sortDefinition"] = {
+            "sort": [{"field": descendente_por["field"], "direction": "Descending"}],
+            "isDefaultSort": True,
+        }
     configuracion = {
         "visualType": tipo,
-        "query": {"queryState": {rol: {"projections": campos} for rol, campos in roles.items()}},
+        "query": consulta,
         "visualContainerObjects": contenedor,
         "drillFilterOtherVisuals": True,
     }
@@ -570,18 +654,25 @@ def slicer_fechas(nombre: str, posicion: tuple[int, int, int, int]) -> dict:
         nombre,
         "slicer",
         posicion,
-        {"Values": [columna("dim_tiempo", "fecha_corte")]},
+        {"Values": [columna("dim_tiempo", "fecha_corte", "Periodo")]},
         objetos={"data": [{"properties": {"mode": texto("Between")}}]},
     )
 
 
 def slicer_lista(
-    nombre: str, posicion: tuple[int, int, int, int], tabla: str, campo: str, unico: bool = False
+    nombre: str,
+    posicion: tuple[int, int, int, int],
+    tabla: str,
+    campo: str,
+    visible: str,
+    unico: bool = False,
 ) -> dict:
     objetos = {"data": [{"properties": {"mode": texto("Dropdown")}}]}
     if unico:
         objetos["selection"] = [{"properties": {"singleSelect": literal("true")}}]
-    return visual(nombre, "slicer", posicion, {"Values": [columna(tabla, campo)]}, objetos=objetos)
+    return visual(
+        nombre, "slicer", posicion, {"Values": [columna(tabla, campo, visible)]}, objetos=objetos
+    )
 
 
 def tarjeta(nombre: str, posicion: tuple[int, int, int, int], nombre_medida: str) -> dict:
@@ -598,7 +689,7 @@ def linea(
     roles = {"Category": [columna("dim_tiempo", "fecha_corte")], "Y": [medida(nombre_medida)]}
     if serie:
         roles["Series"] = [columna(*serie)]
-    return visual(nombre, "lineChart", posicion, roles, titulo=titulo)
+    return visual(nombre, "lineChart", posicion, roles, titulo=titulo, tooltip_pagina=True)
 
 
 def rejilla(
@@ -673,7 +764,7 @@ def paginas() -> list[dict]:
             "subtitulo": "Razón de sumas por segmento. Las mutualistas se muestran aparte.",
             "visuales": [slicer_fechas("segmentos_fechas", POS_FECHAS)]
             + [
-                linea(f"segmentos_linea_{i}", p, m, t, ("dim_segmento", "segmento"))
+                linea(f"segmentos_linea_{i}", p, m, t, ("dim_segmento", "segmento", "Segmento"))
                 for i, (p, (m, t)) in enumerate(zip(celdas, por_segmento, strict=True))
             ],
             "paneles": celdas,
@@ -687,6 +778,7 @@ def paginas() -> list[dict]:
     tarjeta_monto = (x_der, Y_CONTENIDO, ancho_der, 142)
     tarjeta_ops = (x_der, Y_CONTENIDO + 142 + SEPARACION, ancho_der, 142)
     abajo = rejilla(2, 1, Y_CONTENIDO + 300 + SEPARACION, ALTO_CONTENIDO - 300 - SEPARACION)
+    categoria = columna("dim_tipo_credito", "categoria", "Tipo de crédito")
     resultado.append(
         {
             "nombre": "credito",
@@ -702,6 +794,7 @@ def paginas() -> list[dict]:
                     (POS_FECHAS[0] - 216, 18, 200, 56),
                     "dim_segmento",
                     "segmento",
+                    "Segmento",
                 ),
                 visual(
                     "credito_composicion",
@@ -710,9 +803,10 @@ def paginas() -> list[dict]:
                     {
                         "Category": [columna("dim_tiempo", "anio")],
                         "Y": [medida("Monto concedido")],
-                        "Series": [columna("dim_tipo_credito", "categoria")],
+                        "Series": [categoria],
                     },
                     titulo="Composición del crédito concedido por año",
+                    objetos=colores_por_valor(categoria, COLORES_CATEGORIA),
                 ),
                 tarjeta("credito_monto", tarjeta_monto, "Monto concedido"),
                 tarjeta("credito_operaciones", tarjeta_ops, "Operaciones concedidas"),
@@ -725,13 +819,14 @@ def paginas() -> list[dict]:
                         "Y": [medida("Monto concedido")],
                     },
                     titulo="Monto concedido por provincia",
+                    descendente_por=medida("Monto concedido"),
                 ),
                 linea(
                     "credito_microcredito",
                     abajo[1],
                     "Mezcla microcrédito",
                     "Peso del microcrédito en la cartera por segmento",
-                    ("dim_segmento", "segmento"),
+                    ("dim_segmento", "segmento", "Segmento"),
                 ),
             ],
             "paneles": [composicion, tarjeta_monto, tarjeta_ops, *abajo],
@@ -760,27 +855,41 @@ def paginas() -> list[dict]:
                 tarjeta("riesgos_rojos", tarjetas_r[0], "Entidades con 3 o más rojos (último mes)"),
                 tarjeta("riesgos_camel", tarjetas_r[1], "Puntaje CAMEL promedio (último mes)"),
                 tarjeta(
-                    "riesgos_p10", tarjetas_r[2], "Entidades bajo el P10 histórico (último mes)"
+                    "riesgos_p10",
+                    tarjetas_r[2],
+                    "Entidades bajo el P10 histórico, escenario severo (último mes)",
                 ),
                 visual(
                     "riesgos_semaforo",
                     "pivotTable",
                     matriz,
                     {
-                        "Rows": [columna("fct_alertas_riesgo", "indicador")],
-                        "Columns": [columna("fct_alertas_riesgo", "semaforo")],
-                        "Values": [medida("Alertas (último mes)")],
+                        "Rows": [columna("fct_alertas_riesgo", "indicador", "Indicador")],
+                        "Values": [
+                            medida(f"Entidades en {color} (último mes)", color.capitalize())
+                            for color in ESTADO
+                        ],
                     },
                     titulo="Entidades por indicador y semáforo (último mes)",
+                    objetos={
+                        "subTotals": [
+                            {
+                                "properties": {
+                                    "rowSubtotals": literal("false"),
+                                    "columnSubtotals": literal("false"),
+                                }
+                            }
+                        ]
+                    },
                 ),
                 visual(
                     "riesgos_sensibilidad",
                     "clusteredBarChart",
                     sens,
                     {
-                        "Category": [columna("dim_segmento", "segmento")],
+                        "Category": [columna("dim_segmento", "segmento", "Segmento")],
                         "Y": [medida("Solvencia estresada (último mes)")],
-                        "Series": [columna("fct_sensibilidad_solvencia", "escenario")],
+                        "Series": [columna(SENS, "escenario", "Escenario")],
                     },
                     titulo="Solvencia estresada por segmento y escenario (último mes)",
                 ),
@@ -789,18 +898,24 @@ def paginas() -> list[dict]:
                     "clusteredColumnChart",
                     camel,
                     {
-                        "Category": [columna("fct_puntaje_camel", "puntaje_redondeado")],
-                        "Y": [medida("Entidades con puntaje CAMEL")],
+                        "Category": [columna("fct_puntaje_camel", "puntaje_redondeado", "Puntaje")],
+                        "Y": [medida("Entidades con puntaje CAMEL (último mes)", "Entidades")],
                     },
-                    titulo="Distribución del puntaje CAMEL (1 mejor, 5 peor)",
+                    titulo="Distribución del puntaje CAMEL, último mes (1 mejor, 5 peor)",
                 ),
             ],
             "paneles": [*tarjetas_r, matriz, sens, camel],
         }
     )
 
-    selector = (MARGEN, Y_CONTENIDO, 460, 56)
-    percentiles = (MARGEN, Y_CONTENIDO + 56 + SEPARACION, 600, ALTO_CONTENIDO - 56 - SEPARACION)
+    alto_selector = 72
+    selector = (MARGEN, Y_CONTENIDO, 600, alto_selector)
+    percentiles = (
+        MARGEN,
+        Y_CONTENIDO + alto_selector + SEPARACION,
+        600,
+        ALTO_CONTENIDO - alto_selector - SEPARACION,
+    )
     x_b = MARGEN + 600 + SEPARACION
     ancho_b = ANCHO - MARGEN - x_b
     alto_b = (ALTO_CONTENIDO - SEPARACION) // 2
@@ -811,23 +926,29 @@ def paginas() -> list[dict]:
             "nombre": "benchmarking",
             "titulo": "Benchmarking de entidad",
             "subtitulo": (
-                "Elige una cooperativa: percentil de riesgo de cada indicador "
-                "frente a su grupo de pares."
+                "Elige una cooperativa: percentil de riesgo de cada indicador frente a su "
+                "grupo de pares, en su último mes reportado dentro del rango."
             ),
             "visuales": [
                 slicer_fechas("benchmarking_fechas", POS_FECHAS),
                 slicer_lista(
-                    "benchmarking_entidad", selector, "dim_entidad", "razon_social", unico=True
+                    "benchmarking_entidad",
+                    selector,
+                    "dim_entidad",
+                    "razon_social",
+                    "Cooperativa",
+                    unico=True,
                 ),
                 visual(
                     "benchmarking_percentiles",
                     "clusteredBarChart",
                     percentiles,
                     {
-                        "Category": [columna("fct_alertas_riesgo", "indicador")],
-                        "Y": [medida("Percentil de riesgo (último mes)")],
+                        "Category": [columna("fct_alertas_riesgo", "indicador", "Indicador")],
+                        "Y": [medida("Percentil de riesgo (último mes)", "Percentil de riesgo")],
                     },
                     titulo="Percentil de riesgo frente a los pares (1 = el más riesgoso)",
+                    descendente_por=medida("Percentil de riesgo (último mes)"),
                 ),
                 visual(
                     "benchmarking_tabla",
@@ -835,13 +956,14 @@ def paginas() -> list[dict]:
                     tabla_b,
                     {
                         "Values": [
-                            columna("fct_alertas_riesgo", "indicador"),
-                            medida("Valor (último mes)"),
-                            medida("Percentil de riesgo (último mes)"),
-                            medida("Semáforo (último mes)"),
+                            columna("fct_alertas_riesgo", "indicador", "Indicador"),
+                            medida("Valor (último mes)", "Valor"),
+                            medida("Percentil de riesgo (último mes)", "Percentil de riesgo"),
+                            medida("Semáforo (último mes)", "Semáforo"),
                         ],
                     },
-                    titulo="Indicadores del último mes",
+                    titulo="Indicadores del último mes reportado",
+                    objetos={"total": [{"properties": {"totals": literal("false")}}]},
                 ),
                 visual(
                     "benchmarking_morosidad",
@@ -849,7 +971,10 @@ def paginas() -> list[dict]:
                     linea_b,
                     {
                         "Category": [columna("dim_tiempo", "fecha_corte")],
-                        "Y": [medida("Morosidad"), medida("Morosidad del grupo de pares")],
+                        "Y": [
+                            medida("Morosidad", "Entidad"),
+                            medida("Morosidad del grupo de pares", "Grupo de pares"),
+                        ],
                     },
                     titulo="Morosidad de la entidad y de su grupo de pares",
                 ),
@@ -951,6 +1076,7 @@ def generar_reporte() -> None:
         if pagina.get("tooltip"):
             datos_pagina["type"] = "Tooltip"
             datos_pagina["visibility"] = "HiddenInViewMode"
+            datos_pagina["pageBinding"] = {"name": guid("tooltip"), "type": "Tooltip"}
         carpeta = definicion / "pages" / pagina["nombre"]
         escribir(carpeta / "page.json", datos_pagina)
         for orden, contenido in enumerate(pagina["visuales"]):

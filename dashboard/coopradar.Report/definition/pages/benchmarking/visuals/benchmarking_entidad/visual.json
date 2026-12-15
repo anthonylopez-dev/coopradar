@@ -5,8 +5,8 @@
     "x": 24,
     "y": 96,
     "z": 1,
-    "width": 460,
-    "height": 56,
+    "width": 600,
+    "height": 72,
     "tabOrder": 1
   },
   "visual": {
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "dim_entidad.razon_social",
-              "nativeQueryRef": "razon_social"
+              "nativeQueryRef": "razon_social",
+              "displayName": "Cooperativa"
             }
           ]
         }

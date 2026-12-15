@@ -27,25 +27,8 @@
                 }
               },
               "queryRef": "fct_alertas_riesgo.indicador",
-              "nativeQueryRef": "indicador"
-            }
-          ]
-        },
-        "Columns": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fct_alertas_riesgo"
-                    }
-                  },
-                  "Property": "semaforo"
-                }
-              },
-              "queryRef": "fct_alertas_riesgo.semaforo",
-              "nativeQueryRef": "semaforo"
+              "nativeQueryRef": "indicador",
+              "displayName": "Indicador"
             }
           ]
         },
@@ -59,11 +42,42 @@
                       "Entity": "_Medidas"
                     }
                   },
-                  "Property": "Alertas (último mes)"
+                  "Property": "Entidades en verde (último mes)"
                 }
               },
-              "queryRef": "_Medidas.Alertas (último mes)",
-              "nativeQueryRef": "Alertas (último mes)"
+              "queryRef": "_Medidas.Entidades en verde (último mes)",
+              "nativeQueryRef": "Entidades en verde (último mes)",
+              "displayName": "Verde"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Entidades en amarillo (último mes)"
+                }
+              },
+              "queryRef": "_Medidas.Entidades en amarillo (último mes)",
+              "nativeQueryRef": "Entidades en amarillo (último mes)",
+              "displayName": "Amarillo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Entidades en rojo (último mes)"
+                }
+              },
+              "queryRef": "_Medidas.Entidades en rojo (último mes)",
+              "nativeQueryRef": "Entidades en rojo (último mes)",
+              "displayName": "Rojo"
             }
           ]
         }
@@ -91,6 +105,28 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

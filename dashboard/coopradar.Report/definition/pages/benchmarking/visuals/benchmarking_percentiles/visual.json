@@ -3,10 +3,10 @@
   "name": "benchmarking_percentiles",
   "position": {
     "x": 24,
-    "y": 168,
+    "y": 184,
     "z": 2,
     "width": 600,
-    "height": 520,
+    "height": 504,
     "tabOrder": 2
   },
   "visual": {
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "fct_alertas_riesgo.indicador",
-              "nativeQueryRef": "indicador"
+              "nativeQueryRef": "indicador",
+              "displayName": "Indicador"
             }
           ]
         },
@@ -45,10 +46,29 @@
                 }
               },
               "queryRef": "_Medidas.Percentil de riesgo (último mes)",
-              "nativeQueryRef": "Percentil de riesgo (último mes)"
+              "nativeQueryRef": "Percentil de riesgo (último mes)",
+              "displayName": "Percentil de riesgo"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "_Medidas"
+                  }
+                },
+                "Property": "Percentil de riesgo (último mes)"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
       }
     },
     "visualContainerObjects": {

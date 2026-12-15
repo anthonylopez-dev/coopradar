@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "dim_tiempo.fecha_corte",
-              "nativeQueryRef": "fecha_corte"
+              "nativeQueryRef": "fecha_corte",
+              "displayName": "Periodo"
             }
           ]
         }

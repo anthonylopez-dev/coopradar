@@ -23,11 +23,11 @@
                       "Entity": "_Medidas"
                     }
                   },
-                  "Property": "Entidades bajo el P10 histórico (último mes)"
+                  "Property": "Entidades bajo el P10 histórico, escenario severo (último mes)"
                 }
               },
-              "queryRef": "_Medidas.Entidades bajo el P10 histórico (último mes)",
-              "nativeQueryRef": "Entidades bajo el P10 histórico (último mes)"
+              "queryRef": "_Medidas.Entidades bajo el P10 histórico, escenario severo (último mes)",
+              "nativeQueryRef": "Entidades bajo el P10 histórico, escenario severo (último mes)"
             }
           ]
         }

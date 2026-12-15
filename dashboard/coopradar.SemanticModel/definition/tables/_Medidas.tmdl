@@ -204,17 +204,33 @@ table _Medidas
 		displayFolder: Riesgos
 		lineageTag: c053efe2-e236-5ac8-9bcb-ba2002ad803e
 
-	measure 'Entidades con puntaje CAMEL' = COUNTROWS ( fct_puntaje_camel )
-		formatString: #,0
-		displayFolder: Riesgos
-		lineageTag: 7b8b8914-fe6d-5345-980a-9b9f514c86da
-
-	measure 'Alertas (último mes)' =
+	measure 'Entidades con puntaje CAMEL (último mes)' =
 			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), dim_tiempo[fecha_corte] = fecha )
+			RETURN CALCULATE ( COUNTROWS ( fct_puntaje_camel ), dim_tiempo[fecha_corte] = fecha )
 		formatString: #,0
 		displayFolder: Riesgos
-		lineageTag: 59280814-a33e-528c-ad7a-8027bbf1e26c
+		lineageTag: 9d3c0a5f-c98a-5c95-bc3e-60b9cec4b2af
+
+	measure 'Entidades en verde (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[semaforo] = "verde", dim_tiempo[fecha_corte] = fecha )
+		formatString: #,0
+		displayFolder: Riesgos
+		lineageTag: e64a4e8f-1e2e-5361-9604-1ef93ba3aab5
+
+	measure 'Entidades en amarillo (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[semaforo] = "amarillo", dim_tiempo[fecha_corte] = fecha )
+		formatString: #,0
+		displayFolder: Riesgos
+		lineageTag: 05121218-cf1b-53b0-92ea-2eb78254df4b
+
+	measure 'Entidades en rojo (último mes)' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[semaforo] = "rojo", dim_tiempo[fecha_corte] = fecha )
+		formatString: #,0
+		displayFolder: Riesgos
+		lineageTag: 83a8c076-dde9-5ef8-b420-09f3c87400a3
 
 	measure 'Solvencia base (sensibilidad, último mes)' =
 			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
@@ -230,30 +246,36 @@ table _Medidas
 		displayFolder: Riesgos
 		lineageTag: 323f9ba9-f3aa-5a16-a183-de97bc7c9a86
 
-	measure 'Entidades bajo el P10 histórico (último mes)' =
+	measure 'Entidades bajo el P10 histórico, escenario severo (último mes)' =
 			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( SUM ( fct_sensibilidad_solvencia[entidades_bajo_p10_historico] ), dim_tiempo[fecha_corte] = fecha )
+			RETURN CALCULATE ( SUM ( fct_sensibilidad_solvencia[entidades_bajo_p10_historico] ), fct_sensibilidad_solvencia[escenario] = "severo", dim_tiempo[fecha_corte] = fecha )
 		formatString: #,0
 		displayFolder: Riesgos
-		lineageTag: 05f4c378-2a3d-57c5-bc36-26dc152df917
+		lineageTag: 76006fbe-1cec-5908-9a9a-15bcb90f148e
 
 	measure 'Valor (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			IF ( HASONEVALUE ( dim_entidad[ruc] ),
+			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ) )
 			RETURN CALCULATE ( AVERAGE ( fct_alertas_riesgo[valor] ), dim_tiempo[fecha_corte] = fecha )
+			)
 		formatString: 0.00%
 		displayFolder: Benchmarking
 		lineageTag: 57037312-6fd7-5e6a-9f56-b641ff2fd61d
 
 	measure 'Percentil de riesgo (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			IF ( HASONEVALUE ( dim_entidad[ruc] ),
+			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ) )
 			RETURN CALCULATE ( AVERAGE ( fct_alertas_riesgo[percentil_riesgo] ), dim_tiempo[fecha_corte] = fecha )
+			)
 		formatString: 0.00
 		displayFolder: Benchmarking
 		lineageTag: bad2918c-aae7-5875-9416-35299b524567
 
 	measure 'Semáforo (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			IF ( HASONEVALUE ( dim_entidad[ruc] ),
+			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ) )
 			RETURN CALCULATE ( SELECTEDVALUE ( fct_alertas_riesgo[semaforo] ), dim_tiempo[fecha_corte] = fecha )
+			)
 		displayFolder: Benchmarking
 		lineageTag: 08599e58-6240-551c-b506-c83e68f2161e
 
