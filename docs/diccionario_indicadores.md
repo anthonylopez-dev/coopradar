@@ -113,3 +113,32 @@ Cartera de cada tipo / cartera bruta, para productivo, consumo, inmobiliario, mi
 
 - Índice de Herfindahl-Hirschman: suma de las participaciones de cada entidad, en porcentaje, al cuadrado (de 0 a 10 000).
 - Participación de las 5 y de las 10 entidades mayores: su saldo sumado sobre el total.
+
+## Módulo de riesgos
+
+### Alertas tempranas (`fct_alertas_riesgo`)
+
+Para cada entidad, mes e indicador de `umbrales_alertas.csv`, el percentil de riesgo es el percentil dentro del grupo de pares si un valor alto es riesgoso, y 1 − percentil si lo es un valor bajo. El semáforo es rojo desde el percentil de riesgo 0,90, amarillo desde 0,75 y verde por debajo.
+
+| Indicador | Riesgoso si es |
+|---|---|
+| morosidad, mezcla_microcredito, mezcla_consumo, intermediacion, eficiencia | alto |
+| cobertura, liquidez, solvencia, roa, roe | bajo |
+
+`deterioro_6m` y `deterioro_12m` son el cambio del indicador frente a 6 y 12 meses antes, con signo positivo cuando el cambio va en la dirección del riesgo.
+
+### Puntaje tipo CAMEL (`fct_puntaje_camel`)
+
+Indicador analítico, no una calificación oficial. Cada indicador se puntúa de 1 (mejor) a 5 (peor) según el quintil de su percentil de riesgo dentro del grupo de pares: 1 + ⌊percentil de riesgo × 5⌋, con tope en 5.
+
+- C: solvencia.
+- A: promedio de los puntos de morosidad y cobertura.
+- M: eficiencia.
+- E: ROA.
+- L: liquidez.
+
+El puntaje compuesto es el promedio ponderado de los cinco componentes con los pesos de `var('pesos_camel')` (iguales por defecto), y es NULL si falta alguno. La alerta compuesta es el número de indicadores en rojo de la entidad en el mes (`indicadores_en_rojo`).
+
+### Sensibilidad de la solvencia (`fct_sensibilidad_solvencia`)
+
+Para cada entidad y escenario de `escenarios_sensibilidad.csv`: pérdida = cartera bruta × aumento de morosidad × severidad; patrimonio estresado = patrimonio − pérdida; solvencia estresada = patrimonio estresado / (activo − pérdida). El patrimonio es el numerador de la solvencia aproximada (incluye el resultado del año no cerrado). Por segmento y mes se suman los componentes y se cuentan las entidades con patrimonio estresado negativo y las que quedan por debajo del percentil 10 histórico de la solvencia de su segmento (todas las entidades y meses del segmento).

@@ -22,6 +22,8 @@ La SEPS publica un archivo comprimido por año, que acumula los meses del año e
 - Desde 2023 la SEPS publica saldos vacíos en unas 50 cuentas que ya no se usan. Se tratan como cero al sumar.
 - La identidad contable se cumple en las 24 412 combinaciones de entidad y mes, con tolerancia de 1 USD. De enero a noviembre, activo + gastos = pasivo + patrimonio + ingresos; en diciembre, cuando el resultado ya se cerró en el patrimonio, activo = pasivo + patrimonio. La única excepción es una entidad con patrimonio negativo en febrero de 2015.
 - En mayo de 2021 cambió la segmentación del crédito y con ella las cuentas de cartera: desaparecieron las de crédito productivo, comercial ordinario y consumo ordinario. El mapeo de cuentas registra esa vigencia.
+- En enero de 2023 la cartera que no devenga intereses sube 67 % en un mes, a costa de la cartera por vencer, y la morosidad del sistema salta de 4,0 % a 6,0 %. Es una reclasificación de cartera, compatible con un cambio en la norma de clasificación, y se trata como quiebre estructural de la serie.
+- La morosidad baja casi todos los diciembres y vuelve a subir en enero, en parte por castigos de cartera al cierre del año. Las comparaciones se hacen entre meses iguales.
 
 El detalle por año está en `docs/fuentes.md`.
 
@@ -63,6 +65,20 @@ La concentración se mide aparte, por mes y por segmento o sistema: índice de H
 Tres de estas fórmulas se apartan de la especificación inicial. El ROA y el ROE siguen a la ficha de la SEPS en diciembre (activo de diciembre y patrimonio sin el resultado del año, sin promedio) para que sean comparables con los boletines. La solvencia suma el resultado del año de enero a noviembre, porque la cuenta de patrimonio no lo incluye hasta el cierre y la razón saltaría cada diciembre. Esta solvencia no es la oficial, que usa patrimonio técnico y requiere información que no es pública.
 
 Para segmento y sistema se usa la razón de sumas: suma de numeradores sobre suma de denominadores. Un indicador es nulo cuando su denominador es nulo, cero o negativo, y el ROA y el ROE también lo son cuando falta algún mes del promedio (todo 2015 hasta noviembre y las entidades nuevas en su primer año). La ficha calcula la eficiencia también con margen financiero negativo; aquí es nula en ese caso, como cualquier razón con denominador no positivo.
+
+## Módulo de riesgos
+
+### Alertas tempranas
+
+Cada entidad recibe un semáforo por indicador según su percentil de riesgo dentro de su grupo de pares y mes: rojo desde el percentil 90, amarillo desde el 75. El percentil se invierte en los indicadores donde un valor bajo es el riesgoso (cobertura, liquidez, solvencia, ROA, ROE). Se registra también el deterioro frente a 6 y 12 meses antes.
+
+### Puntaje tipo CAMEL
+
+Solvencia (C), morosidad y cobertura (A), eficiencia (M), ROA (E) y liquidez (L) se puntúan de 1 a 5 por quintil de riesgo dentro del grupo de pares, y el compuesto es su promedio. Es un indicador analítico, no una calificación oficial.
+
+### Sensibilidad de la solvencia
+
+Dos escenarios en los que la morosidad sube 2 y 5 puntos y esa cartera se pierde por completo. Por segmento y mes se calcula la solvencia estresada y cuántas entidades quedarían con patrimonio negativo o por debajo del percentil 10 histórico de su segmento.
 
 # Validación contra los boletines de la SEPS
 

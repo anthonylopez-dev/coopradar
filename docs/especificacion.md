@@ -760,7 +760,7 @@ Versión mínima (diciembre de 2026): morosidad, liquidez y ROA por segmento en 
 ### Fase 6 — Análisis y módulo de riesgos
 - [ ] P1 a P7 respondidas con evidencia
 - [ ] H1 a H5 contrastadas
-- [ ] `fct_alertas_riesgo`, `fct_puntaje_camel` y `fct_sensibilidad_solvencia` construidos y probados
+- [x] `fct_alertas_riesgo`, `fct_puntaje_camel` y `fct_sensibilidad_solvencia` construidos y probados
 
 ### Fase 7 — Dashboard
 - [ ] Tema JSON y fondos de página

@@ -98,3 +98,24 @@ seeds:
         data_tests: [not_null]
       - name: fecha_fin
         data_tests: [not_null]
+
+  - name: umbrales_alertas
+    description: >
+      Indicadores con semáforo, dirección del riesgo (alto o bajo es riesgoso) y percentiles de
+      riesgo desde los que se marca amarillo y rojo.
+    columns:
+      - name: indicador
+        data_tests:
+          - unique
+          - not_null
+      - name: direccion_riesgo
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [alto, bajo]
+
+  - name: escenarios_sensibilidad
+    description: Escenarios de estrés de la solvencia (aumento de morosidad y severidad de la pérdida).
+    columns:
+      - name: escenario
+        data_tests: [unique, not_null]

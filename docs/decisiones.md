@@ -285,3 +285,29 @@ Decisión: tabla completa. La base DuckDB se reconstruye desde cero en cada ejec
 ## 2026-12-15. Historial de segmento por tramos
 
 Decisión: `int_entidad_segmento_historial` agrupa los meses consecutivos que una entidad reportó en el mismo segmento; un mes sin reporte no corta el tramo si la entidad vuelve en el mismo segmento. `valido_hasta` es el último mes reportado del tramo y `dim_entidad_segmento.es_actual` marca el tramo que llega al último corte. Un test exige que cada mes reportado caiga en un solo tramo con el mismo segmento.
+
+## 2026-12-15. Indicadores con alerta y su dirección de riesgo
+
+Contexto: la especificación agrupa los indicadores de riesgo por tipo (crédito, liquidez, solvencia, concentración, rentabilidad y eficiencia) e incluye la mezcla de cartera de consumo y microcrédito.
+
+Decisión: `umbrales_alertas.csv` incluye morosidad, mezcla de microcrédito y de consumo, intermediación y eficiencia como riesgosos cuando son altos, y cobertura, liquidez, solvencia, ROA y ROE cuando son bajos. La concentración (HHI) es del sistema o del segmento, no de la entidad, y no tiene semáforo. El crecimiento no lleva alerta porque su lectura de riesgo depende del contexto.
+
+## 2026-12-15. Puntaje CAMEL por quintil de riesgo
+
+Decisión: cada indicador se puntúa con 1 + ⌊percentil de riesgo × 5⌋ (tope 5) dentro del grupo de pares y mes. El componente A es el promedio de morosidad y cobertura. El compuesto usa los pesos de `var('pesos_camel')`, iguales por defecto, y es NULL si falta un componente (por ejemplo, el ROA de 2015 hasta noviembre).
+
+## 2026-12-15. Sensibilidad por segmento con umbral histórico del segmento
+
+Decisión: `fct_sensibilidad_solvencia` estresa cada entidad y agrega por segmento (las mutualistas por separado). El percentil 10 histórico se calcula sobre la solvencia aproximada de todas las entidades y meses del segmento. Escenarios iniciales: la morosidad sube 2 y 5 puntos con severidad del 100 %.
+
+## 2026-12-15. Paréntesis en la macro `dividir`
+
+Contexto: la macro no ponía paréntesis a sus argumentos, así que con una expresión compuesta como `patrimonio - perdida` dividía con la precedencia equivocada. Los indicadores no estaban afectados (siempre se le pasaban columnas o sumas), pero el conteo de entidades bajo el percentil 10 de la sensibilidad daba cero.
+
+Decisión: la macro envuelve numerador y denominador entre paréntesis, y un test de regresión comprueba la precedencia y el NULL con denominador no positivo.
+
+## 2026-12-15. Quiebre de enero de 2023 y estacionalidad de diciembre
+
+Contexto: la morosidad del sistema salta 2 puntos entre diciembre de 2022 y enero de 2023 por una reclasificación de cartera por vencer a cartera que no devenga intereses, y baja casi todos los diciembres.
+
+Decisión: el análisis trata enero de 2023 como quiebre estructural de la serie de morosidad y compara meses iguales entre años (o promedios anuales) para no confundir la estacionalidad de diciembre con una tendencia. Ver `docs/fuentes.md`.

@@ -12,6 +12,8 @@ clean-targets: ["target", "dbt_packages"]
 vars:
   # Diferencia máxima aceptada frente a los boletines de la SEPS, en proporción (0.001 = 0,10 pp).
   tolerancia_validacion: 0.001
+  # Pesos del puntaje compuesto tipo CAMEL (promedio ponderado de los componentes).
+  pesos_camel: {c: 1, a: 1, m: 1, e: 1, l: 1}
 
 models:
   coopradar:
@@ -41,6 +43,19 @@ seeds:
         evento: varchar
         fecha_inicio: date
         fecha_fin: date
+        descripcion: varchar
+    umbrales_alertas:
+      +column_types:
+        indicador: varchar
+        direccion_riesgo: varchar
+        percentil_amarillo: double
+        percentil_rojo: double
+        nota: varchar
+    escenarios_sensibilidad:
+      +column_types:
+        escenario: varchar
+        aumento_morosidad_pp: double
+        severidad_perdida: double
         descripcion: varchar
     validacion_boletines:
       +column_types:
