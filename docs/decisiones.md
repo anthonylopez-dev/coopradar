@@ -386,3 +386,16 @@ Decisiones, todas en `dashboard/generar_pbip.py`, que sigue siendo la fuente de 
 - Filtros y leyendas usan nombres legibles (Periodo, Segmento, Cooperativa, Tipo de crédito) mediante `displayName` en el visual, sin renombrar columnas del modelo.
 
 Video: el equipo no tiene ffmpeg ni otro codificador de video, y agregar uno solo para esto sería una dependencia nueva. El recorrido se grabó como fotogramas de la ventana de Power BI y se armó con Pillow en un GIF de 960 px y 36 s (0,4 MB), que cabe bajo el límite de 1 MB del hook y GitHub muestra en el README. Si hace falta un MP4 para otra plataforma, se puede convertir el GIF.
+
+## 2026-12-15. Informe completo y sitio en GitHub Pages
+
+Contexto: la fase 9 pide el informe en HTML y PDF, con gráficos generados desde los marts, y los dbt docs publicados en GitHub Pages.
+
+Decisiones:
+
+- El informe sigue la estructura de la sección 19. Sus gráficos se generan con matplotlib y las funciones de `analisis/comun.py` (lectura de marts, paleta y estilo), así que se ven igual que en los análisis. En el PDF las figuras van como vectores. Las cifras del texto son las de octubre de 2026 y se revisan a mano cuando se actualiza el informe.
+- El diccionario de datos del anexo sale de las descripciones de `dbt/models/marts/_marts.yml` y del número de filas de cada Parquet, y las consultas clave se leen de los archivos del repositorio. Así el anexo no se desactualiza cuando cambia un modelo.
+- El sitio de GitHub Pages se publica desde la rama `gh-pages`: el informe en la raíz, su PDF en `informe.pdf` y los dbt docs (`dbt docs generate --static`, un solo HTML) en `dbt/`. Cada publicación reemplaza la rama con un único commit, para que las versiones anteriores del HTML (unos 6 MB entre los dos) no se acumulen en el historial.
+- `python -m coopradar documentar` compila y publica el sitio. Solo corre en `main` y se ejecuta a mano: el informe tiene cifras escritas en el texto, así que regenerarlo cada mes dentro de `mensual` mezclaría gráficos nuevos con un texto de otro mes.
+
+Descartado: publicar Pages con GitHub Actions (necesita los datos, y el portal de la SEPS no acepta conexiones desde los servidores de GitHub); versionar el sitio compilado en `main` (cada actualización sumaría varios MB al historial).
