@@ -1,0 +1,86 @@
+---
+title: "P6. Benchmarking frente a los pares"
+subtitle: "¿Dónde se ubica cada cooperativa frente a su grupo de pares en cada indicador?"
+---
+
+```{python}
+import matplotlib.pyplot as plt
+import polars as pl
+
+from comun import COLOR_SEGMENTO, aplicar_estilo, formato_porcentaje, leer, mes_anio, num, tabla
+
+aplicar_estilo()
+alertas = leer("fct_alertas_riesgo")
+ultimo = alertas["fecha_corte"].max()
+INDICADORES = {
+    "morosidad": "Morosidad",
+    "cobertura": "Cobertura",
+    "solvencia": "Solvencia",
+    "liquidez": "Liquidez",
+    "roa": "ROA",
+    "eficiencia": "Eficiencia",
+    "intermediacion": "Intermediación",
+}
+GRUPO = {"SEGMENTO 1": "Segmento 1 (con mutualistas)", "SEGMENTO 2": "Segmento 2", "SEGMENTO 3": "Segmento 3"}
+```
+
+Cada entidad se compara con su grupo de pares en el mismo mes: su segmento, con las mutualistas dentro del segmento 1. `int_percentiles_pares` guarda el percentil de cada indicador (0 = menor valor del grupo, 1 = mayor) y `fct_alertas_riesgo` lo convierte en percentil de riesgo y semáforo. El detalle por entidad queda en el dashboard; aquí se describen las distribuciones que sirven de referencia.
+
+## Distribución de cada indicador por grupo de pares en `{python} mes_anio(ultimo)`
+
+Percentiles 10, 25, 50, 75 y 90, en %. Una entidad en el percentil 75 de morosidad tiene una morosidad mayor que la de tres de cada cuatro de sus pares.
+
+```{python}
+cuantiles = (
+    alertas.filter((pl.col("fecha_corte") == ultimo) & pl.col("indicador").is_in(list(INDICADORES)))
+    .group_by("indicador", "grupo_pares")
+    .agg(
+        pl.len().alias("Entidades"),
+        *[(pl.col("valor").quantile(q) * 100).alias(f"P{int(q * 100)}") for q in (0.10, 0.25, 0.50, 0.75, 0.90)],
+    )
+    .with_columns(
+        pl.col("indicador").replace_strict(INDICADORES).alias("Indicador"),
+        pl.col("grupo_pares").replace_strict(GRUPO).alias("Grupo de pares"),
+        pl.col("indicador").replace_strict({k: i for i, k in enumerate(INDICADORES)}).alias("orden"),
+    )
+    .sort("orden", "Grupo de pares")
+    .select("Indicador", "Grupo de pares", "Entidades", "P10", "P25", "P50", "P75", "P90")
+)
+tabla(cuantiles, decimales=2)
+```
+
+## Bandas de pares en el tiempo: morosidad
+
+```{python}
+#| fig-cap: "Morosidad por grupo de pares: mediana (línea), percentiles 25 a 75 (banda oscura) y 10 a 90 (banda clara)."
+bandas = (
+    alertas.filter(pl.col("indicador") == "morosidad")
+    .group_by("fecha_corte", "grupo_pares")
+    .agg(*[(pl.col("valor").quantile(q) * 100).alias(f"p{int(q * 100)}") for q in (0.10, 0.25, 0.50, 0.75, 0.90)])
+    .sort("fecha_corte")
+)
+fig, ejes = plt.subplots(1, 3, figsize=(11, 3.6), sharey=True)
+for eje, (grupo, nombre) in zip(ejes, GRUPO.items(), strict=True):
+    serie = bandas.filter(pl.col("grupo_pares") == grupo)
+    color = COLOR_SEGMENTO[grupo]
+    eje.fill_between(serie["fecha_corte"], serie["p10"], serie["p90"], color=color, alpha=0.15, lw=0)
+    eje.fill_between(serie["fecha_corte"], serie["p25"], serie["p75"], color=color, alpha=0.3, lw=0)
+    eje.plot(serie["fecha_corte"], serie["p50"], color=color)
+    eje.set_title(nombre, loc="left")
+    formato_porcentaje(eje)
+fig.tight_layout()
+plt.show()
+```
+
+```{python}
+amplitud = cuantiles.filter(pl.col("Indicador") == "Morosidad").with_columns((pl.col("P90") - pl.col("P10")).alias("rango"))
+# Indicador con la mayor diferencia relativa de medianas entre grupos de pares.
+medianas = cuantiles.group_by("Indicador").agg(
+    pl.col("P50").max().alias("alta"), pl.col("P50").min().alias("baja"),
+    pl.col("Grupo de pares").sort_by("P50").last().alias("grupo_alta"),
+    pl.col("Grupo de pares").sort_by("P50").first().alias("grupo_baja"),
+).with_columns((pl.col("alta") / pl.col("baja")).alias("razon")).filter(pl.col("baja") > 0).sort("razon", descending=True)
+contraste = medianas.row(0, named=True)
+```
+
+La dispersión entre pares es grande: en `{python} mes_anio(ultimo)` la morosidad del percentil 90 supera a la del percentil 10 en `{python} num(amplitud["rango"].min(), 1)` a `{python} num(amplitud["rango"].max(), 1)` puntos según el grupo. Los grupos tampoco se parecen entre sí: la mayor diferencia de medianas está en `{python} contraste["Indicador"].lower()`, con `{python} num(contraste["baja"], 1)` % en `{python} contraste["grupo_baja"].lower()` frente a `{python} num(contraste["alta"], 1)` % en `{python} contraste["grupo_alta"].lower()`. Por eso el semáforo compara a cada entidad con su grupo y no con un umbral fijo.

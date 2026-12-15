@@ -1,0 +1,188 @@
+---
+title: "P2. Periodos de estrés"
+subtitle: "¿Qué efecto tuvieron la pandemia, el alza de morosidad y la crisis energética? Contraste de H1 y H5."
+---
+
+```{python}
+from datetime import date
+
+import matplotlib.pyplot as plt
+import numpy as np
+import polars as pl
+import statsmodels.api as sm
+from scipy import stats
+
+from comun import (
+    COLOR_SEGMENTO, ETIQUETA_SEGMENTO, aplicar_estilo, eventos, formato_porcentaje, leer,
+    mes_anio, num, pct, razon, sombrear_eventos, sumar_meses, tabla,
+)
+
+aplicar_estilo()
+segmentos = leer("agg_indicadores_segmento_mes")
+sistema = leer("agg_indicadores_sistema_mes")
+entidades = leer("fct_indicadores_mensuales")
+segmento_de = leer("dim_segmento").select("segmento", "grupo_pares")
+volumen = leer("fct_volumen_credito")
+periodos = eventos()
+INDICADORES = {"morosidad": "Morosidad", "liquidez": "Liquidez", "solvencia": "Solvencia", "roa": "ROA"}
+
+
+def ventana(datos: pl.DataFrame, desde: date, hasta: date, claves: list[str]) -> pl.DataFrame:
+    """Razón de sumas de cada indicador en una ventana de meses."""
+    return (
+        datos.filter(pl.col("fecha_corte").is_between(desde, hasta))
+        .group_by(claves)
+        .agg([(pl.col(f"{i}_numerador").sum() / pl.col(f"{i}_denominador").sum()).alias(i) for i in INDICADORES])
+    )
+
+
+filas = []
+for evento in periodos.iter_rows(named=True):
+    tramos = {
+        "Antes (12 meses)": (sumar_meses(evento["desde"], -12), sumar_meses(evento["desde"], -1)),
+        "Durante": (evento["desde"], evento["hasta"]),
+        "Después (12 meses)": (sumar_meses(evento["hasta"], 1), sumar_meses(evento["hasta"], 12)),
+    }
+    for tramo, (desde, hasta) in tramos.items():
+        if hasta > segmentos["fecha_corte"].max():
+            continue
+        for fila in ventana(segmentos, desde, hasta, ["segmento"]).iter_rows(named=True):
+            filas.append({"Evento": evento["etiqueta"], "Tramo": tramo, **fila})
+comparacion = pl.DataFrame(filas)
+```
+
+Para cada periodo de `eventos.csv` se comparan tres ventanas por segmento: los 12 meses anteriores, el periodo y los 12 meses posteriores. En cada ventana el indicador es la razón de sumas de sus meses, así que la estacionalidad de diciembre pesa igual en todas.
+
+## Morosidad por segmento antes, durante y después de cada periodo (%)
+
+```{python}
+def tabla_indicador(indicador: str):
+    return tabla(
+        comparacion.with_columns(pl.col(indicador) * 100, pl.col("segmento").replace_strict(ETIQUETA_SEGMENTO))
+        .pivot(on="segmento", index=["Evento", "Tramo"], values=indicador)
+        .select("Evento", "Tramo", "Segmento 1", "Segmento 2", "Segmento 3", "Mutualistas"),
+        decimales=2,
+    )
+
+
+tabla_indicador("morosidad")
+```
+
+## ROA por segmento antes, durante y después de cada periodo (%)
+
+```{python}
+tabla_indicador("roa")
+```
+
+## Liquidez por segmento antes, durante y después de cada periodo (%)
+
+```{python}
+tabla_indicador("liquidez")
+```
+
+## H1. El alza de morosidad de 2022–2023 fue mayor en los segmentos 2 y 3 que en el 1
+
+```{python}
+# Cambio de la morosidad de cada entidad entre noviembre de 2022 y noviembre de 2023: meses iguales,
+# sin el efecto de diciembre. Solo entidades presentes en los dos meses.
+cambio_h1 = (
+    entidades.filter(pl.col("fecha_corte").is_in([date(2022, 11, 30), date(2023, 11, 30)]))
+    .join(segmento_de, on="segmento")
+    .pivot(on="fecha_corte", index="ruc", values=["morosidad", "grupo_pares"], aggregate_function="first")
+    .drop_nulls()
+)
+cambio_h1.columns = ["ruc", "m22", "m23", "grupo22", "grupo23"]
+cambio_h1 = cambio_h1.filter(pl.col("grupo22") == pl.col("grupo23")).with_columns(
+    cambio=(pl.col("m23") - pl.col("m22")) * 100
+)
+grupos = {g: cambio_h1.filter(pl.col("grupo23") == g)["cambio"].to_numpy() for g in ["SEGMENTO 1", "SEGMENTO 2", "SEGMENTO 3"]}
+kw = stats.kruskal(*grupos.values())
+mw = stats.mannwhitneyu(
+    np.concatenate([grupos["SEGMENTO 2"], grupos["SEGMENTO 3"]]), grupos["SEGMENTO 1"], alternative="greater"
+)
+resumen_h1 = pl.DataFrame(
+    {
+        "Grupo de pares": ["Segmento 1 (con mutualistas)", "Segmento 2", "Segmento 3"],
+        "Entidades": [len(v) for v in grupos.values()],
+        "Mediana del cambio (pp)": [float(np.median(v)) for v in grupos.values()],
+        "Media del cambio (pp)": [float(np.mean(v)) for v in grupos.values()],
+    }
+)
+agregado = ventana(segmentos, date(2022, 11, 30), date(2022, 11, 30), ["segmento"]).join(
+    ventana(segmentos, date(2023, 11, 30), date(2023, 11, 30), ["segmento"]), on="segmento", suffix="_23"
+).with_columns(cambio=(pl.col("morosidad_23") - pl.col("morosidad")) * 100)
+
+
+def cambio_agregado(segmento: str) -> str:
+    return num(agregado.filter(pl.col("segmento") == segmento)["cambio"][0], 2)
+
+
+h1_aceptada = mw.pvalue < 0.05
+tabla(resumen_h1, decimales=2)
+```
+
+Kruskal-Wallis entre los tres grupos: H = `{python} num(kw.statistic, 2)`, p = `{python} num(kw.pvalue, 3)`. Mann-Whitney unilateral (segmentos 2 y 3 mayores que el 1): p = `{python} num(mw.pvalue, 3)`. En el agregado de cada segmento, la morosidad sube `{python} cambio_agregado("SEGMENTO 1")` pp en el segmento 1, `{python} cambio_agregado("SEGMENTO 2")` pp en el 2 y `{python} cambio_agregado("SEGMENTO 3")` pp en el 3.
+
+Resultado: `{python} "se acepta H1: el alza fue mayor en los segmentos 2 y 3" if h1_aceptada else "se rechaza H1: con un nivel de 5 %, las entidades de los segmentos 2 y 3 no tuvieron un alza mayor que las del segmento 1"`. La reclasificación de cartera de enero de 2023 cae dentro de la ventana y afecta a todos los segmentos, así que el contraste compara segmentos entre sí, no el tamaño absoluto del alza.
+
+## H5. Los diferimientos de 2020–2021 mantuvieron baja la morosidad y luego hubo un rebote
+
+```{python}
+diferimientos = (
+    volumen.filter(pl.col("tipo_operacion").str.starts_with("DIFERIMIENTO"))
+    .group_by("fecha_corte").agg(pl.col("nro_operaciones").sum(), pl.col("monto_concedido").sum())
+    .sort("fecha_corte")
+)
+
+# Serie mensual del sistema de 2018 a 2024 con tendencia, nivel durante la pandemia, nivel después,
+# el quiebre de enero de 2023 y un efecto diciembre. Errores estándar HAC (Newey-West, 12 rezagos).
+serie = sistema.filter(pl.col("fecha_corte").is_between(date(2018, 1, 31), date(2024, 12, 31))).sort("fecha_corte")
+pandemia = periodos.filter(pl.col("evento") == "pandemia").row(0, named=True)
+x = pl.DataFrame(
+    {
+        "tendencia": np.arange(serie.height, dtype=float),
+        "pandemia": serie["fecha_corte"].is_between(pandemia["desde"], pandemia["hasta"]).cast(pl.Float64),
+        "post_pandemia": (serie["fecha_corte"] > pandemia["hasta"]).cast(pl.Float64),
+        "quiebre_2023": (serie["fecha_corte"] >= date(2023, 1, 31)).cast(pl.Float64),
+        "diciembre": (serie["fecha_corte"].dt.month() == 12).cast(pl.Float64),
+    }
+).to_pandas()
+modelo = sm.OLS(serie["morosidad"].to_numpy() * 100, sm.add_constant(x)).fit(cov_type="HAC", cov_kwds={"maxlags": 12})
+coef = modelo.params
+pval = modelo.pvalues
+efecto_pandemia_bajo = coef["pandemia"] <= 0 or pval["pandemia"] >= 0.05
+rebote = coef["post_pandemia"] > 0 and pval["post_pandemia"] < 0.05
+cobertura_pre = pct(razon(sistema, "cobertura", sumar_meses(pandemia["desde"], -12), sumar_meses(pandemia["desde"], -1)))
+cobertura_pan = pct(razon(sistema, "cobertura", pandemia["desde"], pandemia["hasta"]))
+```
+
+Los diferimientos extraordinarios aparecen en volumen de crédito de `{python} mes_anio(diferimientos["fecha_corte"][0])` a `{python} mes_anio(diferimientos["fecha_corte"][-1])`: `{python} num(diferimientos["nro_operaciones"].sum(), 0)` operaciones por `{python} num(diferimientos["monto_concedido"].sum() / 1e6, 1)` millones de USD.
+
+```{python}
+#| fig-cap: "Morosidad mensual del sistema y periodos de estrés."
+fig, ax = plt.subplots()
+sombrear_eventos(ax, periodos)
+ax.plot(sistema["fecha_corte"], sistema["morosidad"] * 100, color=COLOR_SEGMENTO["SEGMENTO 1"])
+formato_porcentaje(ax)
+ax.set_title("Morosidad del sistema", loc="left", pad=28)
+plt.show()
+```
+
+Regresión de la morosidad mensual del sistema (en puntos porcentuales), de enero de 2018 a diciembre de 2024:
+
+```{python}
+tabla(
+    pl.DataFrame(
+        {
+            "Término": ["Constante", "Tendencia (por mes)", "Pandemia (mar. 2020 a dic. 2021)", "Después de la pandemia", "Quiebre de enero de 2023", "Diciembre"],
+            "Coeficiente (pp)": [float(v) for v in coef.values],
+            "Valor p": [float(v) for v in pval.values],
+        }
+    ),
+    decimales=3,
+)
+```
+
+R² = `{python} num(modelo.rsquared, 2)`. Durante la pandemia el nivel de la morosidad cambia `{python} num(coef["pandemia"], 2)` pp frente a la tendencia (p = `{python} num(pval["pandemia"], 3)`); después de la pandemia, `{python} num(coef["post_pandemia"], 2)` pp (p = `{python} num(pval["post_pandemia"], 3)`), sin contar el quiebre de 2023 (`{python} num(coef["quiebre_2023"], 2)` pp). La cobertura de la cartera improductiva pasa de `{python} cobertura_pre` en los 12 meses previos a la pandemia a `{python} cobertura_pan` durante ella.
+
+Resultado: `{python} ("se acepta H5" if efecto_pandemia_bajo and rebote else "se acepta en parte H5" if efecto_pandemia_bajo or rebote else "se rechaza H5")`. `{python} "La morosidad no subió durante la pandemia pese al choque económico" if efecto_pandemia_bajo else "La morosidad subió durante la pandemia"`, `{python} "y después hubo un rebote significativo, adicional al quiebre de 2023" if rebote else "y después de la pandemia no hay un rebote significativo una vez descontado el quiebre de enero de 2023"`. El modelo es descriptivo: no aísla el efecto de los diferimientos de otros cambios del periodo.
