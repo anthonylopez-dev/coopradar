@@ -120,7 +120,7 @@ Exportaciones
   ├── informe/ (Quarto)      → informe técnico HTML y PDF
   └── dbt docs               → linaje y diccionario de datos
 
-Orquestación: GitHub Actions, ejecución mensual + ejecución manual.
+Orquestación: Programador de tareas de Windows en el equipo del autor (el portal de la SEPS no acepta conexiones desde los servidores de GitHub); GitHub Actions corre la CI.
 ```
 
 ### Stack
@@ -134,7 +134,7 @@ Orquestación: GitHub Actions, ejecución mensual + ejecución manual.
 | Transformación y calidad | **dbt-core** + `dbt-duckdb` | Staging, mapeo de cuentas, indicadores, marts, tests, documentación |
 | Análisis | Polars, SciPy, statsmodels, scikit-learn | Tendencias, pruebas de hipótesis, concentración, segmentación |
 | Dashboard | **Power BI Desktop** (Windows) | Sistema, segmentos, crédito, riesgos, benchmarking |
-| Orquestación | **GitHub Actions** | Ejecución mensual automática |
+| Orquestación | **Programador de tareas de Windows** + `python -m coopradar mensual` | Ejecución mensual automática; GitHub Actions para la CI |
 | Informe | **Quarto** | Informe técnico con gráficos generados desde los marts |
 | Calidad de código | Git, `ruff`, `sqlfluff`, `pre-commit`, `pytest` | Repositorio limpio y consistente |
 
@@ -195,6 +195,8 @@ coopradar/
 │   ├── decisiones.md             # registro de decisiones (ADR breves)
 │   └── diccionario_indicadores.md
 ├── tests/                        # pytest para el código Python
+├── scripts/
+│   └── programar_tarea_mensual.ps1  # registra la tarea mensual en Windows
 ├── data/                         # NO se versiona
 │   ├── raw/
 │   ├── muestras/
@@ -203,7 +205,6 @@ coopradar/
 └── .github/
     └── workflows/
         ├── ci.yml                # pre-commit y pytest en cada pull request
-        └── pipeline_mensual.yml
 ```
 
 ---
@@ -306,6 +307,8 @@ python -m coopradar cargar         # carga archivos pendientes a DuckDB (raw)
 cd dbt && dbt deps && dbt seed && dbt build && cd ..
 python -m coopradar exportar       # marts → data/marts/*.parquet y exports/web/*.json
 python -m coopradar todo           # extraer + cargar + dbt build + exportar
+python -m coopradar publicar       # Parquet al release datos-latest y exports/web a main
+python -m coopradar mensual        # todo + publicar, con log en data/logs (tarea programada)
 
 cd dbt && dbt docs generate && dbt docs serve
 quarto render informe
@@ -582,16 +585,20 @@ Cada hipótesis se acepta o se rechaza con evidencia; ambos resultados son váli
 
 ---
 
-## 17. Orquestación (GitHub Actions)
+## 17. Orquestación (Programador de tareas de Windows)
 
-`.github/workflows/pipeline_mensual.yml` corre el día 22 de cada mes a las 13:17 UTC y también a mano (`workflow_dispatch`). El día 22 ya está publicada la base de estados financieros del mes anterior (sale hacia el día 15, y la de diciembre el 21 de enero); volumen de crédito, que sale a fin de mes, queda con dos meses de rezago.
+El portal estadístico de la SEPS no acepta conexiones desde los servidores de GitHub Actions: desde un runner de Ubuntu, `estadisticas.seps.gob.ec` y `www.gob.ec` agotan el tiempo de conexión por los puertos 443 y 80, y desde un equipo en Ecuador responden. Por eso el pipeline mensual corre en el equipo del autor y GitHub Actions queda para la CI.
 
-Pasos: crear el entorno con `environment.yml` (Miniforge), extraer y cargar, `dbt deps`, `dbt seed` y `dbt build`, exportar Parquet y JSON, subir los Parquet al release `datos-latest` (lo crea si no existe) y versionar `exports/web` con un commit de `github-actions[bot]` si cambió. Usa `concurrency` para que no corran dos ejecuciones a la vez y tiene un límite de 90 minutos.
+`scripts/programar_tarea_mensual.ps1` registra en el Programador de tareas de Windows la ejecución de `python -m coopradar mensual` el día 22 de cada mes a las 08:17 (hora de Ecuador, 13:17 UTC). Si el equipo está apagado ese día, la tarea corre apenas vuelva a estar disponible; requiere red y tiene un límite de 2 horas. El día 22 ya está publicada la base de estados financieros del mes anterior (sale hacia el día 15, y la de diciembre el 21 de enero); volumen de crédito, que sale a fin de mes, queda con dos meses de rezago.
+
+`mensual` ejecuta, con log en `data/logs/`:
+
+1. `todo`: extrae solo los archivos nuevos o modificados (el manifiesto y `data/raw` se conservan en el equipo), carga, corre `dbt deps`, `dbt seed` y `dbt build`, y exporta Parquet y JSON. Busca `dbt` junto al Python del entorno, porque la tarea no activa el entorno conda.
+2. `publicar`: sube los Parquet al release `datos-latest` (lo crea si no existe) y, si `exports/web` cambió, lo versiona en `main` con un commit propio. Solo actúa en la rama `main` y sin otros cambios sin confirmar, para no mezclarse con trabajo en curso.
 
 Notas:
-- Cada ejecución descarga todo el histórico del portal (20 zips, unos 664 MB comprimidos) y no conserva `data/raw` entre ejecuciones. La caché de Actions no sirve: GitHub la borra a los 7 días sin uso.
-- La base DuckDB se reconstruye en cada ejecución; no se versiona.
-- Si un test de dbt falla, el flujo se detiene y no publica nada.
+- Si un test de dbt falla, `mensual` se detiene antes de publicar y deja el error en el log.
+- El pipeline se puede reconstruir desde cero en cualquier equipo con acceso al portal (sección 9.4).
 
 ---
 
@@ -643,7 +650,7 @@ Por defecto, la web muestra **solo agregados por segmento**; el detalle por enti
 | Volumen alto de datos | Lentitud | DuckDB, Parquet, filtrar temprano solo las cuentas necesarias |
 | Sin datos geográficos | No se responde la pregunta por provincia | Confirmar en la fase 2; cruzar con el catastro de entidades de la SEPS si existe |
 | Publicación limitada de Power BI en la web | No se puede embeber gratis | Proyecto PBIP, capturas, video y gráficos propios en la web |
-| El portal bloquea descargas automáticas | La ejecución mensual falla | Plan B manual y aviso en el flujo |
+| El portal bloquea descargas automáticas | La ejecución mensual falla | Ocurrió con los servidores de GitHub: el pipeline corre en un equipo en Ecuador (sección 17). Plan B manual en `data/raw/<base>/manual/` |
 | Archivos grandes subidos por error a Git | Historial pesado y difícil de limpiar | `.gitignore`, hook `check-added-large-files` |
 
 **Supuesto:** los datos de la SEPS son la fuente oficial y se usan tal como se reportan; el proyecto no audita la información de las entidades.
@@ -709,7 +716,7 @@ Versión mínima (diciembre de 2026): morosidad, liquidez y ROA por segmento en 
 El proyecto PBIP completo (modelo TMDL, medidas, seis páginas y sus visuales) lo genera `dashboard/generar_pbip.py` y valida contra los esquemas oficiales de PBIR; falta abrirlo en Power BI Desktop para marcar las páginas y hacer las capturas.
 
 ### Fase 8 — Orquestación
-- [ ] Flujo mensual corre de punta a punta con `workflow_dispatch`
+- [ ] Flujo mensual corre de punta a punta (`python -m coopradar mensual`)
 - [ ] Marts publicados en el release `datos-latest`
 - [ ] JSON web actualizados automáticamente
 
@@ -732,7 +739,7 @@ El proyecto PBIP completo (modelo TMDL, medidas, seis páginas y sus visuales) l
 | Herramienta de dashboard | Power BI con diseño propio (tema JSON y fondos) | Tomada |
 | Sistema operativo de desarrollo | Windows; CI en Linux | Tomada |
 | Alcance de datos | Estados financieros y volumen de crédito, segmentos 1–3 y mutualistas, desde 2015 | Tomada |
-| Orquestación | GitHub Actions, ejecución mensual | Tomada |
+| Orquestación | Programador de tareas de Windows en el equipo del autor (el portal bloquea a GitHub Actions); CI en GitHub Actions | Tomada (cambiada en la fase 8) |
 | Procesamiento en Python | Polars | Tomada |
 | Enfoque | Sistema completo, sin dirigirse a una cooperativa | Tomada |
 | Gestión de riesgos | Alertas tempranas, puntaje tipo CAMEL y sensibilidad de solvencia | Tomada |
@@ -744,7 +751,7 @@ El proyecto PBIP completo (modelo TMDL, medidas, seis páginas y sus visuales) l
 | Repositorio | Público en GitHub, licencia MIT, una rama y un PR por fase | Tomada |
 | Tolerancia de validación frente a boletines | ±0,10 pp absolutos por segmento, con excepciones documentadas | Tomada |
 | Día del cron mensual | Día 22 de cada mes | Tomada |
-| Persistencia de `data/raw` entre ejecuciones mensuales | No se conserva: cada ejecución descarga todo el histórico (unos 664 MB comprimidos) | Tomada |
+| Persistencia de `data/raw` entre ejecuciones mensuales | Se conserva en el equipo que corre el pipeline; solo se descarga lo nuevo o modificado | Tomada (cambiada en la fase 8) |
 | Carga de archivos con formatos distintos | Detección de formato por archivo y nombres de columna normalizados; valores intactos en raw | Tomada |
 | Mezcla de cartera por entidad | Cuentas 14 de estados financieros (volumen de crédito no identifica a la entidad) | Tomada |
 | Análisis por provincia | Solo para la colocación de crédito, con la geografía de volumen de crédito | Tomada |

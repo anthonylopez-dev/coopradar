@@ -361,3 +361,11 @@ Decisión: `exportar` escribe ya los seis archivos de la sección 18 con un form
 ## 2026-12-15. Flujo mensual
 
 Decisión: `pipeline_mensual.yml` sigue la sección 17, sin la caché de `data/raw` (se descarga todo cada mes), con `concurrency` para no solapar ejecuciones, un límite de 90 minutos y un `git pull --rebase` antes de subir el commit de `exports/web`, por si `main` cambió durante la ejecución.
+
+## 2026-12-15. Pipeline mensual en el equipo del autor
+
+Contexto: la primera ejecución de `pipeline_mensual.yml` en GitHub Actions falló al conectarse con el portal. Un flujo de diagnóstico confirmó que `estadisticas.seps.gob.ec`, `data.seps.gob.ec` y `www.gob.ec` agotan el tiempo de conexión desde los runners de GitHub por los puertos 443 y 80, mientras que desde un equipo en Ecuador responden. Es el riesgo "el portal bloquea descargas automáticas" de la especificación.
+
+Decisión: el pipeline corre en el equipo del autor con el Programador de tareas de Windows (`scripts/programar_tarea_mensual.ps1`), el día 22 a las 08:17 y apenas el equipo esté disponible si estaba apagado. El comando `mensual` ejecuta `todo` y `publicar` y deja un log en `data/logs/`. `publicar` sube los Parquet al release `datos-latest` y versiona `exports/web` en `main`, solo si la rama es `main` y no hay otros cambios sin confirmar. Se elimina `pipeline_mensual.yml`; GitHub Actions queda para la CI. `data/raw` y la base DuckDB se conservan en el equipo, así que cada mes solo se descarga lo nuevo o modificado.
+
+Descartado: un runner propio de GitHub Actions en el equipo (GitHub lo desaconseja en repositorios públicos, porque un pull request externo podría ejecutar código en él, y una ejecución con el equipo apagado se pierde); descargar en el equipo y procesar en la nube (obliga a redistribuir los archivos crudos de la SEPS, lo que se descartó al empezar).
