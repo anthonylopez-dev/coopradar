@@ -52,6 +52,54 @@ Decisión: ±0,25 puntos porcentuales absolutos para las razones del sistema y p
 
 Decisión: los JSON del portafolio web contienen solo agregados por segmento. El detalle por entidad, incluidas las alertas y el puntaje CAMEL, queda en el dashboard.
 
-## Pendiente: persistencia de `data/raw` en GitHub Actions
+## 2026-12-15. Carga de archivos anuales con formatos distintos
 
-GitHub borra las cachés que llevan 7 días sin usarse, así que con una ejecución mensual la caché de `data/raw` siempre estaría vacía. Se decide al cerrar la fase 2, con el volumen real de los archivos medido.
+Contexto: la SEPS publica un zip por año que acumula los meses, no un archivo por mes. El formato cambia entre años: separador `;` o tabulación, con o sin BOM y comillas, nombres de columna distintos, fecha y decimal en dos formatos cada uno. El archivo de 2015 a 2017 de estados financieros trae zips anidados.
+
+Decisión: la extracción trabaja por archivo anual y detecta cambios con `ETag`, `Last-Modified` y tamaño, que se guardan en el manifiesto. La carga detecta el formato de cada archivo, normaliza los nombres de columna y deja los valores como texto; staging interpreta fechas y decimales.
+
+Descartado: convertir los archivos a un formato único antes de cargarlos, porque raw dejaría de reflejar lo que publica la SEPS.
+
+## 2026-12-15. Mezcla de cartera desde estados financieros
+
+Contexto: la base de volumen de crédito no trae RUC ni razón social; solo identifica el segmento.
+
+Decisión: `fct_volumen_credito` queda por mes, segmento, tipo de crédito y geografía. La mezcla de cartera por entidad que necesitan P4 y H2 se calcula con las cuentas 14 de estados financieros, que separan la cartera por tipo de crédito.
+
+## 2026-12-15. Análisis por provincia solo para el crédito
+
+Contexto: volumen de crédito trae provincia, cantón y parroquia de cada operación. Estados financieros no trae la ubicación de la entidad.
+
+Decisión: la pregunta por provincia se responde para la colocación de crédito, y `dim_geografia` sale de volumen de crédito.
+
+Descartado por ahora: ubicar cada entidad con el catastro de la SEPS para desagregar indicadores financieros por provincia.
+
+## 2026-12-15. Cuadratura contable según el mes
+
+Contexto: con datos de 2015 a 2018, 2025 y 2026, la identidad 1 + 4 = 2 + 3 + 5 se cumple de enero a noviembre, pero no en diciembre, cuando el resultado del año ya está cerrado en el patrimonio.
+
+Decisión: el test de cuadratura usa 1 + 4 = 2 + 3 + 5 de enero a noviembre y 1 = 2 + 3 en diciembre, con tolerancia de 1 USD.
+
+## 2026-12-15. Mutualistas en el grupo de pares del segmento 1
+
+Contexto: las mutualistas vienen como `SEGMENTO 1 MUTUALISTA` y son 4 entidades, pocas para que un percentil dentro de su propio grupo diga algo.
+
+Decisión: para percentiles, alertas y puntaje CAMEL cuentan con el segmento 1. En los agregados por segmento siguen apareciendo por separado.
+
+Descartado: un grupo propio de 4 entidades; excluirlas del benchmarking.
+
+## 2026-12-15. Pipeline mensual el día 22
+
+Contexto: la base de estados financieros de un mes se publica hacia el día 15 del mes siguiente (la de diciembre, el 21 de enero). La de volumen de crédito sale el último día del mes siguiente.
+
+Decisión: el flujo mensual corre el día 22. Trae el mes anterior de estados financieros y deja volumen de crédito con dos meses de rezago.
+
+Descartado: dos ejecuciones al mes (días 22 y 3); una sola ejecución el día 3, que retrasa también estados financieros.
+
+## 2026-12-15. Descarga completa en cada ejecución mensual
+
+Contexto: GitHub borra las cachés que llevan 7 días sin usarse, así que con una ejecución mensual la caché de `data/raw` siempre estaría vacía. Todo el histórico pesa unos 664 MB comprimidos en 20 zips.
+
+Decisión: cada ejecución descarga todo el histórico del portal y reconstruye la base desde cero. No se guarda estado entre ejecuciones.
+
+Descartado: guardar los zips en un release de GitHub y bajar del portal solo los que cambiaron, porque añade código y estado para ahorrar una descarga mensual de menos de 1 GB.

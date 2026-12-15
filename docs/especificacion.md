@@ -43,7 +43,7 @@ Pipeline **ELT** automatizado que descarga cada mes los estados financieros y el
 | P6 | ¿Dónde se ubica cada cooperativa frente a su grupo de pares en cada indicador? | Estados financieros | Benchmarking por percentiles |
 | P7 | ¿Qué cooperativas muestran señales tempranas de deterioro y cuánto colchón patrimonial tiene cada segmento ante un alza de morosidad? | Estados financieros | Alertas tempranas, puntaje tipo CAMEL y escenarios de sensibilidad |
 
-Pregunta adicional, condicionada: diferencias por provincia. Solo si los datos traen la ubicación de la entidad o de la operación (se confirma en la fase 2).
+Pregunta adicional: diferencias por provincia en la colocación de crédito. La base de volumen de crédito trae provincia, cantón y parroquia de la operación; la de estados financieros no trae la ubicación de la entidad, así que los indicadores financieros no se desagregan por provincia.
 
 ---
 
@@ -380,10 +380,10 @@ capitalisation_policy = lower
 
 ### Extracción (`extraccion.py`)
 - Leer la página del portal y obtener los enlaces de descarga de **estados financieros mensuales** y **volumen de crédito mensual**.
-- Para cada enlace: nombre de archivo, base, periodo y URL.
-- Descargar a `data/raw/<base>/<nombre_original>` solo lo que no esté en el manifiesto, o lo que haya cambiado (comparar `Content-Length`, `Last-Modified` o hash).
+- Para cada enlace: base, año (`anteriores` para el archivo de 2015 a 2017), `download_id` y URL. Cada archivo es un zip anual que acumula los meses del año; el del año en curso se reemplaza cada mes y el del año anterior también puede cambiar.
+- Descargar a `data/raw/<base>/<nombre_original>` solo lo que no esté en el manifiesto, o lo que haya cambiado (comparar `ETag`, `Last-Modified` y `Content-Length`).
 - Respetar `HTTP_PAUSA_SEGUNDOS`, reintentos con espera exponencial y `User-Agent` desde `.env`.
-- Si un archivo viene comprimido, descomprimirlo en la misma carpeta y registrar ambos.
+- Descomprimir cada zip en la misma carpeta y registrar el zip y su contenido. El archivo de 2015 a 2017 de estados financieros trae zips anidados: se descomprime en dos niveles.
 - **Plan B:** si el portal bloquea la descarga automática, permitir colocar archivos a mano en `data/raw/<base>/manual/`. La carga los procesa igual.
 
 ### Manifiesto (`manifiesto.py`)
@@ -396,6 +396,8 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 | url | VARCHAR | Origen |
 | sha256 | VARCHAR | Hash del archivo |
 | bytes | BIGINT | Tamaño |
+| etag | VARCHAR | `ETag` que devolvió el portal |
+| ultima_modificacion | TIMESTAMP | `Last-Modified` que devolvió el portal |
 | descargado_en | TIMESTAMP | Fecha de descarga |
 | cargado_en | TIMESTAMP | Nulo si aún no se cargó |
 | filas_cargadas | BIGINT | Filas insertadas |
@@ -405,7 +407,7 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 - Cargar cada archivo pendiente a `raw.estados_financieros` o `raw.volumen_credito` **sin transformar valores**. Todas las columnas como `VARCHAR`; el tipado se hace en staging.
 - Añadir columnas de metadatos: `_archivo`, `_sha256`, `_cargado_en`.
 - Idempotencia: si un archivo ya cargado se vuelve a procesar, se borran sus filas (por `_sha256` o `_archivo`) y se reinsertan, dentro de una transacción.
-- Leer con DuckDB (`read_csv` con `delim='\t'`, `all_varchar=true`) o con Polars si la codificación lo exige.
+- El formato cambia entre años (ver `docs/fuentes.md`): separador `;` o tabulación, con o sin BOM, con o sin comillas, y nombres de columna distintos. Por cada archivo se detectan separador, BOM y comillas, se normalizan los nombres de columna (mayúsculas, sin tildes, espacios ni signos) y se lee con DuckDB (`read_csv` con `all_varchar=true`). Los valores no se tocan: staging interpreta los formatos de fecha y de decimal.
 
 ### Tests de Python (`tests/`)
 - Parseo de la página con un HTML de ejemplo guardado en `tests/fixtures/`.
@@ -433,25 +435,25 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 
 **Staging**
 - `stg_seps__estados_financieros` — grano: entidad × fecha_corte × cuenta.
-- `stg_seps__volumen_credito` — grano según la base (se define en la fase 2).
+- `stg_seps__volumen_credito` — grano: mes × segmento × columnas descriptivas (tipo de crédito, actividad económica, geografía, rangos, sexo, tipo de persona). La base no publica la entidad y trae filas repetidas en esas columnas, así que staging suma sujetos, operaciones y monto.
 
 **Intermediate**
 - `int_entidad_segmento_historial` — segmento de cada entidad por mes, colapsado en rangos `valido_desde`/`valido_hasta` (historial tipo SCD 2 derivado de los datos).
 - `int_saldos_por_rubro` — entidad × mes × rubro, aplicando `mapeo_cuentas` según vigencia y signo.
 - `int_indicadores_entidad_mes` — todos los indicadores de la sección 12 por entidad y mes.
-- `int_percentiles_pares` — percentil de cada indicador dentro de su grupo de pares (segmento y mes).
+- `int_percentiles_pares` — percentil de cada indicador dentro de su grupo de pares y mes. El grupo de pares es el segmento; las mutualistas (`SEGMENTO 1 MUTUALISTA`, 4 entidades) cuentan con el segmento 1.
 
 **Marts**
 - `dim_entidad` (clave subrogada, RUC o código, razón social, estado activo o inactivo, primer y último mes reportado)
 - `dim_entidad_segmento` (historial SCD 2)
 - `dim_tiempo` (fecha_corte, anio, mes, trimestre, nombre_mes, es_cierre_anio, evento)
 - `dim_cuenta` (código, descripción, nivel, rubro)
-- `dim_segmento`
+- `dim_segmento` (segmento y grupo de pares)
 - `dim_tipo_credito` (desde volumen de crédito)
-- `dim_geografia` (solo si los datos lo permiten)
+- `dim_geografia` (provincia, cantón y parroquia, desde volumen de crédito)
 - `fct_saldos_mensuales` (entidad × mes × cuenta)
-- `fct_indicadores_mensuales` (entidad × mes, una columna por indicador)
-- `fct_volumen_credito`
+- `fct_indicadores_mensuales` (entidad × mes, una columna por indicador; incluye la mezcla de cartera por tipo de crédito calculada con las cuentas 14)
+- `fct_volumen_credito` (mes × segmento × tipo de crédito × geografía; sin entidad)
 - `fct_concentracion` (mes × segmento: HHI y participación de las N mayores)
 - `fct_alertas_riesgo` (entidad × mes × indicador: valor, percentil, semáforo, deterioro a 6 y 12 meses)
 - `fct_puntaje_camel` (entidad × mes: componentes y puntaje compuesto)
@@ -463,7 +465,7 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 - `relationships` entre hechos y dimensiones.
 - `accepted_values` para segmento y semáforo.
 - Rangos válidos: morosidad entre 0 y 1, saldos de activo no negativos.
-- **Cuadratura contable por entidad y mes** (test genérico en `tests/` o `macros/`). Durante el año los resultados no están cerrados, por lo que la identidad esperada es **activo + gastos = pasivo + patrimonio + ingresos** (cuentas 1 + 4 = 2 + 3 + 5), con una tolerancia. Verificar la identidad exacta con los datos en la fase 2 y documentarla.
+- **Cuadratura contable por entidad y mes** (test genérico en `tests/` o `macros/`), con tolerancia de 1 USD. De enero a noviembre: **activo + gastos = pasivo + patrimonio + ingresos** (1 + 4 = 2 + 3 + 5). En diciembre el resultado ya está cerrado en el patrimonio: **activo = pasivo + patrimonio** (1 = 2 + 3). Verificada con datos de 2015 a 2018, 2025 y 2026 (`docs/fuentes.md`).
 - **Validación contra boletines:** test que compara indicadores agregados de `agg_indicadores_sistema_mes` con una seed de cifras publicadas por la SEPS (`validacion_boletines.csv`), con la tolerancia acordada.
 
 `packages.yml`:
@@ -513,13 +515,13 @@ Se calculan por entidad y mes. **Para segmento y sistema se usa la razón de sum
 | Rentabilidad y eficiencia | ROA, ROE, eficiencia operativa |
 
 1. **Alertas tempranas** (`fct_alertas_riesgo`)
-   - Semáforo por entidad, mes e indicador según su percentil de riesgo dentro de su grupo de pares (segmento × mes). En la dirección de riesgo, para morosidad un valor alto es riesgoso; para liquidez y solvencia, un valor bajo.
+   - Semáforo por entidad, mes e indicador según su percentil de riesgo dentro de su grupo de pares (segmento × mes; las mutualistas con el segmento 1). En la dirección de riesgo, para morosidad un valor alto es riesgoso; para liquidez y solvencia, un valor bajo.
    - Propuesta inicial en `umbrales_alertas.csv`: amarillo desde el percentil 75 de riesgo y rojo desde el 90.
    - Deterioro: cambio del indicador frente a 6 y 12 meses antes.
    - Alerta compuesta de la entidad: número de indicadores en rojo.
 2. **Puntaje tipo CAMEL** (`fct_puntaje_camel`)
    - Componentes: **C** patrimonio/activo · **A** morosidad y cobertura · **M** eficiencia operativa · **E** ROA · **L** liquidez.
-   - Cada componente se puntúa de 1 (mejor) a 5 (peor) por quintil dentro de su segmento y mes. Puntaje compuesto = promedio simple (pesos iguales al inicio, configurables).
+   - Cada componente se puntúa de 1 (mejor) a 5 (peor) por quintil dentro de su grupo de pares y mes. Puntaje compuesto = promedio simple (pesos iguales al inicio, configurables).
    - Es un indicador analítico, **no** una calificación oficial; así debe decirse en el dashboard y en el informe.
 3. **Sensibilidad de solvencia** (`fct_sensibilidad_solvencia`)
    - Escenarios en `escenarios_sensibilidad.csv`: la morosidad sube 2 y 5 puntos porcentuales y esa cartera se pierde (severidad inicial del 100 %).
@@ -535,7 +537,7 @@ Se calculan por entidad y mes. **Para segmento y sistema se usa la razón de sum
 | ID | Hipótesis | Pregunta | Contraste |
 |---|---|---|---|
 | H1 | El alza de morosidad de 2022–2023 fue mayor en los segmentos 2 y 3 que en el 1 | P1, P2 | Diferencia de variaciones por segmento; Mann-Whitney o Kruskal-Wallis entre entidades |
-| H2 | Las cooperativas con más peso de microcrédito tienen mayor morosidad, pero también mayor margen | P4 | Correlación de Spearman y regresión con controles por segmento |
+| H2 | Las cooperativas con más peso de microcrédito tienen mayor morosidad, pero también mayor margen | P4 | Correlación de Spearman y regresión con controles por segmento; el peso de microcrédito sale de las cuentas 14 de estados financieros, porque volumen de crédito no identifica a la entidad |
 | H3 | La concentración del sistema aumentó: las grandes crecieron más rápido | P3 | Tendencia del HHI; crecimiento por cuartil de tamaño |
 | H4 | Las entidades más eficientes tienen mayor ROA y mayor solvencia | P5 | Correlaciones por entidad; comparación entre perfiles (clusters) |
 | H5 | Los diferimientos de 2020–2021 mantuvieron baja la morosidad y luego hubo un rebote | P2 | Series antes, durante y después; prueba de cambio estructural |
@@ -578,14 +580,14 @@ Cada hipótesis se acepta o se rechaza con evidencia; ambos resultados son váli
 
 ## 17. Orquestación (GitHub Actions)
 
-`.github/workflows/pipeline_mensual.yml` (base; ajustar el día del cron según el calendario de publicación de la SEPS):
+`.github/workflows/pipeline_mensual.yml` (base). El día 22 ya está publicada la base de estados financieros del mes anterior (sale hacia el día 15, y la de diciembre el 21 de enero); volumen de crédito, que sale a fin de mes, queda con dos meses de rezago.
 
 ```yaml
 name: Pipeline mensual
 
 on:
   schedule:
-    - cron: "17 13 20 * *"   # día 20 de cada mes, 13:17 UTC
+    - cron: "17 13 22 * *"   # día 22 de cada mes, 13:17 UTC
   workflow_dispatch:
 
 permissions:
@@ -611,13 +613,6 @@ jobs:
           miniforge-version: latest
           environment-file: environment.yml
           activate-environment: coopradar
-
-      - name: Restaurar archivos crudos
-        uses: actions/cache@v4
-        with:
-          path: data/raw
-          key: raw-${{ github.run_id }}
-          restore-keys: raw-
 
       - name: Extraer y cargar
         run: |
@@ -651,7 +646,7 @@ jobs:
 ```
 
 Notas:
-- GitHub borra las cachés de Actions que llevan 7 días sin usarse. Con una ejecución mensual, la caché de `data/raw` del paso "Restaurar archivos crudos" estará siempre vacía y el flujo descargaría todo el histórico cada mes. La alternativa se decide al cerrar la fase 2, cuando se conozca el volumen real de los archivos. En cualquier caso, el pipeline debe poder reconstruir todo desde el portal.
+- Cada ejecución descarga todo el histórico del portal (20 zips, unos 664 MB comprimidos) y no conserva `data/raw` entre ejecuciones. La caché de Actions no sirve: GitHub la borra a los 7 días sin uso.
 - La base DuckDB se reconstruye en cada ejecución; no se versiona.
 - Si un test de dbt falla, el flujo se detiene y no publica nada.
 
@@ -728,11 +723,11 @@ Orden de trabajo: después de la fase 2 se construye primero una versión mínim
 `.sqlfluff` y `.env.example` se crean en las fases que los usan (4 y 3).
 
 ### Fase 2 — Exploración de fuentes
-- [ ] Diccionario de variables y metodología leídos
-- [ ] Muestra de cada base descargada y perfilada
-- [ ] `docs/fuentes.md` con estructura real, codificación, formatos, geografía y calendario de publicación
-- [ ] Identidad contable exacta verificada con datos reales
-- [ ] Ajustes a este documento propuestos y aprobados
+- [x] Diccionario de variables y metodología leídos
+- [x] Muestra de cada base descargada y perfilada
+- [x] `docs/fuentes.md` con estructura real, codificación, formatos, geografía y calendario de publicación
+- [x] Identidad contable exacta verificada con datos reales
+- [x] Ajustes a este documento propuestos y aprobados
 
 ### Fase 3 — Extracción y carga
 - [ ] Extracción detecta y descarga solo archivos nuevos
@@ -797,8 +792,12 @@ Orden de trabajo: después de la fase 2 se construye primero una versión mínim
 | Fijación de versiones | A mano en `environment.yml`, sin archivo lock | Tomada |
 | Repositorio | Público en GitHub, licencia MIT, una rama y un PR por fase | Tomada |
 | Tolerancia de validación frente a boletines | ±0,25 pp absolutos, provisional; se fija en la fase 5 | Provisional |
-| Día del cron mensual | Según el calendario de publicación de la SEPS (fase 2) | Pendiente |
-| Persistencia de `data/raw` entre ejecuciones mensuales | La caché de Actions no sirve (se borra a los 7 días); se decide tras la fase 2 | Pendiente |
+| Día del cron mensual | Día 22 de cada mes | Tomada |
+| Persistencia de `data/raw` entre ejecuciones mensuales | No se conserva: cada ejecución descarga todo el histórico (unos 664 MB comprimidos) | Tomada |
+| Carga de archivos con formatos distintos | Detección de formato por archivo y nombres de columna normalizados; valores intactos en raw | Tomada |
+| Mezcla de cartera por entidad | Cuentas 14 de estados financieros (volumen de crédito no identifica a la entidad) | Tomada |
+| Análisis por provincia | Solo para la colocación de crédito, con la geografía de volumen de crédito | Tomada |
+| Grupo de pares de las mutualistas | Con el segmento 1 | Tomada |
 
 ---
 
