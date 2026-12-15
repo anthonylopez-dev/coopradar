@@ -1,0 +1,32 @@
+# Datos
+data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Quarto
+informe/_site/
+informe/_freeze/
+informe/.quarto/
+
+# Entorno
+.env
+.vscode/settings.json
+
+# Power BI (PBIP): configuración local y caché del modelo
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
