@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "fct_alertas_riesgo.indicador",
-              "nativeQueryRef": "indicador"
+              "nativeQueryRef": "indicador",
+              "displayName": "Indicador"
             },
             {
               "field": {
@@ -41,7 +42,8 @@
                 }
               },
               "queryRef": "_Medidas.Valor (último mes)",
-              "nativeQueryRef": "Valor (último mes)"
+              "nativeQueryRef": "Valor (último mes)",
+              "displayName": "Valor"
             },
             {
               "field": {
@@ -55,7 +57,8 @@
                 }
               },
               "queryRef": "_Medidas.Percentil de riesgo (último mes)",
-              "nativeQueryRef": "Percentil de riesgo (último mes)"
+              "nativeQueryRef": "Percentil de riesgo (último mes)",
+              "displayName": "Percentil de riesgo"
             },
             {
               "field": {
@@ -69,7 +72,8 @@
                 }
               },
               "queryRef": "_Medidas.Semáforo (último mes)",
-              "nativeQueryRef": "Semáforo (último mes)"
+              "nativeQueryRef": "Semáforo (último mes)",
+              "displayName": "Semáforo"
             }
           ]
         }
@@ -89,7 +93,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Indicadores del último mes'"
+                  "Value": "'Indicadores del último mes reportado'"
                 }
               }
             }
@@ -97,6 +101,21 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

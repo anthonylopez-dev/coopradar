@@ -369,3 +369,20 @@ Contexto: la primera ejecución de `pipeline_mensual.yml` en GitHub Actions fall
 Decisión: el pipeline corre en el equipo del autor con el Programador de tareas de Windows (`scripts/programar_tarea_mensual.ps1`), el día 22 a las 08:17 y apenas el equipo esté disponible si estaba apagado. El comando `mensual` ejecuta `todo` y `publicar` y deja un log en `data/logs/`. `publicar` sube los Parquet al release `datos-latest` y versiona `exports/web` en `main`, solo si la rama es `main` y no hay otros cambios sin confirmar. Se elimina `pipeline_mensual.yml`; GitHub Actions queda para la CI. `data/raw` y la base DuckDB se conservan en el equipo, así que cada mes solo se descarga lo nuevo o modificado.
 
 Descartado: un runner propio de GitHub Actions en el equipo (GitHub lo desaconseja en repositorios públicos, porque un pull request externo podría ejecutar código en él, y una ejecución con el equipo apagado se pierde); descargar en el equipo y procesar en la nube (obliga a redistribuir los archivos crudos de la SEPS, lo que se descartó al empezar).
+
+## 2026-12-15. Revisión del dashboard en Power BI Desktop
+
+Contexto: al abrir el PBIP en Power BI Desktop 2.159, el modelo cargó sin errores y las seis páginas se dibujaron, pero cuatro visuales decían algo distinto de su título.
+
+Decisiones, todas en `dashboard/generar_pbip.py`, que sigue siendo la fuente de verdad (el reporte no se guardó desde Desktop):
+
+- La tarjeta de entidades bajo el percentil 10 histórico sumaba los dos escenarios de sensibilidad y contaba dos veces a cada entidad (182 de 206). Ahora muestra solo el escenario severo (114, el 55 % que reporta el análisis).
+- La distribución del puntaje CAMEL contaba entidad-mes de todo el rango y ahora cuenta las entidades del último mes.
+- La matriz de semáforos usa una medida por color, en el orden verde, amarillo y rojo, sin totales. Con el semáforo como columna, el orden era alfabético.
+- En benchmarking, valor, percentil y semáforo quedan en blanco si no hay una sola cooperativa elegida (antes mostraban un promedio de percentiles de 0,50) y toman el último mes que reportó la entidad dentro del rango. Así, una cooperativa que salió del sistema muestra sus indicadores antes de salir en vez de una página vacía.
+- La composición del crédito tiene seis categorías y el tema solo cuatro colores de serie, así que microcrédito y productivo salían en gris. Cada categoría lleva ahora un color fijo: consumo, microcrédito y productivo con los tres colores de serie y las demás en grises.
+- Las provincias se ordenan por monto, y los percentiles de benchmarking de mayor a menor riesgo.
+- Los gráficos de líneas usan la página oculta como tooltip. En PBIR eso requiere `pageBinding` de tipo `Tooltip` en la página y `visualTooltip` con tipo `Canvas` en cada visual. Con `ReportPage` como tipo, Desktop ignora la página.
+- Filtros y leyendas usan nombres legibles (Periodo, Segmento, Cooperativa, Tipo de crédito) mediante `displayName` en el visual, sin renombrar columnas del modelo.
+
+Video: el equipo no tiene ffmpeg ni otro codificador de video, y agregar uno solo para esto sería una dependencia nueva. El recorrido se grabó como fotogramas de la ventana de Power BI y se armó con Pillow en un GIF de 960 px y 36 s (0,4 MB), que cabe bajo el límite de 1 MB del hook y GitHub muestra en el README. Si hace falta un MP4 para otra plataforma, se puede convertir el GIF.

@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "fct_puntaje_camel.puntaje_redondeado",
-              "nativeQueryRef": "puntaje_redondeado"
+              "nativeQueryRef": "puntaje_redondeado",
+              "displayName": "Puntaje"
             }
           ]
         },
@@ -41,11 +42,12 @@
                       "Entity": "_Medidas"
                     }
                   },
-                  "Property": "Entidades con puntaje CAMEL"
+                  "Property": "Entidades con puntaje CAMEL (último mes)"
                 }
               },
-              "queryRef": "_Medidas.Entidades con puntaje CAMEL",
-              "nativeQueryRef": "Entidades con puntaje CAMEL"
+              "queryRef": "_Medidas.Entidades con puntaje CAMEL (último mes)",
+              "nativeQueryRef": "Entidades con puntaje CAMEL (último mes)",
+              "displayName": "Entidades"
             }
           ]
         }
@@ -65,7 +67,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Distribución del puntaje CAMEL (1 mejor, 5 peor)'"
+                  "Value": "'Distribución del puntaje CAMEL, último mes (1 mejor, 5 peor)'"
                 }
               }
             }

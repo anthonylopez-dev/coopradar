@@ -581,7 +581,7 @@ Cada hipótesis se acepta o se rechaza con evidencia; ambos resultados son váli
 - Lienzo de 1280 × 720 y cuadrícula de márgenes consistente.
 - Medidas DAX en una tabla `_Medidas`, agrupadas en carpetas.
 
-**Entrega:** el proyecto en formato PBIP versionado en el repositorio, capturas en `dashboard/capturas/` y un video corto de recorrido.
+**Entrega:** el proyecto en formato PBIP versionado en el repositorio, capturas en `dashboard/capturas/` y un video corto de recorrido (un GIF animado, que GitHub muestra en el README).
 
 ---
 
@@ -710,10 +710,10 @@ Versión mínima (diciembre de 2026): morosidad, liquidez y ROA por segmento en 
 
 ### Fase 7 — Dashboard
 - [x] Tema JSON y fondos de página
-- [ ] Cinco páginas y tooltips
-- [ ] Capturas y video
+- [x] Cinco páginas y tooltips
+- [x] Capturas y video
 
-El proyecto PBIP completo (modelo TMDL, medidas, seis páginas y sus visuales) lo genera `dashboard/generar_pbip.py` y valida contra los esquemas oficiales de PBIR; falta abrirlo en Power BI Desktop para marcar las páginas y hacer las capturas.
+El proyecto PBIP completo (modelo TMDL, medidas, seis páginas y sus visuales) lo genera `dashboard/generar_pbip.py` y valida contra los esquemas oficiales de PBIR. Se revisó en Power BI Desktop 2.159 el 15 de diciembre de 2026: carga sin errores, y las correcciones de esa revisión están en el generador, que sigue siendo la fuente de verdad. Las capturas de las cinco páginas y del tooltip, y el recorrido animado (`recorrido.gif`, 36 s), están en `dashboard/capturas/`.
 
 ### Fase 8 — Orquestación
 - [x] Flujo mensual corre de punta a punta (`python -m coopradar mensual`)

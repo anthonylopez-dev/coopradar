@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "dim_segmento.segmento",
-              "nativeQueryRef": "segmento"
+              "nativeQueryRef": "segmento",
+              "displayName": "Segmento"
             }
           ]
         },
@@ -63,7 +64,8 @@
                 }
               },
               "queryRef": "fct_sensibilidad_solvencia.escenario",
-              "nativeQueryRef": "escenario"
+              "nativeQueryRef": "escenario",
+              "displayName": "Escenario"
             }
           ]
         }

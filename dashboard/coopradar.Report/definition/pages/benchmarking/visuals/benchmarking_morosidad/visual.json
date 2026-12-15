@@ -45,7 +45,8 @@
                 }
               },
               "queryRef": "_Medidas.Morosidad",
-              "nativeQueryRef": "Morosidad"
+              "nativeQueryRef": "Morosidad",
+              "displayName": "Entidad"
             },
             {
               "field": {
@@ -59,7 +60,8 @@
                 }
               },
               "queryRef": "_Medidas.Morosidad del grupo de pares",
-              "nativeQueryRef": "Morosidad del grupo de pares"
+              "nativeQueryRef": "Morosidad del grupo de pares",
+              "displayName": "Grupo de pares"
             }
           ]
         }

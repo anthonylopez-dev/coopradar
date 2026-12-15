@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "dim_segmento.segmento",
-              "nativeQueryRef": "segmento"
+              "nativeQueryRef": "segmento",
+              "displayName": "Segmento"
             }
           ]
         }

@@ -48,5 +48,9 @@
     ]
   },
   "type": "Tooltip",
-  "visibility": "HiddenInViewMode"
+  "visibility": "HiddenInViewMode",
+  "pageBinding": {
+    "name": "f80b41de-3f62-5103-9f86-60f2e41c324b",
+    "type": "Tooltip"
+  }
 }
