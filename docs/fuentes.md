@@ -128,7 +128,21 @@ Las fechas de vigencia de `mapeo_cuentas.csv` se fijan con estos cortes en la fa
 
 ### Saltos en la serie de morosidad
 
-La morosidad del sistema pasa de 4,01 % en diciembre de 2022 a 6,00 % en enero de 2023, un salto de 2 puntos en un mes que no aparece en ningún otro tramo de la serie. Además, la morosidad baja en casi todos los diciembres (por ejemplo, de 8,87 % en noviembre de 2024 a 7,99 % en diciembre). El primer salto apunta a un cambio normativo en la clasificación de la cartera, y las bajas de diciembre, a castigos de cartera a fin de año. Las dos hipótesis se revisan en la fase 6, antes de interpretar P1, P2 y H5.
+La morosidad del sistema pasa de 4,01 % en diciembre de 2022 a 6,00 % en enero de 2023, un salto de 2 puntos en un mes que no aparece en ningún otro tramo de la serie. Además, la morosidad baja en casi todos los diciembres (por ejemplo, de 8,87 % en noviembre de 2024 a 7,99 % en diciembre).
+
+Revisión por estado de la cartera (suma del sistema, millones de USD):
+
+| Corte | Por vencer (1401 a 1424) | No devenga intereses (1425 a 1448) | Vencida (1449 a 1472) | Activos castigados (7103) |
+|---|---|---|---|---|
+| nov. 2022 | 17 064,6 | 545,8 | 245,9 | 686,6 |
+| dic. 2022 | 17 228,4 | 495,0 | 224,2 | 742,7 |
+| ene. 2023 | 17 026,6 | 828,3 | 259,5 | 751,1 |
+| nov. 2024 | 17 557,9 | 1 249,7 | 458,5 | 1 209,8 |
+| dic. 2024 | 17 626,1 | 1 080,1 | 449,6 | 1 234,9 |
+| ene. 2025 | 17 613,2 | 1 093,2 | 471,8 | 1 254,2 |
+
+- En enero de 2023 la cartera que no devenga intereses sube 67 % en un mes (333 millones), mientras la por vencer baja 200 millones y la vencida sube 35. Es una reclasificación de cartera por vencer a cartera que no devenga intereses, compatible con un cambio en la norma de clasificación vigente desde ese mes. No se identificó la resolución; el análisis trata enero de 2023 como un quiebre estructural de la serie de morosidad.
+- En casi todos los diciembres baja la cartera que no devenga intereses y vuelve a subir en enero. Los activos castigados crecen algo más en diciembre que en los meses vecinos, así que los castigos de fin de año explican parte de la baja; el resto apunta a gestión de cartera al cierre del ejercicio. El análisis compara meses iguales entre años para no confundir esa estacionalidad con una tendencia.
 
 ## Volumen de crédito: formato
 

@@ -300,3 +300,82 @@ models:
               arguments:
                 to: ref('dim_tiempo')
                 field: fecha_corte
+
+  - name: fct_alertas_riesgo
+    description: >
+      Semáforo por entidad, mes e indicador según el percentil de riesgo dentro del grupo de pares
+      (amarillo desde el percentil 75, rojo desde el 90, según umbrales_alertas). deterioro_6m y
+      deterioro_12m son el cambio del indicador con signo positivo cuando empeora.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, fecha_corte, indicador]
+    columns:
+      - name: semaforo
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [verde, amarillo, rojo]
+      - name: percentil_riesgo
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: indicador
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('umbrales_alertas')
+                field: indicador
+
+  - name: fct_puntaje_camel
+    description: >
+      Puntaje analítico tipo CAMEL por entidad y mes (1 mejor, 5 peor). No es una calificación
+      oficial. Componentes: C solvencia, A morosidad y cobertura, M eficiencia, E ROA, L liquidez,
+      puntuados por quintil de riesgo dentro del grupo de pares. Incluye el número de indicadores en
+      rojo y amarillo (alerta compuesta).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, fecha_corte]
+    columns:
+      - name: puntaje_compuesto
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 5
+      - name: componente_c
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 5
+      - name: ruc
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_entidad')
+                field: ruc
+
+  - name: fct_sensibilidad_solvencia
+    description: >
+      Solvencia aproximada base y estresada por segmento, mes y escenario, con el número de
+      entidades cuyo patrimonio estresado es negativo o cuya solvencia estresada queda por debajo
+      del percentil 10 histórico de su segmento.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [fecha_corte, segmento, escenario]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "solvencia_estresada <= solvencia"
+    columns:
+      - name: escenario
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('escenarios_sensibilidad')
+                field: escenario

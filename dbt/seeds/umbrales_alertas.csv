@@ -1,0 +1,11 @@
+indicador,direccion_riesgo,percentil_amarillo,percentil_rojo,nota
+morosidad,alto,0.75,0.90,Riesgo de crédito
+cobertura,bajo,0.75,0.90,Riesgo de crédito
+mezcla_microcredito,alto,0.75,0.90,Exposición de crédito: el microcrédito tiene la mayor morosidad
+mezcla_consumo,alto,0.75,0.90,Exposición de crédito
+liquidez,bajo,0.75,0.90,Riesgo de liquidez
+intermediacion,alto,0.75,0.90,Riesgo de liquidez: más cartera por cada dólar captado
+solvencia,bajo,0.75,0.90,Riesgo de solvencia
+roa,bajo,0.75,0.90,Rentabilidad
+roe,bajo,0.75,0.90,Rentabilidad
+eficiencia,alto,0.75,0.90,Eficiencia: más gasto de operación por cada dólar de margen
