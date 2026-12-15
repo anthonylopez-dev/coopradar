@@ -1,0 +1,184 @@
+# Fuentes de datos: estructura real
+
+Exploración hecha el 15 de diciembre de 2026 sobre el portal estadístico de la SEPS. Las cifras salen de los archivos descargados en `data/muestras/` (no versionados) y se recalculan en la fase 3 al cargar el histórico completo.
+
+## Portal y descarga
+
+- Página: https://estadisticas.seps.gob.ec/index.php/estadisticas-sfps/
+- `robots.txt` solo bloquea `/wp-admin/` (permite `/wp-admin/admin-ajax.php`). La página de estadísticas y las descargas están permitidas.
+- Cada archivo se enlaza como `https://estadisticas.seps.gob.ec/?sdm_process_download=1&download_id=<id>`. Algunos enlaces de la página usan `smd_process_download` en lugar de `sdm_process_download`; con `sdm` responden todos los identificadores probados.
+- El enlace responde con un 302 hacia `/wp-content/uploads/<año>/<mes>/<nombre>.zip`. La ruta final cambia cuando la SEPS vuelve a subir el archivo; el `download_id` del año se mantiene.
+- La respuesta final trae `Last-Modified`, `ETag` y `Content-Length`, y acepta peticiones `Range`. Con una petición de rango sobre el final del zip se puede leer su contenido sin descargarlo entero.
+- Se descargó con el `User-Agent` `coopradar/0.1 (proyecto academico de analisis de datos)` y 2 segundos de pausa entre peticiones, sin bloqueos.
+
+## Organización de los archivos
+
+Las dos bases se publican en un zip por año que acumula los meses de ese año, no en un archivo por mes. El zip del año en curso se reemplaza cada mes. El del año anterior también puede cambiar: el de estados financieros de 2025 se volvió a subir el 18 de febrero de 2026 y el de volumen de crédito de 2025, el 4 de mayo de 2026.
+
+### Estados financieros mensuales (segmentos 1, 2, 3 y mutualistas, 6 dígitos)
+
+| Año | `download_id` | Zip (bytes) | Archivo dentro del zip | Última modificación |
+|---|---|---|---|---|
+| 2026 | 3258 | 22 403 995 | `2026_EEFF-Men.txt` | 2026-11-16 |
+| 2025 | 2773 | 26 834 720 | `EEFF MEN 2025.txt` | 2026-02-18 |
+| 2024 | 2330 | 26 368 191 | `EEFF MEN 2024.txt` | 2025-06-03 |
+| 2023 | 1387 | 25 372 918 | `EEFF MEN 2023.txt` | 2024-02-19 |
+| 2022 | 1818 | 26 287 814 | `EEFF MEN 2022.txt` | 2023-02-22 |
+| 2021 | 895 | 24 930 288 | `2021 EEFF MEN.txt` | 2022-11-02 |
+| 2020 | 896 | 24 563 680 | `2020.csv` | 2022-11-02 |
+| 2019 | 897 | 23 409 584 | `2019.csv` | 2022-11-02 |
+| 2018 | 898 | 22 409 237 | `2018.csv` | 2022-11-02 |
+| 2015 a 2017 | 899 | 63 217 401 | tres zips anidados: `2015 EEFF MEN.zip`, `2016 EEFF MEN.zip`, `2017 EEFF MEN.zip`, cada uno con `<año>.csv` | 2022-11-02 |
+
+Total comprimido: 286 MB. Cada año descomprimido pesa entre 317 MB (2015) y 418 MB (2025).
+
+### Volumen de crédito mensual
+
+| Año | `download_id` | Zip (bytes) | Archivo dentro del zip | Última modificación |
+|---|---|---|---|---|
+| 2026 | 3277 | 35 025 854 | `2026-VOL-MEN.txt` | 2026-11-30 |
+| 2025 | 2837 | 40 493 188 | `2025-VOL-MEN.txt` | 2026-05-04 |
+| 2024 | 2346 | 33 221 745 | `2024.csv` | 2025-02-28 |
+| 2023 | 1866 | 42 096 410 | `2023.csv` | 2024-03-05 |
+| 2022 | 1143 | 44 333 425 | `2022 Volumen_Men.txt` | 2023-02-28 |
+| 2021 | 1068 | 38 158 245 | `2021 Volumen Men.csv` | 2022-11-02 |
+| 2020 | 1075 | 26 911 907 | `2020 Volumen Men.csv` | 2022-11-02 |
+| 2019 | 1080 | 32 272 187 | `2019 Volumen Men.csv` | 2022-11-02 |
+| 2018 | 1082 | 30 567 971 | `2018 Volumen Men.csv` | 2022-11-02 |
+| 2015 a 2017 | 1085 | 54 788 125 | `2015 Volumen Men.csv`, `2016 Volumen Men.csv`, `2017 Volumen Men.csv` | 2022-11-02 |
+
+Total comprimido: 378 MB. Descomprimido, un año ocupa entre 178 MB (2015, de febrero a diciembre) y 617 MB (2021).
+
+## Estados financieros: formato
+
+Siete columnas en todos los años, con dos variantes de formato:
+
+| | 2015 a 2021 | 2022 a 2026 |
+|---|---|---|
+| Codificación | UTF-8 con BOM | UTF-8 sin BOM |
+| Separador | `;` | tabulación |
+| Comillas | ninguna | todos los campos menos el saldo |
+| Encabezados | `FECHA_DE_CORTE;SEGMENTO;RUC;RAZON_SOCIAL;CUENTA;DESCRIPCION_CUENTA;SALDO_USD` | `FECHA DE CORTE`, `SEGMENTO`, `RUC`, `RAZON SOCIAL`, `CUENTA`, `DESCRIPCION CUENTA`, `SALDO (USD)` |
+| Separador decimal | punto (`8147036.62`) | coma (`57447484,02`) |
+| Fin de línea | CRLF | CRLF |
+
+El separador decimal se comprobó en 2015, 2016, 2017, 2018, 2025 y 2026. Los demás años comparten encabezado y separador con su grupo; la carga de la fase 3 lo confirma.
+
+- Fecha de corte: `AAAA-M-D` sin ceros a la izquierda (`2026-4-30`), siempre el último día del mes.
+- RUC: 13 dígitos, como texto (conserva el cero inicial).
+- Cuenta: códigos de 1, 2, 4 y 6 dígitos en la misma columna. Cada entidad reporta cada mes todo el catálogo, incluidas las cuentas en cero (unas 1190 filas por entidad y mes en 2026).
+- Saldo vacío: no aparece entre 2015 y 2018. En 2026 hay 99 846 saldos vacíos, concentrados en 52 cuentas (13 de 4 dígitos y 39 de 6), por ejemplo 110515, 120205, 160910 y 7409.
+- Los textos traen tildes desde 2022 (`DE 1 A 30 DÍAS`) y no las traen antes (`DE 1 A 30 DIAS`).
+
+### Perfil
+
+| Año | Filas | Meses | Entidades (RUC) | Cuentas distintas |
+|---|---|---|---|---|
+| 2015 | 2 431 950 | 11 (febrero a diciembre) | 152 | 1550 |
+| 2016 | 2 672 200 | 12 | 147 | 1550 |
+| 2017 | 2 620 648 | 12 | 154 | 1523 |
+| 2018 | 2 715 152 | 12 | 156 | 1523 |
+| 2026 | 2 459 206 | 10 (enero a octubre) | 208 | 1214 |
+
+- Sin duplicados de fecha de corte, RUC y cuenta en ninguno de los años perfilados.
+- En 2026 cada RUC tiene una sola razón social, y 4 RUC cambian de segmento durante el año.
+- Valores de segmento: `SEGMENTO 1`, `SEGMENTO 2`, `SEGMENTO 3` y `SEGMENTO 1 MUTUALISTA`. Las mutualistas aparecen desde 2017; el diccionario indica mayo de 2017.
+- Entidades en el último mes de cada año:
+
+| Segmento | dic. 2015 | dic. 2018 | oct. 2026 |
+|---|---|---|---|
+| Segmento 1 | 24 | 30 | 44 |
+| Segmento 1 mutualista | | 4 | 4 |
+| Segmento 2 | 35 | 40 | 66 |
+| Segmento 3 | 86 | 80 | 92 |
+
+- La página del portal dice que la base incluye a la Caja Central FINANCOOP y a la CONAFIPS, pero no aparecen en los archivos de 2018, 2025 ni 2026.
+
+### Jerarquía de cuentas
+
+En 2026, cada cuenta de 1 y 2 dígitos es igual a la suma de sus hijas en el 100 % de los casos. En las de 4 dígitos se cumple en 357 173 de 357 178; las 5 excepciones son de la cuenta 1902.
+
+### Identidad contable
+
+Verificada con tolerancia de 1 USD en 2015, 2016, 2017, 2018, 2025 y 2026:
+
+- De enero a noviembre: activo + gastos = pasivo + patrimonio + ingresos (1 + 4 = 2 + 3 + 5). La diferencia máxima es 0,00 USD.
+- En diciembre: activo = pasivo + patrimonio (1 = 2 + 3). El resultado del año ya está cerrado dentro del patrimonio, pero las cuentas 4 y 5 siguen reportando los acumulados del año, así que el resultado anual se puede calcular como 5 − 4 también en diciembre.
+
+Todas las combinaciones de entidad y mes cumplen la identidad de su mes; de enero a noviembre de 2015 hay una sola que cumple la forma de diciembre en lugar de la general.
+
+### Cambios del catálogo en la cartera (cuenta 14)
+
+La numeración de la cuenta 14 por estado se mantiene entre 2015 y 2026: 1401 a 1424 por vencer, 1425 a 1448 que no devenga intereses, 1449 a 1472 vencida, 1473 a 1489 crédito educativo en sus tres estados y 1499 provisiones. Entre 2018 y 2025 cambió la segmentación del crédito:
+
+- Desaparecen las cuentas de crédito productivo, comercial ordinario y consumo ordinario de cada bloque (1405 a 1407, 1413 a 1415, 1421 a 1423, 1429 a 1431, 1437 a 1439, 1445 a 1447, 1453 a 1455, 1461 a 1463 y 1469 a 1471).
+- Cambia el nombre de las que siguen: 1401 pasa de "comercial prioritario" a "productivo", 1402 de "consumo prioritario" a "consumo" y 1408 de "vivienda de interés público" a "vivienda de interés social y público".
+
+El año exacto del cambio se fija en la fase 4, con los archivos de 2019 a 2024 cargados.
+
+## Volumen de crédito: formato
+
+Veintisiete columnas en todos los años: tipo de operación, estado de la operación, segmento, seis niveles de actividad económica, cantón, código DPA, parroquia, provincia, fecha de corte, tipo de crédito general, instrucción, sexo, destino financiero, rango de edad, rango de monto, rango de plazo, tipo de persona, tipo de crédito, número de sujetos de crédito, número de operaciones y monto concedido (USD).
+
+No hay RUC ni razón social: la base no identifica a la entidad, solo su segmento.
+
+Cambian los nombres, el orden de las columnas y el formato:
+
+| Años | Separador | Comillas | BOM | Encabezados | Fecha de corte |
+|---|---|---|---|---|---|
+| 2015 a 2020 | `;` | no | sí | sin espacios (`FECHADECORTE`, `MONTOCONCEDIDO_USD`), con la fecha en la primera columna | `28/02/2015` |
+| 2021 | `;` | no | sí | sin espacios, en el orden de los años recientes | `31/05/2021` |
+| 2022 | tabulación | sí | no | con espacios (`CODIGO DPA`, `MONTO CONCEDIDO (USD)`) | `"31/01/2022"` |
+| 2023 y 2024 | tabulación | no | no | con espacios | `31/01/2024` |
+| 2025 y 2026 | tabulación | sí, salvo números y fecha | no | con espacios; `CODIG DPA` sin la O | `2026-01-31 00:00:00,000` |
+
+- El monto concedido usa coma decimal en 2026.
+- Los niveles de actividad económica sin dato vienen como cadena vacía (desde 2022) o como un espacio (hasta 2021).
+- En la primera fila de 2015 a 2020 el código DPA tiene 4 dígitos (cantón, `1701`); desde 2021 tiene 6 (parroquia, `170118`). La fase 3 lo confirma en todo el archivo.
+
+### Perfil de 2026
+
+- 840 423 filas, de enero a octubre de 2026, entre 76 632 y 91 370 por mes.
+- Monto concedido mensual entre 803 y 998 millones de USD; entre 88 968 y 106 903 operaciones por mes.
+- Segmentos: los mismos cuatro valores que en estados financieros.
+- Tipo de operación: un solo valor, `CARTERA DE CREDITOS(cuenta 14, excepto tarjetas de crédito)`.
+- Estado de la operación: `Original` y `Novada`.
+- Tipo de crédito general: consumo, microcrédito, inmobiliario, vivienda de interés social y público, productivo y educativo. El tipo de crédito detallado tiene 11 valores. En 2015 a 2020 aparecen las categorías anteriores (`Consumo prioritario`, `Microcrédito`).
+- Geografía: 24 provincias, 219 cantones y 1227 códigos DPA, sin provincias vacías.
+- Hay 31 401 combinaciones de las 24 columnas descriptivas que se repiten en varias filas. Los datos están agregados por alguna dimensión que no se publica (probablemente la entidad), así que staging debe sumar las métricas por las columnas descriptivas.
+
+## Información geográfica
+
+- Estados financieros: no trae ubicación de la entidad.
+- Volumen de crédito: trae provincia, cantón, parroquia y código DPA del lugar donde se concedió el crédito.
+
+Con esto se puede analizar por provincia la colocación de crédito (montos, operaciones, tipos), pero no los indicadores financieros de las entidades. Para ubicar cada entidad haría falta el catastro de la SEPS, que la metodología cita como fuente de la ubicación de la oficina matriz.
+
+## Calendario de publicación
+
+Según el calendario estadístico (https://estadisticas.seps.gob.ec/index.php/calendario-estadistico/) de 2026:
+
+- La base de estados financieros de un mes se publica hacia el día 15 del mes siguiente. La de diciembre sale el 21 de enero.
+- La base de volumen de crédito se publica el último día del mes siguiente. La de diciembre sale hacia el 9 de febrero.
+
+Las fechas de modificación de los archivos coinciden: el zip de estados financieros de 2026, con datos hasta octubre, es del 16 de noviembre, y el de volumen de crédito, también hasta octubre, del 30 de noviembre.
+
+## Documentos revisados
+
+- Diccionario de variables de estados financieros mensuales: siete variables, datos desde febrero de 2015, cuentas del Catálogo Único de Cuentas a 1, 2, 4 y 6 dígitos. El catálogo vigente está en https://www.seps.gob.ec/catalogo-unico-de-cuentas-esfps/.
+- Metodología de la operación estadística del SFPS, versión 2.0: periodicidad mensual, publicación según el calendario estadístico y lista de indicadores oficiales (morosidad por tipo de crédito, cobertura, eficiencia, ROA, ROE, intermediación, liquidez y solvencia). Las fórmulas están en la "Ficha metodológica de indicadores", que se consulta en la fase 4.
+- El diccionario de la base de volumen de crédito no figura en el HTML de la página (la tabla de documentación se carga con JavaScript). La estructura de esa base se documentó a partir de los datos.
+
+## Diferencias con la especificación
+
+Aprobadas el 15 de diciembre de 2026 y aplicadas en `docs/especificacion.md`. El detalle de cada decisión está en `docs/decisiones.md`.
+
+1. Los archivos son anuales y acumulan los meses del año. La extracción trabaja por archivo anual, detecta cambios con `ETag`, `Last-Modified` y tamaño, y la carga reemplaza todas las filas del archivo.
+2. El formato cambia entre años. La carga detecta separador, BOM y comillas por archivo, normaliza los nombres de columna y deja los valores intactos; staging interpreta los formatos de fecha y de decimal.
+3. El zip de 2015 a 2017 de estados financieros contiene zips anidados y se descomprime en dos niveles.
+4. Volumen de crédito no identifica a la entidad. `fct_volumen_credito` queda por mes, segmento, tipo de crédito y geografía, y la mezcla de cartera por entidad (P4, H2) se calcula con las cuentas 14 de estados financieros.
+5. La pregunta por provincia se responde para la colocación de crédito; `dim_geografia` sale de volumen de crédito.
+6. La cuadratura contable usa 1 + 4 = 2 + 3 + 5 de enero a noviembre y 1 = 2 + 3 en diciembre, con tolerancia de 1 USD.
+7. Las mutualistas forman parte del grupo de pares del segmento 1 para percentiles, alertas y puntaje CAMEL.
+8. El pipeline mensual corre el día 22.
+9. Cada ejecución mensual descarga todo el histórico; `data/raw` no se conserva entre ejecuciones.
