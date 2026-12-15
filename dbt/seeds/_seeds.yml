@@ -86,3 +86,15 @@ seeds:
         data_tests: [unique, not_null]
       - name: categoria
         data_tests: [not_null]
+
+  - name: eventos
+    description: >
+      Periodos de estrés para P2 y H5. Las fechas de la pandemia y del alza de morosidad se apoyan en
+      los datos (diferimientos en volumen de crédito, serie de morosidad del sistema).
+    columns:
+      - name: evento
+        data_tests: [unique, not_null]
+      - name: fecha_inicio
+        data_tests: [not_null]
+      - name: fecha_fin
+        data_tests: [not_null]

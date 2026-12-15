@@ -259,3 +259,29 @@ Decisión: `validacion_boletines.csv` suma cobertura, ROE, eficiencia e intermed
 ## 2026-12-15. Lista de indicadores en una macro
 
 Decisión: la macro `indicadores()` lista los indicadores de `fct_indicadores_mensuales`. El hecho y los agregados recorren esa lista, así que un indicador nuevo se agrega en `int_indicadores_entidad_mes` y en la macro, y los agregados lo incluyen solos.
+
+## 2026-12-15. Fechas de los eventos
+
+Contexto: la especificación nombra tres periodos de estrés (pandemia 2020–2021, alza de morosidad 2022–2023, crisis energética 2024) sin fechas exactas, y `dim_tiempo` asigna un solo evento por mes.
+
+Decisión: `eventos.csv` usa, sin solapamientos:
+
+- pandemia: del 16 de marzo de 2020 (estado de excepción) a diciembre de 2021; los diferimientos de cuotas aparecen en volumen de crédito de marzo a agosto de 2020.
+- alza_morosidad: de diciembre de 2022 a diciembre de 2023, cuando la morosidad del sistema pasa de 4 % a 7 %.
+- crisis_energetica: de abril a diciembre de 2024, por los racionamientos de energía eléctrica.
+
+Un test impide que los eventos se solapen. Las fechas se pueden ajustar en la fase 6 si el análisis de P2 lo pide.
+
+## 2026-12-15. Percentiles de pares en formato largo
+
+Decisión: `int_percentiles_pares` tiene una fila por entidad, mes e indicador, con el valor, el `percent_rank` ascendente dentro del grupo de pares y mes, y el número de pares. La dirección del riesgo (alto o bajo es peor) se aplica en `fct_alertas_riesgo` con `umbrales_alertas.csv`. El modelo lee `dim_segmento` para el grupo de pares.
+
+## 2026-12-15. `fct_saldos_mensuales` como tabla completa
+
+Contexto: la especificación permite materializar `fct_saldos_mensuales` como incremental si el rendimiento lo exige.
+
+Decisión: tabla completa. La base DuckDB se reconstruye desde cero en cada ejecución, así que un modelo incremental no ahorraría nada. Se construye en unos 30 segundos y su Parquet pesa 39 MB.
+
+## 2026-12-15. Historial de segmento por tramos
+
+Decisión: `int_entidad_segmento_historial` agrupa los meses consecutivos que una entidad reportó en el mismo segmento; un mes sin reporte no corta el tramo si la entidad vuelve en el mismo segmento. `valido_hasta` es el último mes reportado del tramo y `dim_entidad_segmento.es_actual` marca el tramo que llega al último corte. Un test exige que cada mes reportado caiga en un solo tramo con el mismo segmento.

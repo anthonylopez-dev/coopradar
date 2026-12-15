@@ -242,3 +242,61 @@ models:
               arguments:
                 min_value: 0
                 max_value: 1
+
+  - name: dim_entidad_segmento
+    description: Historial del segmento de cada entidad (SCD 2), un tramo por fila.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, valido_desde]
+    columns:
+      - name: ruc
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_entidad')
+                field: ruc
+      - name: segmento
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_segmento')
+                field: segmento
+
+  - name: dim_tiempo
+    description: Meses de corte con año, trimestre, nombre del mes, cierre de año y evento.
+    columns:
+      - name: fecha_corte
+        data_tests: [unique, not_null]
+      - name: evento
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('eventos')
+                field: evento
+
+  - name: fct_saldos_mensuales
+    description: Saldo en USD de cada cuenta por entidad y mes. NULL cuando la SEPS lo publica vacío.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, fecha_corte, codigo_cuenta]
+    columns:
+      - name: ruc
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_entidad')
+                field: ruc
+      - name: codigo_cuenta
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_cuenta')
+                field: codigo_cuenta
+      - name: fecha_corte
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_tiempo')
+                field: fecha_corte

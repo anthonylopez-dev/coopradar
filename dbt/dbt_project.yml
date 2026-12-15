@@ -36,6 +36,12 @@ seeds:
         vigente_desde: date
         vigente_hasta: date
         nota: varchar
+    eventos:
+      +column_types:
+        evento: varchar
+        fecha_inicio: date
+        fecha_fin: date
+        descripcion: varchar
     validacion_boletines:
       +column_types:
         fecha_corte: date
