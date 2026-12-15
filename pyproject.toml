@@ -11,6 +11,13 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Anthony López" }]
 requires-python = ">=3.12"
+# Mismas versiones que environment.yml; la CI instala solo el paquete.
+dependencies = [
+    "beautifulsoup4==4.15.0",
+    "duckdb==2.0.1",
+    "python-dotenv==1.2.4",
+    "requests==2.34.2",
+]
 
 [tool.ruff]
 line-length = 100

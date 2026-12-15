@@ -383,7 +383,7 @@ capitalisation_policy = lower
 - Para cada enlace: base, año (`anteriores` para el archivo de 2015 a 2017), `download_id` y URL. Cada archivo es un zip anual que acumula los meses del año; el del año en curso se reemplaza cada mes y el del año anterior también puede cambiar.
 - Descargar a `data/raw/<base>/<nombre_original>` solo lo que no esté en el manifiesto, o lo que haya cambiado (comparar `ETag`, `Last-Modified` y `Content-Length`).
 - Respetar `HTTP_PAUSA_SEGUNDOS`, reintentos con espera exponencial y `User-Agent` desde `.env`.
-- Descomprimir cada zip en la misma carpeta y registrar el zip y su contenido. El archivo de 2015 a 2017 de estados financieros trae zips anidados: se descomprime en dos niveles.
+- `data/raw` guarda solo los zips. La carga los descomprime en una carpeta temporal, incluidos los zips anidados del archivo de 2015 a 2017 de estados financieros, y la borra al terminar. El manifiesto registra el zip; `_archivo` en raw, el archivo de texto de donde sale cada fila.
 - **Plan B:** si el portal bloquea la descarga automática, permitir colocar archivos a mano en `data/raw/<base>/manual/`. La carga los procesa igual.
 
 ### Manifiesto (`manifiesto.py`)
@@ -392,6 +392,7 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 | Columna | Tipo | Descripción |
 |---|---|---|
 | base | VARCHAR | `estados_financieros` o `volumen_credito` |
+| periodo | VARCHAR | Año del archivo, `anteriores` o `manual/<nombre>`; con `base` forma la clave |
 | nombre_archivo | VARCHAR | Nombre original |
 | url | VARCHAR | Origen |
 | sha256 | VARCHAR | Hash del archivo |
@@ -406,7 +407,7 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 ### Carga (`carga.py`)
 - Cargar cada archivo pendiente a `raw.estados_financieros` o `raw.volumen_credito` **sin transformar valores**. Todas las columnas como `VARCHAR`; el tipado se hace en staging.
 - Añadir columnas de metadatos: `_archivo`, `_sha256`, `_cargado_en`.
-- Idempotencia: si un archivo ya cargado se vuelve a procesar, se borran sus filas (por `_sha256` o `_archivo`) y se reinsertan, dentro de una transacción.
+- Idempotencia: si un archivo ya cargado se vuelve a procesar, se borran sus filas (por `_sha256`) y se reinsertan, dentro de una transacción. En la misma transacción se borran las filas de versiones reemplazadas, cuyo `_sha256` ya no está en el manifiesto.
 - El formato cambia entre años (ver `docs/fuentes.md`): separador `;` o tabulación, con o sin BOM, con o sin comillas, y nombres de columna distintos. Por cada archivo se detectan separador, BOM y comillas, se normalizan los nombres de columna (mayúsculas, sin tildes, espacios ni signos) y se lee con DuckDB (`read_csv` con `all_varchar=true`). Los valores no se tocan: staging interpreta los formatos de fecha y de decimal.
 
 ### Tests de Python (`tests/`)
@@ -730,11 +731,13 @@ Orden de trabajo: después de la fase 2 se construye primero una versión mínim
 - [x] Ajustes a este documento propuestos y aprobados
 
 ### Fase 3 — Extracción y carga
-- [ ] Extracción detecta y descarga solo archivos nuevos
-- [ ] Manifiesto en DuckDB
-- [ ] Carga idempotente a `raw`
-- [ ] Tests de pytest pasan
-- [ ] Histórico completo desde febrero de 2015 cargado
+- [x] Extracción detecta y descarga solo archivos nuevos
+- [x] Manifiesto en DuckDB
+- [x] Carga idempotente a `raw`
+- [x] Tests de pytest pasan
+- [x] Histórico completo desde febrero de 2015 cargado
+
+En la versión mínima la fase 3 cubre solo estados financieros. Volumen de crédito se añade en la ampliación: una entrada en `extraccion.BASES` y sus columnas en `carga.COLUMNAS`, con alias para los nombres que cambian entre años (`CODIG DPA`, encabezados sin espacios).
 
 ### Fase 4 — Modelado con dbt
 - [ ] Staging de ambas bases

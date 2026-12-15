@@ -1,6 +1,6 @@
 # Fuentes de datos: estructura real
 
-Exploración hecha el 15 de diciembre de 2026 sobre el portal estadístico de la SEPS. Las cifras salen de los archivos descargados en `data/muestras/` (no versionados) y se recalculan en la fase 3 al cargar el histórico completo.
+Exploración hecha el 15 de diciembre de 2026 sobre el portal estadístico de la SEPS. Las cifras de estados financieros salen del histórico completo cargado en la fase 3; las de volumen de crédito, de la muestra de 2026 en `data/muestras/` (no versionada).
 
 ## Portal y descarga
 
@@ -51,26 +51,29 @@ Total comprimido: 378 MB. Descomprimido, un año ocupa entre 178 MB (2015, de fe
 
 ## Estados financieros: formato
 
-Siete columnas en todos los años, con dos variantes de formato:
+Siete columnas en todos los años. El separador cambia en 2022 y el decimal en 2023:
 
-| | 2015 a 2021 | 2022 a 2026 |
-|---|---|---|
-| Codificación | UTF-8 con BOM | UTF-8 sin BOM |
-| Separador | `;` | tabulación |
-| Comillas | ninguna | todos los campos menos el saldo |
-| Encabezados | `FECHA_DE_CORTE;SEGMENTO;RUC;RAZON_SOCIAL;CUENTA;DESCRIPCION_CUENTA;SALDO_USD` | `FECHA DE CORTE`, `SEGMENTO`, `RUC`, `RAZON SOCIAL`, `CUENTA`, `DESCRIPCION CUENTA`, `SALDO (USD)` |
-| Separador decimal | punto (`8147036.62`) | coma (`57447484,02`) |
-| Fin de línea | CRLF | CRLF |
+| | 2015 a 2021 | 2022 | 2023 a 2026 |
+|---|---|---|---|
+| Codificación | UTF-8 con BOM | UTF-8 sin BOM | UTF-8 sin BOM |
+| Separador | `;` | tabulación | tabulación |
+| Comillas | ninguna | todos los campos menos el saldo | todos los campos menos el saldo |
+| Encabezados | `FECHA_DE_CORTE;SEGMENTO;RUC;RAZON_SOCIAL;CUENTA;DESCRIPCION_CUENTA;SALDO_USD` | `FECHA DE CORTE`, `SEGMENTO`, `RUC`, `RAZON SOCIAL`, `CUENTA`, `DESCRIPCION CUENTA`, `SALDO (USD)` | como 2022 |
+| Separador decimal | punto (`8147036.62`) | punto | coma (`57447484,02`) |
+| Saldos vacíos | no hay | no hay | sí |
+| Fin de línea | CRLF | CRLF | CRLF |
 
-El separador decimal se comprobó en 2015, 2016, 2017, 2018, 2025 y 2026. Los demás años comparten encabezado y separador con su grupo; la carga de la fase 3 lo confirma.
+El separador decimal y los saldos vacíos se comprobaron en todo el histórico cargado: ningún año mezcla punto y coma, y todos los saldos no vacíos se convierten a número.
 
 - Fecha de corte: `AAAA-M-D` sin ceros a la izquierda (`2026-4-30`), siempre el último día del mes.
 - RUC: 13 dígitos, como texto (conserva el cero inicial).
 - Cuenta: códigos de 1, 2, 4 y 6 dígitos en la misma columna. Cada entidad reporta cada mes todo el catálogo, incluidas las cuentas en cero (unas 1190 filas por entidad y mes en 2026).
-- Saldo vacío: no aparece entre 2015 y 2018. En 2026 hay 99 846 saldos vacíos, concentrados en 52 cuentas (13 de 4 dígitos y 39 de 6), por ejemplo 110515, 120205, 160910 y 7409.
-- Los textos traen tildes desde 2022 (`DE 1 A 30 DÍAS`) y no las traen antes (`DE 1 A 30 DIAS`).
+- Saldo vacío: aparece desde 2023, entre 99 846 (2026, diez meses) y 120 041 (2025) por año. En 2026 se concentra en 52 cuentas (13 de 4 dígitos y 39 de 6), por ejemplo 110515, 120205, 160910 y 7409.
+- Los textos traen tildes desde 2023 (`DE 1 A 30 DÍAS`) y no las traen antes (`DE 1 A 30 DIAS`).
 
-### Perfil
+### Perfil del histórico
+
+Datos de `raw.estados_financieros` tras cargar todo el histórico (descarga del 15 de diciembre de 2026): 32 959 477 filas, de febrero de 2015 a octubre de 2026 (141 meses), 242 entidades distintas.
 
 | Año | Filas | Meses | Entidades (RUC) | Cuentas distintas |
 |---|---|---|---|---|
@@ -78,9 +81,16 @@ El separador decimal se comprobó en 2015, 2016, 2017, 2018, 2025 y 2026. Los de
 | 2016 | 2 672 200 | 12 | 147 | 1550 |
 | 2017 | 2 620 648 | 12 | 154 | 1523 |
 | 2018 | 2 715 152 | 12 | 156 | 1523 |
+| 2019 | 2 803 810 | 12 | 166 | 1534 |
+| 2020 | 2 936 511 | 12 | 169 | 1534 |
+| 2021 | 2 839 326 | 12 | 181 | 1539 |
+| 2022 | 2 821 505 | 12 | 189 | 1321 |
+| 2023 | 2 788 774 | 12 | 205 | 1211 |
+| 2024 | 2 916 104 | 12 | 209 | 1211 |
+| 2025 | 2 954 291 | 12 | 210 | 1214 |
 | 2026 | 2 459 206 | 10 (enero a octubre) | 208 | 1214 |
 
-- Sin duplicados de fecha de corte, RUC y cuenta en ninguno de los años perfilados.
+- Sin duplicados de fecha de corte, RUC y cuenta en todo el histórico, y todas las fechas de corte son fin de mes.
 - En 2026 cada RUC tiene una sola razón social, y 4 RUC cambian de segmento durante el año.
 - Valores de segmento: `SEGMENTO 1`, `SEGMENTO 2`, `SEGMENTO 3` y `SEGMENTO 1 MUTUALISTA`. Las mutualistas aparecen desde 2017; el diccionario indica mayo de 2017.
 - Entidades en el último mes de cada año:
@@ -100,21 +110,21 @@ En 2026, cada cuenta de 1 y 2 dígitos es igual a la suma de sus hijas en el 100
 
 ### Identidad contable
 
-Verificada con tolerancia de 1 USD en 2015, 2016, 2017, 2018, 2025 y 2026:
+Verificada con tolerancia de 1 USD en las 24 412 combinaciones de entidad y mes del histórico:
 
-- De enero a noviembre: activo + gastos = pasivo + patrimonio + ingresos (1 + 4 = 2 + 3 + 5). La diferencia máxima es 0,00 USD.
+- De enero a noviembre: activo + gastos = pasivo + patrimonio + ingresos (1 + 4 = 2 + 3 + 5).
 - En diciembre: activo = pasivo + patrimonio (1 = 2 + 3). El resultado del año ya está cerrado dentro del patrimonio, pero las cuentas 4 y 5 siguen reportando los acumulados del año, así que el resultado anual se puede calcular como 5 − 4 también en diciembre.
 
-Todas las combinaciones de entidad y mes cumplen la identidad de su mes; de enero a noviembre de 2015 hay una sola que cumple la forma de diciembre en lugar de la general.
+Hay una sola excepción: el RUC 1891723241001 en febrero de 2015, con patrimonio negativo, cumple 1 = 2 + 3 en lugar de la forma general (diferencia de 39 355,57 USD). El test de cuadratura de la fase 4 la tiene que tratar como excepción conocida.
 
 ### Cambios del catálogo en la cartera (cuenta 14)
 
-La numeración de la cuenta 14 por estado se mantiene entre 2015 y 2026: 1401 a 1424 por vencer, 1425 a 1448 que no devenga intereses, 1449 a 1472 vencida, 1473 a 1489 crédito educativo en sus tres estados y 1499 provisiones. Entre 2018 y 2025 cambió la segmentación del crédito:
+La numeración de la cuenta 14 por estado se mantiene entre 2015 y 2026: 1401 a 1424 por vencer, 1425 a 1448 que no devenga intereses, 1449 a 1472 vencida, 1473 a 1489 crédito educativo en sus tres estados y 1499 provisiones. La segmentación del crédito cambió en dos pasos:
 
-- Desaparecen las cuentas de crédito productivo, comercial ordinario y consumo ordinario de cada bloque (1405 a 1407, 1413 a 1415, 1421 a 1423, 1429 a 1431, 1437 a 1439, 1445 a 1447, 1453 a 1455, 1461 a 1463 y 1469 a 1471).
-- Cambia el nombre de las que siguen: 1401 pasa de "comercial prioritario" a "productivo", 1402 de "consumo prioritario" a "consumo" y 1408 de "vivienda de interés público" a "vivienda de interés social y público".
+- Desde mayo de 2021 desaparecen las cuentas de crédito productivo, comercial ordinario y consumo ordinario de cada bloque (1405 a 1407, 1413 a 1415, 1421 a 1423, 1429 a 1431, 1437 a 1439, 1445 a 1447, 1453 a 1455, 1461 a 1463 y 1469 a 1471). Su último reporte es de abril de 2021.
+- Desde enero de 2023 cambian los nombres de las que siguen: 1401 pasa de "comercial prioritario" a "productivo", 1402 de "consumo prioritario" a "consumo" y 1408 de "vivienda de interés público" a "vivienda de interés social y público". Hasta diciembre de 2022 la 1401 conserva el nombre anterior.
 
-El año exacto del cambio se fija en la fase 4, con los archivos de 2019 a 2024 cargados.
+Las fechas de vigencia de `mapeo_cuentas.csv` se fijan con estos cortes en la fase 4.
 
 ## Volumen de crédito: formato
 
@@ -134,7 +144,7 @@ Cambian los nombres, el orden de las columnas y el formato:
 
 - El monto concedido usa coma decimal en 2026.
 - Los niveles de actividad económica sin dato vienen como cadena vacía (desde 2022) o como un espacio (hasta 2021).
-- En la primera fila de 2015 a 2020 el código DPA tiene 4 dígitos (cantón, `1701`); desde 2021 tiene 6 (parroquia, `170118`). La fase 3 lo confirma en todo el archivo.
+- En la primera fila de 2015 a 2020 el código DPA tiene 4 dígitos (cantón, `1701`); desde 2021 tiene 6 (parroquia, `170118`). Se confirma en todo el archivo al cargar volumen de crédito.
 
 ### Perfil de 2026
 
