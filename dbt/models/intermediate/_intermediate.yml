@@ -25,3 +25,32 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [ruc, fecha_corte]
+
+  - name: int_entidad_segmento_historial
+    description: Tramos continuos de segmento por entidad.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, valido_desde]
+
+  - name: int_percentiles_pares
+    description: >
+      Percentil (percent_rank) de cada indicador por entidad dentro de su grupo de pares y mes,
+      en formato largo.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ruc, fecha_corte, indicador]
+    columns:
+      - name: percentil
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: grupo_pares
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['SEGMENTO 1', 'SEGMENTO 2', 'SEGMENTO 3']

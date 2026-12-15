@@ -443,17 +443,17 @@ Tabla `raw.manifiesto_archivos` en DuckDB:
 - `int_entidad_segmento_historial` — segmento de cada entidad por mes, colapsado en rangos `valido_desde`/`valido_hasta` (historial tipo SCD 2 derivado de los datos).
 - `int_saldos_por_rubro` — entidad × mes × rubro, aplicando `mapeo_cuentas` según vigencia y signo.
 - `int_indicadores_entidad_mes` — todos los indicadores de la sección 12 por entidad y mes.
-- `int_percentiles_pares` — percentil de cada indicador dentro de su grupo de pares y mes. El grupo de pares es el segmento; las mutualistas (`SEGMENTO 1 MUTUALISTA`, 4 entidades) cuentan con el segmento 1.
+- `int_percentiles_pares` — percentil (`percent_rank`, de 0 a 1 en orden ascendente del valor) de cada indicador dentro de su grupo de pares y mes, en formato largo (entidad × mes × indicador). El grupo de pares es el segmento; las mutualistas (`SEGMENTO 1 MUTUALISTA`, 4 entidades) cuentan con el segmento 1. La dirección del riesgo se aplica en las alertas.
 
 **Marts**
 - `dim_entidad` (clave subrogada, RUC o código, razón social, estado activo o inactivo, primer y último mes reportado)
 - `dim_entidad_segmento` (historial SCD 2)
-- `dim_tiempo` (fecha_corte, anio, mes, trimestre, nombre_mes, es_cierre_anio, evento)
+- `dim_tiempo` (fecha_corte, anio, mes, trimestre, nombre_mes, es_cierre_anio, evento; un evento por mes, desde `eventos.csv`)
 - `dim_cuenta` (código, descripción, nivel, rubro)
 - `dim_segmento` (segmento y grupo de pares)
 - `dim_tipo_credito` (tipo publicado y categoría homologada)
 - `dim_geografia` (cantón y provincia, desde volumen de crédito; la parroquia solo existe desde 2021 y queda en staging)
-- `fct_saldos_mensuales` (entidad × mes × cuenta)
+- `fct_saldos_mensuales` (entidad × mes × cuenta; tabla completa, no incremental, porque la base se reconstruye en cada ejecución)
 - `fct_indicadores_mensuales` (entidad × mes, una columna por indicador con su numerador y su denominador para la razón de sumas; incluye la mezcla de cartera por tipo de crédito calculada con las cuentas 14)
 - `fct_volumen_credito` (mes × segmento × tipo de operación × estado de la operación × tipo de crédito × cantón; sin entidad)
 - `fct_concentracion` (mes × ámbito, donde ámbito es cada segmento o el sistema: HHI y participación de las 5 y 10 mayores, sobre activo y cartera bruta)
@@ -745,10 +745,10 @@ En la versión mínima la fase 3 cubre solo estados financieros. Volumen de cré
 ### Fase 4 — Modelado con dbt
 - [x] Staging de ambas bases
 - [x] `mapeo_cuentas.csv` con fuentes documentadas
-- [ ] Intermediate y marts de la sección 11
-- [ ] Tests de datos, incluida la cuadratura, pasan
+- [x] Intermediate y marts de la sección 11
+- [x] Tests de datos, incluida la cuadratura, pasan
 
-Versión mínima (diciembre de 2026): staging de estados financieros, `mapeo_cuentas.csv` para morosidad, solvencia, liquidez y ROA, `int_entidad_mes`, `int_saldos_por_rubro`, `int_indicadores_entidad_mes`, `dim_entidad`, `dim_segmento`, `dim_cuenta`, `fct_indicadores_mensuales` y los dos agregados, con 42 tests de datos (incluida la cuadratura) que pasan. Las casillas se marcan al completar la ampliación.
+Versión mínima (diciembre de 2026): staging de estados financieros, `mapeo_cuentas.csv` para morosidad, solvencia, liquidez y ROA, `int_entidad_mes`, `int_saldos_por_rubro`, `int_indicadores_entidad_mes`, `dim_entidad`, `dim_segmento`, `dim_cuenta`, `fct_indicadores_mensuales` y los dos agregados, con 42 tests de datos (incluida la cuadratura) que pasan. Ampliación (diciembre de 2026): volumen de crédito, los indicadores restantes, `fct_concentracion`, `int_entidad_segmento_historial`, `dim_entidad_segmento`, `dim_tiempo`, `int_percentiles_pares` y `fct_saldos_mensuales`; 131 nodos de `dbt build` pasan. Los marts del módulo de riesgos (`fct_alertas_riesgo`, `fct_puntaje_camel`, `fct_sensibilidad_solvencia`) se construyen en la fase 6.
 
 ### Fase 5 — Validación
 - [x] Tolerancia de validación acordada

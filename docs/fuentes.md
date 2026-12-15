@@ -126,6 +126,10 @@ La numeración de la cuenta 14 por estado se mantiene entre 2015 y 2026: 1401 a 
 
 Las fechas de vigencia de `mapeo_cuentas.csv` se fijan con estos cortes en la fase 4.
 
+### Saltos en la serie de morosidad
+
+La morosidad del sistema pasa de 4,01 % en diciembre de 2022 a 6,00 % en enero de 2023, un salto de 2 puntos en un mes que no aparece en ningún otro tramo de la serie. Además, la morosidad baja en casi todos los diciembres (por ejemplo, de 8,87 % en noviembre de 2024 a 7,99 % en diciembre). El primer salto apunta a un cambio normativo en la clasificación de la cartera, y las bajas de diciembre, a castigos de cartera a fin de año. Las dos hipótesis se revisan en la fase 6, antes de interpretar P1, P2 y H5.
+
 ## Volumen de crédito: formato
 
 Veintisiete columnas en todos los años: tipo de operación, estado de la operación, segmento, seis niveles de actividad económica, cantón, código DPA, parroquia, provincia, fecha de corte, tipo de crédito general, instrucción, sexo, destino financiero, rango de edad, rango de monto, rango de plazo, tipo de persona, tipo de crédito, número de sujetos de crédito, número de operaciones y monto concedido (USD).

@@ -1,0 +1,4 @@
+evento,fecha_inicio,fecha_fin,descripcion
+pandemia,2020-03-16,2021-12-31,Emergencia sanitaria por COVID-19 desde el estado de excepción del 16 de marzo de 2020; los diferimientos extraordinarios de cuotas aparecen en volumen de crédito de marzo a agosto de 2020
+alza_morosidad,2022-12-01,2023-12-31,Alza de la morosidad del sistema; la morosidad pasa de 4 % en diciembre de 2022 a 7 % en diciembre de 2023 y salta 2 puntos entre diciembre de 2022 y enero de 2023
+crisis_energetica,2024-04-01,2024-12-31,Racionamientos de energía eléctrica en abril y de septiembre a diciembre de 2024
