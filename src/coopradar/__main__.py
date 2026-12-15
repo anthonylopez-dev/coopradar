@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -34,6 +35,9 @@ def construir_parser() -> argparse.ArgumentParser:
     )
     comandos.add_parser(
         "mensual", help="todo y publicar, con log en data/logs (para la tarea programada)"
+    )
+    comandos.add_parser(
+        "documentar", help="compila el informe y los dbt docs y los publica en GitHub Pages"
     )
     return parser
 
@@ -68,25 +72,62 @@ def ejecutable_dbt() -> str:
 
 
 def construir_con_dbt() -> None:
-    """dbt deps, seed y build; la conexión a DuckDB debe estar cerrada. La salida de dbt va al
-    log, para que una ejecución programada deje registro de qué test falló."""
-    carpeta = str(config.RAIZ / "dbt")
-    dbt = ejecutable_dbt()
-    log = logging.getLogger("coopradar.dbt")
+    """dbt deps, seed y build; la conexión a DuckDB debe estar cerrada."""
     for comando in ("deps", "seed", "build"):
-        resultado = subprocess.run(
-            [dbt, "--no-use-colors", comando, "--project-dir", carpeta, "--profiles-dir", carpeta],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            env={**os.environ, "COOPRADAR_DB": str(config.RUTA_DB)},
+        ejecutar_dbt(comando)
+
+
+def ejecutar_dbt(*argumentos: str) -> None:
+    """Corre un comando de dbt. La salida va al log, para que una ejecución programada deje
+    registro de qué test falló."""
+    carpeta = str(config.RAIZ / "dbt")
+    log = logging.getLogger("coopradar.dbt")
+    resultado = subprocess.run(
+        [
+            ejecutable_dbt(),
+            "--no-use-colors",
+            *argumentos,
+            "--project-dir",
+            carpeta,
+            "--profiles-dir",
+            carpeta,
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "COOPRADAR_DB": str(config.RUTA_DB)},
+    )
+    for linea in (resultado.stdout + resultado.stderr).splitlines():
+        if linea.strip():
+            log.info(linea)
+    if resultado.returncode != 0:
+        raise RuntimeError(f"dbt {' '.join(argumentos)} falló (código {resultado.returncode})")
+
+
+def documentar() -> None:
+    """Compila el informe y la documentación de dbt y los publica en GitHub Pages."""
+    publicacion.verificar_rama(config.RAIZ)
+    ejecutar_dbt("docs", "generate", "--static")
+    quarto = shutil.which("quarto")
+    if quarto is None:
+        raise FileNotFoundError("No se encontró Quarto en el PATH")
+    # QUARTO_PYTHON: los gráficos del informe se ejecutan con el Python de este entorno.
+    subprocess.run(
+        [quarto, "render", str(config.RAIZ / "informe")],
+        check=True,
+        env={**os.environ, "QUARTO_PYTHON": sys.executable},
+    )
+    compilado = config.RAIZ / "informe" / "_site"
+    with tempfile.TemporaryDirectory() as temporal:
+        sitio = Path(temporal)
+        publicacion.armar_sitio(
+            sitio,
+            compilado / "informe.html",
+            compilado / "informe.pdf",
+            config.RAIZ / "dbt" / "target" / "static_index.html",
         )
-        for linea in (resultado.stdout + resultado.stderr).splitlines():
-            if linea.strip():
-                log.info(linea)
-        if resultado.returncode != 0:
-            raise RuntimeError(f"dbt {comando} falló (código {resultado.returncode})")
+        publicacion.publicar_sitio(config.RAIZ, sitio)
 
 
 def exportar() -> None:
@@ -118,6 +159,8 @@ def main(argv: list[str] | None = None) -> int:
             exportar()
         if comando in ("publicar", "mensual"):
             publicacion.publicar(config.RAIZ, config.DIR_DATOS / "marts", config.DIR_WEB)
+        if comando == "documentar":
+            documentar()
     except Exception:
         logging.getLogger("coopradar").exception("El comando %s falló", comando)
         return 1
