@@ -16,6 +16,10 @@ format:
     toc-depth: 2
     number-sections: true
     embed-resources: true
+    # Las figuras de matplotlib salen con ancho fijo en píxeles; sin esto se cortan en la columna.
+    include-in-header:
+      text: |
+        <style>.figure-img { max-width: 100%; height: auto; }</style>
   pdf:
     toc: true
     toc-depth: 2

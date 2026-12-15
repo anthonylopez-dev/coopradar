@@ -13,3 +13,7 @@ format:
     toc: true
     embed-resources: true
     code-fold: true
+    # Las figuras de matplotlib salen con ancho fijo en píxeles; sin esto se cortan en la columna.
+    include-in-header:
+      text: |
+        <style>.figure-img { max-width: 100%; height: auto; }</style>
