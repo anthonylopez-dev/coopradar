@@ -732,7 +732,9 @@ El sitio de GitHub Pages (rama `gh-pages`) tiene el informe en la raíz, su PDF 
 
 ### Fase 10 — Caso de estudio
 - [ ] JSON finales para la web
-- [ ] Texto del caso de estudio (problema, datos, arquitectura, decisiones clave, hallazgos, riesgos, limitaciones)
+- [x] Texto del caso de estudio (problema, datos, arquitectura, decisiones clave, hallazgos, riesgos, limitaciones)
+
+El texto está en `docs/caso_estudio.md`. El portafolio web todavía no existe, así que los JSON de `exports/web` conservan el formato inicial de la fase 8 y se ajustan cuando se diseñe la web.
 
 ---
 
