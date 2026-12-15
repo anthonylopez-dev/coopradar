@@ -161,3 +161,27 @@ Decisión: los códigos salen de la sintaxis de la ficha metodológica v3.0, y c
 ## 2026-12-15. Esquemas de DuckDB sin prefijo
 
 Decisión: los modelos se crean en los esquemas `staging`, `intermediate`, `marts` y `seeds`, junto a `raw`, con una macro `generate_schema_name` que quita el prefijo del target que dbt añade por defecto. La clave de `dim_entidad` es el RUC.
+
+## 2026-12-15. Validación por segmento con tolerancia de ±0,10 pp
+
+Contexto: la tolerancia provisional era ±0,25 pp sobre el sistema. Los boletines de la SEPS publican totales por segmento, no del sistema. En 8 cortes y 4 segmentos, 88 de los 96 valores de morosidad, liquidez y ROA difieren en menos de 0,001 pp, y fuera de una excepción explicada la mayor diferencia es 0,015 pp.
+
+Decisión: el test compara `agg_indicadores_segmento_mes` con el total de cada segmento y falla por encima de ±0,10 pp, una tolerancia más estricta que detecta antes un error de mapeo. Las diferencias explicadas por la fuente (segmento 2 en diciembre de 2021, por una entidad que falta en la base) se registran en la columna `excepcion` de la seed y el test no las exige.
+
+Descartado: ±0,25 pp sobre el sistema, que habría escondido la diferencia de 0,42 pp de diciembre de 2021.
+
+## 2026-12-15. ROA por segmento sumando entidades
+
+Contexto: la SEPS calcula el ROA de un segmento con el activo total del segmento promediado mes a mes, según la composición de cada mes. Cuando una entidad cambia de segmento durante el año, su activo queda repartido entre los dos segmentos y su resultado se cuenta en el segmento final.
+
+Decisión: se mantiene la razón de sumas por entidad (cada entidad aporta su resultado y su propio activo promedio al segmento del mes de corte). La diferencia con el boletín es de 0,001 a 0,006 pp en octubre de 2026.
+
+## 2026-12-15. `exportar` y `todo`
+
+Decisión: `exportar` copia cada tabla del esquema `marts` a `data/marts/<tabla>.parquet` con compresión zstd. Los JSON para la web se agregan en la fase 10. `todo` ejecuta extraer, cargar, `dbt deps`, `dbt seed`, `dbt build` y exportar; llama a dbt como ejecutable del entorno con `--project-dir` y `--profiles-dir`, así que funciona desde cualquier carpeta.
+
+## 2026-12-15. Informe solo en HTML por ahora
+
+Contexto: Quarto no está instalado y el PDF necesita además una distribución de LaTeX.
+
+Decisión: `informe/` es un proyecto Quarto con un solo documento, `informe.qmd`, sin código ejecutable (las cifras se escriben a partir de los resultados validados). Se renderiza a HTML; el PDF se agrega en la fase 9, junto con los gráficos generados desde los marts.

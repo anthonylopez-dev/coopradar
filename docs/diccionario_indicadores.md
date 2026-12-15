@@ -8,6 +8,7 @@ Reglas comunes:
 - Un indicador es NULL cuando su denominador es nulo, cero o negativo. La ficha de la SEPS pone cero en esos casos y también cuando el numerador es cero o negativo; aquí un numerador negativo se conserva (un ROA negativo es una pérdida).
 - Los saldos vacíos de la base cuentan como cero al sumar un rubro.
 - Para segmento y sistema se usa la razón de sumas: suma de numeradores sobre suma de denominadores, solo con las entidades que tienen denominador. Por eso cada indicador guarda también su numerador y su denominador.
+- Validación: la morosidad, la liquidez y el ROA por segmento coinciden con los boletines de la SEPS dentro de ±0,10 pp en 8 cortes (ver la sección de validación de `informe/informe.qmd`). En el ROA de un segmento con entidades que cambiaron de segmento durante el año puede haber diferencias de milésimas de punto, porque la SEPS promedia el activo del segmento mes a mes.
 
 ## Rubros
 

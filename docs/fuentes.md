@@ -181,6 +181,18 @@ Las fechas de modificación de los archivos coinciden: el zip de estados financi
 - La misma tabla enlaza una versión 4.0 de la metodología de la operación estadística (agosto de 2026), posterior a la 2.0 revisada aquí.
 - El diccionario de la base de volumen de crédito no figura en el HTML de la página (la tabla de documentación se carga con JavaScript). La estructura de esa base se documentó a partir de los datos.
 
+## Boletines financieros (validación)
+
+El panel "Estados Financieros Mensuales" de la sección "Resumen Reportes" del portal publica un zip por año con boletines en Excel con macros (`.xlsm`): uno por segmento, uno de mutualistas y los de FINANCOOP y CONAFIPS. Los años cerrados traen el boletín de diciembre; el año en curso, el del último mes; 2021 trae además abril. Desde 2019 hacia atrás hay un solo zip con boletines anuales.
+
+La hoja de indicadores ("5. INDICADORES FINANCIEROS" desde 2022, "INDICADORES FINANCIEROS" antes) tiene una columna por entidad y una columna final `VT_TOTAL SEGMENTO N` (o `VT_TOTAL MUTUALISTAS`), con la fecha de corte como número de serie de Excel sobre los encabezados. Hasta 2021 las etiquetas están en la columna B; desde 2022, en la A. Los valores de `dbt/seeds/validacion_boletines.csv` salen de esa columna total.
+
+Observaciones:
+
+- La base de estados financieros no trae a la Cooperativa Armada Nacional (RUC 0990258953001) en diciembre de 2021, aunque sí en noviembre de 2021 y enero de 2022. El boletín actualizado de ese mes la incluye.
+- En abril de 2021 el boletín del segmento 3 tiene 83 entidades y la base 84.
+- Para el ROA por segmento, la SEPS promedia el activo total del segmento con la composición de cada mes, de modo que una entidad que cambia de segmento durante el año queda repartida entre los dos.
+
 ## Diferencias con la especificación
 
 Aprobadas el 15 de diciembre de 2026 y aplicadas en `docs/especificacion.md`. El detalle de cada decisión está en `docs/decisiones.md`.

@@ -1,0 +1,83 @@
+---
+title: "Coop Radar: informe técnico"
+subtitle: "Salud financiera y riesgo de las cooperativas de ahorro y crédito del Ecuador"
+author: "Anthony López"
+date: 2026-12-15
+---
+
+Este informe crece con el proyecto. Por ahora cubre los datos, la metodología de la versión mínima (estados financieros y cuatro indicadores) y su validación contra los boletines de la SEPS. Los resultados del análisis, la discusión de hipótesis y las recomendaciones se agregan en las fases siguientes.
+
+# Datos
+
+## Fuente
+
+Los datos son la base mensual de estados financieros que la Superintendencia de Economía Popular y Solidaria (SEPS) publica en su portal estadístico. Cubre las cooperativas de ahorro y crédito de los segmentos 1, 2 y 3 y las asociaciones mutualistas, con el saldo en dólares de cada cuenta del Catálogo Único de Cuentas para cada entidad y mes.
+
+La SEPS publica un archivo comprimido por año, que acumula los meses del año en curso. El histórico completo son 10 archivos (286 MB comprimidos) y, una vez cargado, suma 32 959 477 filas: de febrero de 2015 a octubre de 2026, 141 meses y 242 entidades distintas.
+
+## Calidad y formato
+
+- El formato cambia entre años: hasta 2021 los archivos usan punto y coma, sin comillas y con BOM; desde 2022, tabulación y comillas. El separador decimal es punto hasta 2022 y coma desde 2023. La carga detecta el formato de cada archivo y conserva los valores sin transformar; la conversión de tipos se hace en dbt.
+- No hay filas duplicadas por entidad, mes y cuenta, y todas las fechas de corte son fin de mes.
+- Desde 2023 la SEPS publica saldos vacíos en unas 50 cuentas que ya no se usan. Se tratan como cero al sumar.
+- La identidad contable se cumple en las 24 412 combinaciones de entidad y mes, con tolerancia de 1 USD. De enero a noviembre, activo + gastos = pasivo + patrimonio + ingresos; en diciembre, cuando el resultado ya se cerró en el patrimonio, activo = pasivo + patrimonio. La única excepción es una entidad con patrimonio negativo en febrero de 2015.
+- En mayo de 2021 cambió la segmentación del crédito y con ella las cuentas de cartera: desaparecieron las de crédito productivo, comercial ordinario y consumo ordinario. El mapeo de cuentas registra esa vigencia.
+
+El detalle por año está en `docs/fuentes.md`.
+
+# Metodología
+
+## Arquitectura
+
+El pipeline sigue un esquema ELT. Python descarga del portal solo los archivos nuevos o modificados (compara `ETag`, `Last-Modified` y tamaño) y los carga sin cambios al esquema `raw` de DuckDB, junto con un manifiesto de lo descargado y cargado. dbt transforma los datos dentro de la base en tres capas (staging, intermediate y marts) y corre los tests de calidad. Los marts se exportan a Parquet para Power BI. `python -m coopradar todo` ejecuta el pipeline completo.
+
+## Indicadores
+
+Los indicadores se calculan por entidad y mes con las cuentas que indica la ficha metodológica de indicadores financieros de la SEPS (versión 3.0, julio de 2026):
+
+| Indicador | Fórmula | Cuentas |
+|---|---|---|
+| Morosidad | Cartera improductiva / cartera bruta | (1425 a 1472, 1479 a 1489 impares) / (14 − 1499) |
+| Solvencia aproximada | (Patrimonio + resultado del año no cerrado) / activo | (3 + 5 − 4) / 1 de enero a noviembre; 3 / 1 en diciembre |
+| Liquidez | Fondos disponibles / depósitos de corto plazo | 11 / (2101 + 2102 + 210305 + 210310) |
+| ROA | Resultado anualizado / activo promedio | (5 − 4) × 12 / mes sobre el activo promedio desde diciembre anterior; en diciembre, sobre el activo de diciembre |
+
+Dos de estas fórmulas se apartan de la especificación inicial. El ROA sigue a la ficha de la SEPS en diciembre (activo de diciembre, sin promedio) para que sea comparable con los boletines. La solvencia suma el resultado del año de enero a noviembre, porque la cuenta de patrimonio no lo incluye hasta el cierre y la razón saltaría cada diciembre. Esta solvencia no es la oficial, que usa patrimonio técnico y requiere información que no es pública.
+
+Para segmento y sistema se usa la razón de sumas: suma de numeradores sobre suma de denominadores. Un indicador es nulo cuando su denominador es nulo, cero o negativo, y el ROA también lo es cuando falta algún mes del promedio (todo 2015 hasta noviembre y las entidades nuevas en su primer año).
+
+# Validación contra los boletines de la SEPS
+
+## Método
+
+Los boletines financieros mensuales de la SEPS publican, para cada segmento, la morosidad total, la liquidez y el ROA del total del segmento. Se tomaron 8 cortes (diciembre de 2020 a 2025, abril de 2021 y octubre de 2026) para los segmentos 1, 2 y 3 y las mutualistas: 96 valores, guardados en `dbt/seeds/validacion_boletines.csv`. Un test de dbt compara cada valor con `agg_indicadores_segmento_mes` y falla si la diferencia supera ±0,10 puntos porcentuales.
+
+Abril de 2021 se eligió a propósito: es el último mes con la segmentación del crédito anterior, así que pone a prueba las cuentas que dejaron de existir.
+
+## Resultados
+
+| Diferencia absoluta | Valores |
+|---|---|
+| Menos de 0,001 pp | 88 de 96 |
+| Menos de 0,01 pp | 91 de 96 |
+| Hasta 0,10 pp (tolerancia) | 95 de 96 |
+
+La morosidad y la liquidez coinciden con el boletín en todos los cortes salvo los dos explicados abajo. Sin la excepción documentada, la diferencia máxima es 0,015 pp.
+
+## Diferencias explicadas
+
+### Segmento 2, diciembre de 2021
+
+La liquidez propia es 0,42 pp mayor que la del boletín, la morosidad 0,06 pp menor y el ROA 0,05 pp mayor. El boletín incluye 47 entidades y la base publicada 46: falta la Cooperativa Armada Nacional, que aparece en noviembre de 2021 y en enero de 2022 pero no en diciembre. El boletín de ese mes es una versión actualizada ("act"), posterior a la base. Es una diferencia de la fuente y queda registrada como excepción en la seed.
+
+### Segmento 3, abril de 2021
+
+Diferencias de 0,003 a 0,015 pp. La base tiene 84 entidades y el boletín 83, probablemente por una entidad que reportó después de la publicación del boletín.
+
+### ROA de octubre de 2026
+
+Diferencias de 0,001 a 0,006 pp en los segmentos 1, 2 y 3. En 2026 cuatro entidades cambiaron de segmento. La SEPS promedia el activo total de cada segmento con su composición de cada mes; este proyecto promedia el activo de cada entidad y suma las entidades del segmento en el mes de corte. Con el método de la SEPS se reproduce el boletín exactamente (0,5109 %, 0,4374 % y 0,2002 %). Se mantiene el cálculo por entidad porque numerador y denominador se refieren siempre a las mismas entidades.
+
+## Conclusión
+
+Con estas tres explicaciones, el mapeo de cuentas y las fórmulas de la versión mínima reproducen los indicadores oficiales de la SEPS en los cuatro segmentos y en los dos periodos del catálogo de cuentas.
