@@ -7,43 +7,25 @@ subtitle: "¿Cómo cambió la composición del crédito y se relaciona con la mo
 from datetime import date
 
 import matplotlib.pyplot as plt
-import numpy as np
 import polars as pl
 import statsmodels.formula.api as smf
 from scipy import stats
 
 from comun import (
-    COLOR_SEGMENTO, COLOR_TEXTO, ETIQUETA_SEGMENTO, aplicar_estilo, escanear, formato_porcentaje,
-    leer, num, pct, tabla,
+    COLOR_SEGMENTO, COLOR_TEXTO, ETIQUETA_SEGMENTO, aplicar_estilo, composicion_credito, escanear,
+    figura_composicion, formato_porcentaje, guardar_resultados, leer, num, pct, tabla,
+    ultimo_anio_completo,
 )
 
 aplicar_estilo()
-volumen = leer("fct_volumen_credito")
-tipos = leer("dim_tipo_credito")
 entidades = leer("fct_indicadores_mensuales")
 segmento_de = leer("dim_segmento").select("segmento", "grupo_pares")
 
-GRUPOS = {"consumo": "Consumo", "microcredito": "Microcrédito"}
-# Crédito nuevo: cartera 14 (originales y novadas), sin diferimientos ni reprogramaciones.
-colocado = (
-    volumen.filter(pl.col("tipo_operacion").str.starts_with("CARTERA DE CREDITOS"))
-    .join(tipos, on="tipo_credito")
-    .with_columns(
-        anio=pl.col("fecha_corte").dt.year(),
-        grupo=pl.col("categoria").replace_strict(GRUPOS, default="Otros"),
-    )
-)
-# 2015 tiene montos en blanco y el año en curso está incompleto: la composición usa 2016 a 2025.
-composicion = (
-    colocado.filter(pl.col("anio").is_between(2016, 2025))
-    .group_by("anio", "grupo").agg(pl.col("monto_concedido").sum())
-    .with_columns(participacion=pl.col("monto_concedido") / pl.col("monto_concedido").sum().over("anio"))
-    .sort("anio", "grupo")
-)
+anio_final = ultimo_anio_completo()
+# 2015 tiene montos en blanco y el año en curso está incompleto: la composición va de 2016 al
+# último año completo.
+composicion = composicion_credito(2016, anio_final)
 
-
-def part(anio: int, grupo: str) -> str:
-    return pct(composicion.filter((pl.col("anio") == anio) & (pl.col("grupo") == grupo))["participacion"][0])
 ```
 
 ## Composición del crédito concedido
@@ -52,20 +34,7 @@ Volumen de crédito de la cartera 14 (créditos nuevos, originales y novados), p
 
 ```{python}
 #| fig-cap: "Participación de cada categoría en el monto concedido por año. Otros: productivo, inmobiliario, vivienda de interés social y público, y educativo."
-COLORES = {"Consumo": COLOR_SEGMENTO["SEGMENTO 1"], "Microcrédito": COLOR_SEGMENTO["SEGMENTO 2"], "Otros": COLOR_SEGMENTO["SEGMENTO 3"]}
-fig, ax = plt.subplots(figsize=(9, 4))
-anios = sorted(composicion["anio"].unique().to_list())
-base = np.zeros(len(anios))
-for grupo, color in COLORES.items():
-    valores = np.array([
-        composicion.filter((pl.col("anio") == a) & (pl.col("grupo") == grupo))["participacion"].sum() * 100 for a in anios
-    ])
-    ax.bar(anios, valores, bottom=base, color=color, edgecolor="white", linewidth=2, width=0.7, label=grupo)
-    base += valores
-ax.set_ylim(0, 100)
-formato_porcentaje(ax)
-ax.set_xticks(anios)
-ax.legend(ncols=3, loc="upper left", bbox_to_anchor=(0, 1.12))
+figura_composicion(composicion)
 plt.show()
 ```
 
@@ -81,10 +50,10 @@ tabla(
 ## H2. Más microcrédito, más morosidad, pero también más margen
 
 ```{python}
-# Corte transversal de 2025 por entidad: promedio anual (razón de sumas) de la mezcla de
+# Corte transversal del último año completo por entidad: promedio anual (razón de sumas) de la mezcla de
 # microcrédito y de la morosidad; margen = intereses ganados menos causados (51 − 41) del año
 # sobre el activo promedio del año.
-anio = 2025
+anio = anio_final
 anual = (
     entidades.filter(pl.col("fecha_corte").dt.year() == anio)
     .join(segmento_de, on="segmento")
@@ -93,8 +62,8 @@ anual = (
         (pl.col("mezcla_microcredito_numerador").sum() / pl.col("mezcla_microcredito_denominador").sum()).alias("microcredito"),
         (pl.col("morosidad_numerador").sum() / pl.col("morosidad_denominador").sum()).alias("morosidad"),
         pl.col("solvencia_denominador").mean().alias("activo_promedio"),
-        pl.col("grupo_pares").last(),
-        pl.col("segmento").last(),
+        pl.col("grupo_pares").sort_by("fecha_corte").last(),
+        pl.col("segmento").sort_by("fecha_corte").last(),
         pl.len().alias("meses"),
     )
     .filter(pl.col("meses") == 12)
@@ -123,7 +92,7 @@ mas_margen = reg_mar.params["microcredito"] > 0 and reg_mar.pvalues["microcredit
 ```
 
 ```{python}
-#| fig-cap: "Entidades en 2025: participación del microcrédito en la cartera frente a la morosidad y al margen de intereses."
+#| fig-cap: "Entidades en el último año completo: participación del microcrédito en la cartera frente a la morosidad y al margen de intereses."
 fig, (izq, der) = plt.subplots(1, 2, figsize=(10, 4), sharex=True)
 for segmento, color in COLOR_SEGMENTO.items():
     sub = corte.filter(pl.col("segmento") == segmento)
@@ -147,7 +116,7 @@ fig.tight_layout()
 plt.show()
 ```
 
-Con `{python} corte.height` entidades con los 12 meses de 2025:
+Con `{python} corte.height` entidades con los 12 meses de `{python} anio`:
 
 ```{python}
 tabla(
@@ -163,3 +132,24 @@ tabla(
 ```
 
 Resultado: `{python} "se acepta H2" if mas_morosidad and mas_margen else "se acepta en parte H2" if mas_morosidad or mas_margen else "se rechaza H2"`. Con el segmento controlado, cada punto adicional de microcrédito en la cartera `{python} "se asocia con " + num(reg_mor.params["microcredito"], 3) + " pp más de morosidad" if mas_morosidad else "no se asocia con más morosidad de forma significativa"` y `{python} "con " + num(reg_mar.params["microcredito"], 3) + " pp más de margen de intereses sobre el activo" if mas_margen else "no se asocia con más margen de forma significativa"`. Es una asociación de corte transversal, no un efecto causal.
+
+```{python}
+def rango(grupo: str) -> list[float]:
+    serie = composicion.filter(pl.col("grupo") == grupo)["participacion"]
+    return [serie.min(), serie.max()]
+
+
+guardar_resultados("p4", {
+    "anio_inicial": composicion["anio"].min(),
+    "anio_final": anio,
+    "rango_consumo": rango("Consumo"),
+    "rango_microcredito": rango("Microcrédito"),
+    "entidades": corte.height,
+    "coef_morosidad": reg_mor.params["microcredito"],
+    "p_morosidad": reg_mor.pvalues["microcredito"],
+    "coef_margen": reg_mar.params["microcredito"],
+    "p_margen": reg_mar.pvalues["microcredito"],
+    "mas_morosidad": mas_morosidad,
+    "mas_margen": mas_margen,
+})
+```

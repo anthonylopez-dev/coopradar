@@ -407,3 +407,25 @@ Contexto: la fase 10 pide los JSON finales para la web y el texto del caso de es
 Decisión: el texto del caso de estudio queda en `docs/caso_estudio.md`, listo para adaptarlo al portafolio. Los JSON de `exports/web` mantienen el formato inicial de la fase 8, que el pipeline actualiza cada mes, y se ajustan cuando se diseñe la web y se sepa qué gráficos van a usar.
 
 Descartado: rediseñar ahora los JSON para una web hipotética, porque el formato depende de la librería de gráficos y del diseño que se elijan.
+
+## 2026-12-15. RUC como clave de `dim_entidad` y rubro fuera de `dim_cuenta`
+
+Contexto: la sección 11 pedía una clave subrogada en `dim_entidad` y una columna `rubro` en `dim_cuenta`.
+
+Decisión: `dim_entidad` usa el RUC como clave. Es estable, lo traen todas las filas de la SEPS y los hechos ya lo usan, así que una clave subrogada sería una columna más que traducir en cada join. `dim_cuenta` no tiene `rubro` porque una cuenta puede pertenecer a varios rubros (56 de las 103 cuentas del mapeo; la 14, por ejemplo, entra en la cartera bruta y en la intermediación). La relación entre cuentas y rubros, con su signo y su vigencia, queda en `mapeo_cuentas.csv`.
+
+Descartado: una columna `rubro` con un solo valor por cuenta, que perdería información; una tabla puente cuenta-rubro como mart, que repetiría la seed sin uso en el dashboard ni en los análisis.
+
+## 2026-12-15. Cifras del informe desde los análisis
+
+Contexto: las cifras del texto del informe estaban escritas a mano, así que envejecían con cada mes nuevo. Al revisarlas, el rango del HHI ("entre 355 y 421") ya no coincidía con la serie (333 a 424).
+
+Decisión: cada análisis de `analisis/` guarda sus cifras clave en `data/resultados/pN.json` (no se versiona) y el informe las lee, junto con conteos que toma de la base y los marts. Las frases que dependen del resultado de una prueba (aceptar o rechazar una hipótesis, si el puntaje anticipa salidas) se escriben según ese resultado. El último año completo se calcula (`ultimo_anio_completo()`) en lugar de fijar 2025. `documentar` compila primero los análisis y después el informe. Los hechos históricos que no cambian con los meses nuevos (formatos de 2015 a 2023, el quiebre de enero de 2023, las diferencias explicadas de la validación) siguen escritos en el texto. Los gráficos que comparten el informe y los análisis están en `analisis/comun.py`.
+
+Descartado: recalcular las cifras dentro del informe, que duplicaría los análisis y podría dar resultados distintos a los suyos.
+
+## 2026-12-15. Orden de columnas en los análisis
+
+Contexto: al guardar los resultados de P2, dos compilaciones dieron H1 con signos opuestos. El código renombraba por posición las columnas de un `pivot` sobre la fecha, y ese orden depende del orden de las filas, que un `join` de Polars no garantiza: noviembre de 2022 y noviembre de 2023 podían quedar intercambiados, y con ellos el veredicto.
+
+Decisión: P2 une los dos cortes por nombre de columna, y P4 y P5 toman el segmento de cada entidad con `sort_by("fecha_corte").last()` en lugar de `last()` sin orden. Dos compilaciones seguidas de los análisis dan ahora resultados idénticos. El informe publicado antes de este cambio tenía el veredicto correcto (H1 rechazada).

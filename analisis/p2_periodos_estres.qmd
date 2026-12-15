@@ -13,8 +13,8 @@ import statsmodels.api as sm
 from scipy import stats
 
 from comun import (
-    COLOR_SEGMENTO, ETIQUETA_SEGMENTO, aplicar_estilo, eventos, formato_porcentaje, leer,
-    mes_anio, num, pct, razon, sombrear_eventos, sumar_meses, tabla,
+    COLOR_SEGMENTO, ETIQUETA_SEGMENTO, aplicar_estilo, eventos, formato_porcentaje,
+    guardar_resultados, leer, mes_anio, num, pct, razon, sombrear_eventos, sumar_meses, tabla,
 )
 
 aplicar_estilo()
@@ -85,13 +85,16 @@ tabla_indicador("liquidez")
 ```{python}
 # Cambio de la morosidad de cada entidad entre noviembre de 2022 y noviembre de 2023: meses iguales,
 # sin el efecto de diciembre. Solo entidades presentes en los dos meses.
-cambio_h1 = (
-    entidades.filter(pl.col("fecha_corte").is_in([date(2022, 11, 30), date(2023, 11, 30)]))
-    .join(segmento_de, on="segmento")
-    .pivot(on="fecha_corte", index="ruc", values=["morosidad", "grupo_pares"], aggregate_function="first")
-    .drop_nulls()
-)
-cambio_h1.columns = ["ruc", "m22", "m23", "grupo22", "grupo23"]
+def corte_h1(fecha: date, sufijo: str) -> pl.DataFrame:
+    return (
+        entidades.filter(pl.col("fecha_corte") == fecha)
+        .join(segmento_de, on="segmento")
+        .select("ruc", pl.col("morosidad").alias(f"m{sufijo}"), pl.col("grupo_pares").alias(f"grupo{sufijo}"))
+    )
+
+
+# Columnas por nombre: un pivot ordena las fechas según el orden de las filas, que el join no fija.
+cambio_h1 = corte_h1(date(2022, 11, 30), "22").join(corte_h1(date(2023, 11, 30), "23"), on="ruc").drop_nulls()
 cambio_h1 = cambio_h1.filter(pl.col("grupo22") == pl.col("grupo23")).with_columns(
     cambio=(pl.col("m23") - pl.col("m22")) * 100
 )
@@ -186,3 +189,40 @@ tabla(
 R² = `{python} num(modelo.rsquared, 2)`. Durante la pandemia el nivel de la morosidad cambia `{python} num(coef["pandemia"], 2)` pp frente a la tendencia (p = `{python} num(pval["pandemia"], 3)`); después de la pandemia, `{python} num(coef["post_pandemia"], 2)` pp (p = `{python} num(pval["post_pandemia"], 3)`), sin contar el quiebre de 2023 (`{python} num(coef["quiebre_2023"], 2)` pp). La cobertura de la cartera improductiva pasa de `{python} cobertura_pre` en los 12 meses previos a la pandemia a `{python} cobertura_pan` durante ella.
 
 Resultado: `{python} ("se acepta H5" if efecto_pandemia_bajo and rebote else "se acepta en parte H5" if efecto_pandemia_bajo or rebote else "se rechaza H5")`. `{python} "La morosidad no subió durante la pandemia pese al choque económico" if efecto_pandemia_bajo else "La morosidad subió durante la pandemia"`, `{python} "y después hubo un rebote significativo, adicional al quiebre de 2023" if rebote else "y después de la pandemia no hay un rebote significativo una vez descontado el quiebre de enero de 2023"`. El modelo es descriptivo: no aísla el efecto de los diferimientos de otros cambios del periodo.
+
+```{python}
+def roa_tramo(evento: str, tramo: str, segmento: str) -> float:
+    fila = comparacion.filter(
+        (pl.col("Evento") == evento) & (pl.col("Tramo") == tramo) & (pl.col("segmento") == segmento)
+    )
+    return fila["roa"][0]
+
+
+crisis = comparacion.filter((pl.col("Evento") == "Crisis energética") & (pl.col("Tramo") == "Durante"))
+maximo_liquidez = sistema.sort("liquidez", descending=True).row(0, named=True)
+guardar_resultados("p2", {
+    "roa_segmento_1_antes_pandemia": roa_tramo("Pandemia", "Antes (12 meses)", "SEGMENTO 1"),
+    "roa_segmento_1_durante_pandemia": roa_tramo("Pandemia", "Durante", "SEGMENTO 1"),
+    "segmentos_roa_negativo_crisis": [
+        ETIQUETA_SEGMENTO[s] for s in crisis.filter(pl.col("roa") < 0)["segmento"].sort()
+    ],
+    "fecha_maxima_liquidez": maximo_liquidez["fecha_corte"],
+    "maxima_liquidez": maximo_liquidez["liquidez"],
+    "h1": {
+        "aceptada": h1_aceptada,
+        "kruskal_p": kw.pvalue,
+        "medianas": dict(zip(resumen_h1["Grupo de pares"], resumen_h1["Mediana del cambio (pp)"])),
+        "grupo_menor_alza": resumen_h1.sort("Mediana del cambio (pp)")["Grupo de pares"][0],
+    },
+    "h5": {
+        "efecto_pandemia_bajo": efecto_pandemia_bajo,
+        "rebote": rebote,
+        "coef_pandemia": coef["pandemia"],
+        "p_pandemia": pval["pandemia"],
+        "coef_post_pandemia": coef["post_pandemia"],
+        "p_post_pandemia": pval["post_pandemia"],
+        "cobertura_antes": razon(sistema, "cobertura", sumar_meses(pandemia["desde"], -12), sumar_meses(pandemia["desde"], -1)),
+        "cobertura_durante": razon(sistema, "cobertura", pandemia["desde"], pandemia["hasta"]),
+    },
+})
+```

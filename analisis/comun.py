@@ -1,16 +1,20 @@
-"""Lectura de marts, paleta y estilo de gráficos compartidos por los análisis."""
+"""Lectura de marts, paleta, estilo y gráficos compartidos por los análisis y el informe, y
+resultados de cada análisis para que el informe los cite."""
 
 import calendar
+import json
 from datetime import date
-from pathlib import Path
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+import numpy as np
 import polars as pl
 
 from coopradar import config
 
 DIR_MARTS = config.DIR_DATOS / "marts"
+# Cifras clave de cada análisis (no se versionan); el informe las lee en vez de recalcularlas.
+DIR_RESULTADOS = config.DIR_DATOS / "resultados"
 
 # Paleta validada (dataviz, todos los pares, superficie blanca): esmeralda, naranja y azul para
 # los segmentos 1, 2 y 3; gris neutro para las mutualistas, que se rotulan siempre.
@@ -26,12 +30,9 @@ ETIQUETA_SEGMENTO = {
     "SEGMENTO 3": "Segmento 3",
     "SEGMENTO 1 MUTUALISTA": "Mutualistas",
 }
-COLOR_SISTEMA = "#00876c"
 COLOR_TEXTO = "#191919"
 COLOR_TEXTO_SECUNDARIO = "#666666"
 COLOR_EVENTO = "#efefef"
-# Estados del semáforo (paleta de estado fija; siempre con etiqueta).
-COLOR_SEMAFORO = {"verde": "#0aac23", "amarillo": "#fbb315", "rojo": "#dc3c3d"}
 
 
 def leer(tabla: str) -> pl.DataFrame:
@@ -217,5 +218,120 @@ def formato_porcentaje(ax: plt.Axes, eje: str = "y") -> None:
     (ax.yaxis if eje == "y" else ax.xaxis).set_major_formatter(formato)
 
 
-def ruta_relativa(ruta: Path) -> str:
-    return ruta.relative_to(config.RAIZ).as_posix()
+def ultimo_anio_completo() -> int:
+    """Último año con diciembre publicado, es decir, con sus 12 meses."""
+    return int(leer("dim_tiempo").filter(pl.col("mes") == 12)["anio"].max())
+
+
+def _a_json(valor: object) -> object:
+    if isinstance(valor, np.generic):
+        return valor.item()
+    if isinstance(valor, date):
+        return valor.isoformat()
+    raise TypeError(f"{type(valor).__name__} no se puede guardar como resultado")
+
+
+def guardar_resultados(nombre: str, valores: dict) -> None:
+    """Guarda las cifras clave de un análisis para que el informe las cite."""
+    DIR_RESULTADOS.mkdir(parents=True, exist_ok=True)
+    texto = json.dumps(valores, default=_a_json, ensure_ascii=False, indent=1)
+    (DIR_RESULTADOS / f"{nombre}.json").write_text(texto, encoding="utf-8")
+
+
+def leer_resultados(nombre: str) -> dict:
+    ruta = DIR_RESULTADOS / f"{nombre}.json"
+    if not ruta.exists():
+        raise FileNotFoundError(f"{ruta} no existe: ejecuta `quarto render analisis` antes")
+    return json.loads(ruta.read_text(encoding="utf-8"))
+
+
+def figura_series_segmento(
+    segmentos: pl.DataFrame, indicadores: dict[str, str], alto_fila: float = 3.1
+) -> plt.Figure:
+    """Una fila por indicador, una línea por segmento y los periodos de estrés sombreados."""
+    periodos = eventos()
+    fig, ejes = plt.subplots(
+        len(indicadores), 1, figsize=(9, alto_fila * len(indicadores)), sharex=True
+    )
+    for n, (eje, (indicador, nombre)) in enumerate(zip(ejes, indicadores.items(), strict=True)):
+        sombrear_eventos(eje, periodos, rotular=n == 0)
+        lineas_por_segmento(eje, segmentos, indicador)
+        eje.set_title(nombre, loc="left", fontsize=11, pad=28 if n == 0 else 8)
+    fig.tight_layout()
+    return fig
+
+
+def figura_concentracion(sistema: pl.DataFrame) -> plt.Figure:
+    """HHI sobre activo y participación de las 5 y 10 mayores del sistema."""
+    fig, (izq, der) = plt.subplots(1, 2, figsize=(10, 3.8))
+    izq.plot(sistema["fecha_corte"], sistema["hhi_activo"], color=COLOR_SEGMENTO["SEGMENTO 1"])
+    izq.set_title("HHI sobre activo", loc="left")
+    finales = []
+    for columna, color, nombre in [
+        ("participacion_top5_activo", COLOR_SEGMENTO["SEGMENTO 1"], "5 mayores"),
+        ("participacion_top10_activo", COLOR_SEGMENTO["SEGMENTO 3"], "10 mayores"),
+    ]:
+        der.plot(sistema["fecha_corte"], sistema[columna] * 100, color=color)
+        finales.append((sistema[columna][-1] * 100, nombre, sistema["fecha_corte"][-1]))
+    formato_porcentaje(der)
+    rotular_finales(der, finales)
+    der.set_title("Participación en el activo", loc="left")
+    fig.tight_layout()
+    return fig
+
+
+GRUPOS_CREDITO = {"consumo": "Consumo", "microcredito": "Microcrédito"}
+COLOR_GRUPO_CREDITO = {
+    "Consumo": COLOR_SEGMENTO["SEGMENTO 1"],
+    "Microcrédito": COLOR_SEGMENTO["SEGMENTO 2"],
+    "Otros": COLOR_SEGMENTO["SEGMENTO 3"],
+}
+
+
+def composicion_credito(desde: int, hasta: int) -> pl.DataFrame:
+    """Participación de consumo, microcrédito y otros en el monto concedido por año. Solo crédito
+    nuevo: cartera 14 (originales y novadas), sin diferimientos ni reprogramaciones."""
+    return (
+        leer("fct_volumen_credito")
+        .filter(pl.col("tipo_operacion").str.starts_with("CARTERA DE CREDITOS"))
+        .join(leer("dim_tipo_credito"), on="tipo_credito")
+        .with_columns(
+            anio=pl.col("fecha_corte").dt.year(),
+            grupo=pl.col("categoria").replace_strict(GRUPOS_CREDITO, default="Otros"),
+        )
+        .filter(pl.col("anio").is_between(desde, hasta))
+        .group_by("anio", "grupo")
+        .agg(pl.col("monto_concedido").sum())
+        .with_columns(
+            participacion=pl.col("monto_concedido") / pl.col("monto_concedido").sum().over("anio")
+        )
+        .sort("anio", "grupo")
+    )
+
+
+def figura_composicion(composicion: pl.DataFrame) -> plt.Figure:
+    """Barras apiladas de la composición del crédito concedido por año."""
+    anios = sorted(composicion["anio"].unique().to_list())
+    fig, ax = plt.subplots(figsize=(9, 4))
+    base = np.zeros(len(anios))
+    for grupo, color in COLOR_GRUPO_CREDITO.items():
+        por_anio = dict(
+            composicion.filter(pl.col("grupo") == grupo).select("anio", "participacion").iter_rows()
+        )
+        valores = np.array([por_anio.get(a, 0.0) * 100 for a in anios])
+        ax.bar(
+            anios,
+            valores,
+            bottom=base,
+            color=color,
+            edgecolor="white",
+            linewidth=2,
+            width=0.7,
+            label=grupo,
+        )
+        base += valores
+    ax.set_ylim(0, 100)
+    formato_porcentaje(ax)
+    ax.set_xticks(anios)
+    ax.legend(ncols=3, loc="upper left", bbox_to_anchor=(0, 1.12))
+    return fig

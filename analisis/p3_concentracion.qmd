@@ -13,8 +13,8 @@ import statsmodels.api as sm
 from scipy import stats
 
 from comun import (
-    COLOR_SEGMENTO, COLOR_TEXTO, aplicar_estilo, formato_porcentaje, leer, mes_anio, num, pct,
-    rotular_finales, tabla,
+    aplicar_estilo, figura_concentracion, guardar_resultados, leer, mes_anio, num, pct, tabla,
+    ultimo_anio_completo,
 )
 
 aplicar_estilo()
@@ -35,21 +35,7 @@ El índice de Herfindahl-Hirschman (HHI) suma las participaciones de cada entida
 
 ```{python}
 #| fig-cap: "Concentración del sistema sobre activo. Izquierda: HHI. Derecha: participación de las 5 y las 10 entidades con más activo."
-fig, (izq, der) = plt.subplots(1, 2, figsize=(10, 3.8))
-izq.plot(sistema["fecha_corte"], sistema["hhi_activo"], color=COLOR_SEGMENTO["SEGMENTO 1"])
-izq.set_title("HHI sobre activo", loc="left")
-for columna, color, nombre in [
-    ("participacion_top5_activo", COLOR_SEGMENTO["SEGMENTO 1"], "5 mayores"),
-    ("participacion_top10_activo", COLOR_SEGMENTO["SEGMENTO 3"], "10 mayores"),
-]:
-    der.plot(sistema["fecha_corte"], sistema[columna] * 100, color=color)
-formato_porcentaje(der)
-rotular_finales(der, [
-    (sistema["participacion_top5_activo"][-1] * 100, "5 mayores", sistema["fecha_corte"][-1]),
-    (sistema["participacion_top10_activo"][-1] * 100, "10 mayores", sistema["fecha_corte"][-1]),
-])
-der.set_title("Participación en el activo", loc="left")
-fig.tight_layout()
+figura_concentracion(sistema)
 plt.show()
 ```
 
@@ -76,21 +62,23 @@ tendencia = sm.OLS(diciembres["hhi_activo"].to_numpy(), sm.add_constant(x)).fit(
 pendiente, p_pendiente = tendencia.params[1], tendencia.pvalues[1]
 pico = diciembres.sort("hhi_activo", descending=True).row(0, named=True)
 
-# Crecimiento anual compuesto del activo entre dic. 2015 y dic. 2025, por cuartil de tamaño inicial.
+# Crecimiento anual compuesto del activo entre dic. 2015 y el último diciembre, por cuartil de
+# tamaño inicial.
 # Solo entidades presentes en los dos cortes (las que salieron no tienen crecimiento medible).
 activo = entidades.select("ruc", "fecha_corte", pl.col("solvencia_denominador").alias("activo"))
-inicio, fin = date(2015, 12, 31), date(2025, 12, 31)
+inicio, fin = date(2015, 12, 31), date(ultimo_anio_completo(), 12, 31)
+anios = fin.year - inicio.year
 crecimiento = (
     activo.filter(pl.col("fecha_corte") == inicio).join(
         activo.filter(pl.col("fecha_corte") == fin), on="ruc", suffix="_fin"
     )
-    .with_columns(cagr=(pl.col("activo_fin") / pl.col("activo")) ** (1 / 10) - 1)
+    .with_columns(cagr=(pl.col("activo_fin") / pl.col("activo")) ** (1 / anios) - 1)
     .with_columns(cuartil=pl.col("activo").qcut(4, labels=["Q1 (menores)", "Q2", "Q3", "Q4 (mayores)"]))
 )
 por_cuartil = (
     crecimiento.group_by("cuartil")
     .agg(pl.len().alias("Entidades"), pl.col("cagr").median().alias("mediana"),
-         (pl.col("activo_fin").sum() / pl.col("activo").sum()) ** (1 / 10) - 1)
+         (pl.col("activo_fin").sum() / pl.col("activo").sum()) ** (1 / anios) - 1)
     .sort("cuartil")
 )
 por_cuartil.columns = ["Cuartil de activo en 2015", "Entidades", "Crecimiento anual mediano (%)", "Crecimiento anual del conjunto (%)"]
@@ -101,12 +89,32 @@ sube_concentracion = pendiente > 0 and p_pendiente < 0.05
 grandes_mas_rapido = rho.statistic > 0 and rho.pvalue < 0.05
 h3_aceptada = sube_concentracion and grandes_mas_rapido
 entidades_pico = pico["entidades"]
-entidades_2025 = diciembres.filter(pl.col("fecha_corte") == fin)["entidades"][0]
+entidades_fin = diciembres.filter(pl.col("fecha_corte") == fin)["entidades"][0]
 tabla(por_cuartil.with_columns(pl.col("Crecimiento anual mediano (%)") * 100, pl.col("Crecimiento anual del conjunto (%)") * 100).with_columns(pl.col("Cuartil de activo en 2015").cast(pl.String)), decimales=1)
 ```
 
-El HHI sobre activo llega a su máximo en diciembre de `{python} pico["fecha_corte"].year` (`{python} num(pico["hhi_activo"], 0)`) y en diciembre de 2025 está en `{python} num(diciembres.filter(pl.col("fecha_corte") == fin)["hhi_activo"][0], 0)`. La tendencia lineal de los diciembres de 2015 a `{python} diciembres["fecha_corte"][-1].year` es de `{python} num(pendiente, 1)` puntos por año (p = `{python} num(p_pendiente, 3)`). Las 5 mayores tenían el `{python} pct(en(date(2019, 12, 31), "participacion_top5_activo"))` del activo en 2019 y el `{python} pct(en(fin, "participacion_top5_activo"))` en 2025.
+El HHI sobre activo llega a su máximo en diciembre de `{python} pico["fecha_corte"].year` (`{python} num(pico["hhi_activo"], 0)`) y en diciembre de `{python} fin.year` está en `{python} num(diciembres.filter(pl.col("fecha_corte") == fin)["hhi_activo"][0], 0)`. La tendencia lineal de los diciembres de 2015 a `{python} diciembres["fecha_corte"][-1].year` es de `{python} num(pendiente, 1)` puntos por año (p = `{python} num(p_pendiente, 3)`). Las 5 mayores tenían el `{python} pct(en(date(2019, 12, 31), "participacion_top5_activo"))` del activo en 2019 y el `{python} pct(en(fin, "participacion_top5_activo"))` en `{python} fin.year`.
 
-Entre las `{python} crecimiento.height` entidades presentes en 2015 y en 2025, la correlación de Spearman entre el activo inicial y el crecimiento anual es `{python} num(rho.statistic, 2)` (p = `{python} num(rho.pvalue, 3)`); Kruskal-Wallis entre cuartiles, p = `{python} num(kw.pvalue, 3)`. Otras `{python} salidas` entidades de 2015 ya no reportan en 2025, por fusión, liquidación o cambio de segmento fuera del alcance.
+Entre las `{python} crecimiento.height` entidades presentes en 2015 y en `{python} fin.year`, la correlación de Spearman entre el activo inicial y el crecimiento anual es `{python} num(rho.statistic, 2)` (p = `{python} num(rho.pvalue, 3)`); Kruskal-Wallis entre cuartiles, p = `{python} num(kw.pvalue, 3)`. Otras `{python} salidas` entidades de 2015 ya no reportan en `{python} fin.year`, por fusión, liquidación o cambio de segmento fuera del alcance.
 
-Resultado: `{python} "se acepta H3" if h3_aceptada else "se rechaza H3"`. `{python} "La concentración tiene una tendencia creciente significativa" if sube_concentracion else "La concentración no tiene una tendencia creciente significativa"` y `{python} "las entidades más grandes en 2015 crecieron más rápido que las demás" if grandes_mas_rapido else "las entidades más grandes en 2015 no crecieron más rápido que las demás"`. `{python} f"El HHI sube hasta {pico['fecha_corte'].year} y después baja, mientras el número de entidades pasa de {entidades_pico} a {entidades_2025}." if pico["fecha_corte"].year < 2025 else ""`
+Resultado: `{python} "se acepta H3" if h3_aceptada else "se rechaza H3"`. `{python} "La concentración tiene una tendencia creciente significativa" if sube_concentracion else "La concentración no tiene una tendencia creciente significativa"` y `{python} "las entidades más grandes en 2015 crecieron más rápido que las demás" if grandes_mas_rapido else "las entidades más grandes en 2015 no crecieron más rápido que las demás"`. `{python} f"El HHI sube hasta {pico['fecha_corte'].year} y después baja, mientras el número de entidades pasa de {entidades_pico} a {entidades_fin}." if pico["fecha_corte"].year < fin.year else ""`
+
+```{python}
+guardar_resultados("p3", {
+    "anio_final": fin.year,
+    "hhi_minimo": sistema["hhi_activo"].min(),
+    "hhi_maximo": sistema["hhi_activo"].max(),
+    "anio_pico": pico["fecha_corte"].year,
+    "entidades_pico": entidades_pico,
+    "entidades_final": entidades_fin,
+    "top5_2019": en(date(2019, 12, 31), "participacion_top5_activo"),
+    "top5_final": en(fin, "participacion_top5_activo"),
+    "pendiente_hhi": pendiente,
+    "p_pendiente": p_pendiente,
+    "spearman_crecimiento": rho.statistic,
+    "p_spearman": rho.pvalue,
+    "sube_concentracion": sube_concentracion,
+    "grandes_mas_rapido": grandes_mas_rapido,
+    "aceptada": h3_aceptada,
+})
+```

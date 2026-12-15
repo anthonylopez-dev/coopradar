@@ -2,18 +2,20 @@
 title: "Coop Radar: informe técnico"
 subtitle: "Salud financiera y riesgo de las cooperativas de ahorro y crédito del Ecuador"
 author: "Anthony López"
-date: 2026-12-15
+date: today
 date-format: long
 ---
 
 ```{python}
 #| include: false
 import sys
+from datetime import date
 from pathlib import Path
 
 RAIZ = Path.cwd().parent
 sys.path.insert(0, str(RAIZ / "analisis"))
 
+import duckdb
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
@@ -21,32 +23,158 @@ import yaml
 from IPython.display import Markdown
 
 from comun import (
-    COLOR_SEGMENTO, COLOR_TEXTO, DIR_MARTS, ETIQUETA_SEGMENTO, aplicar_estilo, eventos,
-    formato_porcentaje, leer, lineas_por_segmento, mes_anio, num, rotular_finales,
-    sombrear_eventos,
+    COLOR_SEGMENTO, COLOR_TEXTO, DIR_MARTS, ETIQUETA_SEGMENTO, aplicar_estilo, composicion_credito,
+    figura_composicion, figura_concentracion, figura_series_segmento, formato_porcentaje, leer,
+    leer_resultados, mes_anio, num, pct,
 )
+from coopradar import config
 
 aplicar_estilo()
 segmentos = leer("agg_indicadores_segmento_mes")
 ultimo = segmentos["fecha_corte"].max()
+
+# Cifras de los análisis de analisis/ (quarto render analisis las guarda en data/resultados).
+p1, p2, p3, p4, p5, p6, p7 = (leer_resultados(f"p{n}") for n in range(1, 8))
+anio_final = p1["anio_final"]
+s19, sfin = p1["sistema"]["2019"], p1["sistema"][str(anio_final)]
+
+
+def pp(valor: float, decimales: int = 1) -> str:
+    """Cambio en puntos porcentuales con signo."""
+    return ("+" if valor > 0 else "") + num(valor, decimales).replace("-", "−") + " pp"
+
+
+def valor_p(p: float) -> str:
+    return "p < 0,001" if p < 0.001 else f"p = {num(p, 3)}"
+
+
+def con_signo(valor: float, decimales: int) -> str:
+    return num(valor, decimales).replace("-", "−")
+
+
+def lista(elementos: list[str]) -> str:
+    if len(elementos) <= 1:
+        return "".join(elementos)
+    return ", ".join(elementos[:-1]) + " y " + elementos[-1]
+
+
+def veredicto(completa: bool, parcial: bool = False) -> str:
+    return "Se acepta" if completa else "Se acepta en parte" if parcial else "Se rechaza"
+
+
+veredictos = {
+    "H1": veredicto(p2["h1"]["aceptada"]),
+    "H2": veredicto(p4["mas_morosidad"] and p4["mas_margen"], p4["mas_morosidad"] or p4["mas_margen"]),
+    "H3": veredicto(p3["aceptada"]),
+    "H4": veredicto(p5["roa_ok"] and p5["solvencia_ok"], p5["roa_ok"] or p5["solvencia_ok"]),
+    "H5": veredicto(
+        p2["h5"]["efecto_pandemia_bajo"] and p2["h5"]["rebote"],
+        p2["h5"]["efecto_pandemia_bajo"] or p2["h5"]["rebote"],
+    ),
+}
+aceptadas = [h for h, v in veredictos.items() if v == "Se acepta"]
+parciales = [h for h, v in veredictos.items() if v == "Se acepta en parte"]
+rechazadas = [h for h, v in veredictos.items() if v == "Se rechaza"]
+balance_hipotesis = "; ".join(
+    texto
+    for texto in [
+        f"se aceptan {lista(aceptadas)}" if aceptadas else "",
+        f"se aceptan en parte {lista(parciales)}" if parciales else "",
+        f"se rechazan {lista(rechazadas)}" if rechazadas else "",
+    ]
+    if texto
+)
+
+# Volumen de los datos, desde la base y los marts.
+with duckdb.connect(str(config.RUTA_DB), read_only=True) as con:
+    archivos_ef, bytes_ef = con.execute(
+        "select count(*), sum(bytes) from raw.manifiesto_archivos where base = 'estados_financieros'"
+    ).fetchone()
+    filas_ef = con.execute("select count(*) from raw.estados_financieros").fetchone()[0]
+    filas_vc = con.execute("select count(*) from raw.volumen_credito").fetchone()[0]
+meses = leer("dim_tiempo").height
+entidades_total = leer("dim_entidad").height
+entidad_mes = leer("fct_indicadores_mensuales").height
+fechas_vc = leer("fct_volumen_credito")["fecha_corte"]
+
+# Validación contra los boletines: la misma comparación que el test de dbt, en puntos porcentuales.
+INDICADORES_BOLETIN = ["morosidad", "cobertura", "liquidez", "roa", "roe", "eficiencia", "intermediacion"]
+validacion = (
+    pl.read_csv(RAIZ / "dbt" / "seeds" / "validacion_boletines.csv", try_parse_dates=True)
+    .join(
+        segmentos.unpivot(
+            index=["fecha_corte", "segmento"], on=INDICADORES_BOLETIN,
+            variable_name="indicador", value_name="valor_propio",
+        ),
+        on=["fecha_corte", "segmento", "indicador"],
+        how="left",
+    )
+    .with_columns(diferencia=(pl.col("valor_propio") - pl.col("valor_boletin")).abs() * 100)
+)
+n_validacion = validacion.height
+cortes_validacion = validacion["fecha_corte"].n_unique()
+n_milesima = (validacion["diferencia"] < 0.001).sum()
+n_centesima = (validacion["diferencia"] < 0.01).sum()
+n_tolerancia = (validacion["diferencia"] <= 0.10).sum()
+fuera_tolerancia = n_validacion - n_tolerancia
+maximo_sin_excepciones = validacion.filter(pl.col("excepcion").is_null())["diferencia"].max()
+
+# Frases que dependen del resultado de cada prueba.
+microcredito = (
+    "más microcrédito se asocia con más morosidad" if p4["mas_morosidad"]
+    else "más microcrédito no se asocia con más morosidad de forma significativa"
+) + (
+    " y también con más margen de intereses" if p4["mas_margen"]
+    else ", ni con más margen de intereses"
+)
+camel_salidas = (
+    "El puntaje tipo CAMEL del proyecto anticipa salidas del sistema" if p7["anticipa_salidas"]
+    else "El puntaje tipo CAMEL del proyecto no anticipa salidas del sistema de forma significativa"
+)
+negativos_severo = (
+    "ninguna quedaría" if p7["patrimonio_negativo_severo"] == 0
+    else f"{p7['patrimonio_negativo_severo']} quedarían"
+)
+def grupo(etiqueta: str) -> str:
+    """"Segmento 2" -> "el segmento 2"; "Mutualistas" -> "las mutualistas"."""
+    etiqueta = etiqueta.split(" (")[0]
+    return "las mutualistas" if etiqueta == "Mutualistas" else "el " + etiqueta.lower()
+
+
+crisis_negativos = (
+    f"el ROA promedio fue negativo en {lista([grupo(s) for s in p2['segmentos_roa_negativo_crisis']])}"
+    if p2["segmentos_roa_negativo_crisis"] else "ningún segmento tuvo ROA promedio negativo"
+)
+eficiencia_h4 = (
+    "Las entidades más eficientes tienen mejor ROA y mejor solvencia (H4)"
+    if p5["roa_ok"] and p5["solvencia_ok"]
+    else "La relación entre eficiencia, ROA y solvencia es parcial (H4)"
+)
+camel_evidencia = (
+    "En este periodo las entidades que salieron del sistema ya tenían un puntaje peor que sus pares un año antes"
+    if p7["anticipa_salidas"]
+    else "En este periodo el puntaje no distinguió con claridad a las entidades que salieron del sistema"
+)
+h1_medianas = list(p2["h1"]["medianas"].values())
+peor = p5["peor"]
 ```
 
-Con datos de febrero de 2015 a `{python} mes_anio(ultimo)`. Los gráficos se generan desde los marts del pipeline cada vez que se compila el informe. El detalle de cada análisis, con sus pruebas, está en la carpeta `analisis/` del repositorio.
+Con datos de febrero de 2015 a `{python} mes_anio(ultimo)`. Las cifras y los gráficos se calculan desde los marts del pipeline cada vez que se compila el informe. El detalle de cada análisis, con sus pruebas, está en la carpeta `analisis/` del repositorio.
 
 # Resumen ejecutivo
 
-Coop Radar descarga cada mes las bases públicas de la Superintendencia de Economía Popular y Solidaria (SEPS) y calcula, desde los saldos contables, 17 indicadores financieros y de riesgo para cada cooperativa de ahorro y crédito de los segmentos 1, 2 y 3 y para las mutualistas: 242 entidades en 141 meses, a partir de 33 millones de saldos. Los indicadores por segmento reproducen los boletines de la SEPS: 217 de 224 valores comparados quedan a menos de 0,10 puntos porcentuales, y los 7 restantes tienen una explicación en la fuente.
+Coop Radar descarga cada mes las bases públicas de la Superintendencia de Economía Popular y Solidaria (SEPS) y calcula, desde los saldos contables, 17 indicadores financieros y de riesgo para cada cooperativa de ahorro y crédito de los segmentos 1, 2 y 3 y para las mutualistas: `{python} entidades_total` entidades en `{python} meses` meses, a partir de `{python} num(filas_ef / 1e6, 0)` millones de saldos. Los indicadores por segmento reproducen los boletines de la SEPS: `{python} n_tolerancia` de `{python} n_validacion` valores comparados quedan a menos de 0,10 puntos porcentuales, y los `{python} fuera_tolerancia` restantes tienen una explicación en la fuente.
 
 Lo que muestran los datos:
 
-- La salud del sistema se deterioró entre 2019 y 2025. La morosidad promedio pasó de 4,2 % a 8,2 %, el ROA de 1,33 % a 0,41 % y la solvencia aproximada de 14,7 % a 12,0 %. Los gastos de operación, que equivalían al 78 % del margen financiero neto, ya lo igualan.
-- La liquidez va en sentido contrario: subió de 20,4 % a 37,5 % y está en máximos de la serie.
-- El sistema es poco concentrado y cada vez menos. El HHI sobre activo nunca superó 421 y baja desde 2019, mientras el número de entidades creció de 159 a 208.
-- Las cooperativas con más microcrédito tienen más morosidad, pero también más margen de intereses.
-- El puntaje tipo CAMEL del proyecto anticipa salidas del sistema: un año antes de dejar de reportar, las entidades que salieron estaban en el percentil 0,96 de su grupo de pares.
-- En octubre de 2026, 26 de 206 entidades tienen 3 o más indicadores en rojo frente a sus pares. Si la morosidad subiera 5 puntos y esa cartera se perdiera, ninguna quedaría con patrimonio negativo, pero 114 (55 %) caerían por debajo del percentil 10 histórico de solvencia de su segmento.
+- Entre 2019 y `{python} anio_final`, la morosidad promedio del sistema pasó de `{python} pct(s19["morosidad"])` a `{python} pct(sfin["morosidad"])`, el ROA de `{python} pct(s19["roa"], 2)` a `{python} pct(sfin["roa"], 2)` y la solvencia aproximada de `{python} pct(s19["solvencia"])` a `{python} pct(sfin["solvencia"])`. Los gastos de operación pasaron de equivaler al `{python} pct(s19["eficiencia"], 0)` del margen financiero neto al `{python} pct(sfin["eficiencia"], 0)`.
+- En el mismo periodo la liquidez pasó de `{python} pct(s19["liquidez"])` a `{python} pct(sfin["liquidez"])`, con su máximo mensual en `{python} mes_anio(date.fromisoformat(p2["fecha_maxima_liquidez"]))`.
+- El HHI sobre activo estuvo entre `{python} num(p3["hhi_minimo"], 0)` y `{python} num(p3["hhi_maximo"], 0)`, lejos del umbral de concentración de 1500, y el número de entidades pasó de `{python} p3["entidades_pico"]` en `{python} p3["anio_pico"]` a `{python} p3["entidades_final"]` en `{python} p3["anio_final"]`.
+- Entre entidades, `{python} microcredito`.
+- `{python} camel_salidas`: un año antes de dejar de reportar, las entidades que salieron estaban en el percentil `{python} num(p7["percentil_camel_salidas"], 2)` de su grupo de pares.
+- En `{python} mes_anio(date.fromisoformat(p7["ultimo"]))`, `{python} p7["con_senal"]` de `{python} p7["entidades"]` entidades tienen 3 o más indicadores en rojo frente a sus pares. Si la morosidad subiera 5 puntos y esa cartera se perdiera, `{python} negativos_severo` con patrimonio negativo, y `{python} p7["bajo_p10_severo"]` (`{python} pct(p7["bajo_p10_severo"] / p7["entidades_severo"], 0)`) caerían por debajo del percentil 10 histórico de solvencia de su segmento.
 
-De las cinco hipótesis iniciales se aceptan dos (H2 y H4), una en parte (H5) y se rechazan dos (H1 y H3).
+De las cinco hipótesis iniciales, `{python} balance_hipotesis`.
 
 # Contexto y planteamiento del problema
 
@@ -78,14 +206,14 @@ Antes de ver los datos se plantearon cinco hipótesis (H1 a H5), que se contrast
 
 Los datos son la base mensual de estados financieros que la SEPS publica en su portal estadístico. Cubre las cooperativas de ahorro y crédito de los segmentos 1, 2 y 3 y las asociaciones mutualistas, con el saldo en dólares de cada cuenta del Catálogo Único de Cuentas para cada entidad y mes.
 
-La SEPS publica un archivo comprimido por año, que acumula los meses del año en curso. El histórico completo son 10 archivos (286 MB comprimidos) y, una vez cargado, suma 32 959 477 filas: de febrero de 2015 a octubre de 2026, 141 meses y 242 entidades distintas.
+La SEPS publica un archivo comprimido por año, que acumula los meses del año en curso. El histórico completo son `{python} archivos_ef` archivos (`{python} num(bytes_ef / 1e6, 0)` MB comprimidos) y, una vez cargado, suma `{python} num(filas_ef, 0)` filas: de febrero de 2015 a `{python} mes_anio(ultimo)`, `{python} meses` meses y `{python} entidades_total` entidades distintas.
 
 ## Calidad y formato
 
 - El formato cambia entre años: hasta 2021 los archivos usan punto y coma, sin comillas y con BOM; desde 2022, tabulación y comillas. El separador decimal es punto hasta 2022 y coma desde 2023. La carga detecta el formato de cada archivo y conserva los valores sin transformar; la conversión de tipos se hace en dbt.
 - No hay filas duplicadas por entidad, mes y cuenta, y todas las fechas de corte son fin de mes.
 - Desde 2023 la SEPS publica saldos vacíos en unas 50 cuentas que ya no se usan. Se tratan como cero al sumar.
-- La identidad contable se cumple en las 24 412 combinaciones de entidad y mes, con tolerancia de 1 USD. De enero a noviembre, activo + gastos = pasivo + patrimonio + ingresos; en diciembre, cuando el resultado ya se cerró en el patrimonio, activo = pasivo + patrimonio. La única excepción es una entidad con patrimonio negativo en febrero de 2015.
+- La identidad contable se cumple en las `{python} num(entidad_mes, 0)` combinaciones de entidad y mes, con tolerancia de 1 USD. De enero a noviembre, activo + gastos = pasivo + patrimonio + ingresos; en diciembre, cuando el resultado ya se cerró en el patrimonio, activo = pasivo + patrimonio. La única excepción es una entidad con patrimonio negativo en febrero de 2015.
 - En mayo de 2021 cambió la segmentación del crédito y con ella las cuentas de cartera: desaparecieron las de crédito productivo, comercial ordinario y consumo ordinario. El mapeo de cuentas registra esa vigencia.
 - En enero de 2023 la cartera que no devenga intereses sube 67 % en un mes, a costa de la cartera por vencer, y la morosidad del sistema salta de 4,0 % a 6,0 %. Es una reclasificación de cartera, compatible con un cambio en la norma de clasificación, y se trata como quiebre estructural de la serie.
 - La morosidad baja casi todos los diciembres y vuelve a subir en enero, en parte por castigos de cartera al cierre del año. Las comparaciones se hacen entre meses iguales.
@@ -94,7 +222,7 @@ El detalle por año está en `docs/fuentes.md`.
 
 ## Volumen de crédito
 
-La segunda base es el volumen de crédito mensual: el número de sujetos, de operaciones y el monto concedido por segmento, tipo de crédito, tipo de operación, actividad económica, ubicación (provincia, cantón y, desde 2021, parroquia) y características del deudor. No identifica a la entidad que concedió el crédito. Cargada, suma 10 291 641 filas de febrero de 2015 a octubre de 2026.
+La segunda base es el volumen de crédito mensual: el número de sujetos, de operaciones y el monto concedido por segmento, tipo de crédito, tipo de operación, actividad económica, ubicación (provincia, cantón y, desde 2021, parroquia) y características del deudor. No identifica a la entidad que concedió el crédito. Cargada, suma `{python} num(filas_vc, 0)` filas de `{python} mes_anio(fechas_vc.min())` a `{python} mes_anio(fechas_vc.max())`.
 
 - El formato cambia casi cada año (separador, comillas, nombres y orden de columnas, formato de fecha y separador decimal). Los encabezados se unifican al cargar y los valores se convierten en dbt.
 - La segmentación del crédito cambió en mayo de 2021. Para comparar las series, cada tipo de crédito publicado se asigna a una categoría estable: consumo, microcrédito, productivo, inmobiliario, vivienda de interés social y público, y educativo.
@@ -135,7 +263,7 @@ Para segmento y sistema se usa la razón de sumas: suma de numeradores sobre sum
 
 ## Validación
 
-Los indicadores por segmento se comparan con los que publica la SEPS en sus boletines financieros mensuales: 224 valores de morosidad, cobertura, liquidez, ROA, ROE, eficiencia e intermediación, en 8 cortes entre diciembre de 2020 y octubre de 2026. Un test de dbt falla si alguno se aleja más de ±0,10 puntos porcentuales. 205 valores coinciden a menos de 0,001 pp y 217 quedan dentro de la tolerancia. Los otros 7 salen de dos cortes en que la base y el boletín difieren en una entidad. El método y cada diferencia están en el anexo de validación.
+Los indicadores por segmento se comparan con los que publica la SEPS en sus boletines financieros mensuales: `{python} n_validacion` valores de morosidad, cobertura, liquidez, ROA, ROE, eficiencia e intermediación, en `{python} cortes_validacion` cortes. Un test de dbt falla si alguno se aleja más de ±0,10 puntos porcentuales. `{python} n_milesima` valores coinciden a menos de 0,001 pp y `{python} n_tolerancia` quedan dentro de la tolerancia. Los otros `{python} fuera_tolerancia` salen de dos cortes en que la base y el boletín difieren en una entidad. El método y cada diferencia están en el anexo de validación.
 
 ## Módulo de riesgos
 
@@ -167,109 +295,62 @@ El proyecto está en formato PBIP y lo genera `dashboard/generar_pbip.py`. Se re
 
 # Resultados
 
-Los análisis comparan promedios anuales (razón de sumas de los meses del año) o meses iguales entre años, por la baja de la morosidad en cada diciembre, y tratan enero de 2023 como quiebre de la serie de morosidad.
+Los análisis comparan promedios anuales (razón de sumas de los meses del año) o meses iguales entre años, por la baja de la morosidad en cada diciembre, y tratan enero de 2023 como quiebre de la serie de morosidad. `{python} anio_final` es el último año con los 12 meses publicados.
 
 ## P1. Evolución por segmento
 
-Entre 2019, el último año completo antes de la pandemia, y 2025, la morosidad promedio del sistema pasó de 4,2 % a 8,2 %, la liquidez de 20,4 % a 37,5 % y la solvencia aproximada de 14,7 % a 12,0 %. El ROA cayó de 1,33 % a 0,41 %, con el mínimo en 2024, y los gastos de operación pasaron de equivaler al 78 % del margen financiero neto al 100 %. El segmento 1 tuvo el mayor deterioro de rentabilidad y eficiencia; el segmento 3, el menor aumento de morosidad. El año de mayor morosidad promedio sigue siendo 2016 (8,5 %).
+Entre 2019, el último año completo antes de la pandemia, y `{python} anio_final`, la morosidad promedio del sistema pasó de `{python} pct(s19["morosidad"])` a `{python} pct(sfin["morosidad"])`, la liquidez de `{python} pct(s19["liquidez"])` a `{python} pct(sfin["liquidez"])` y la solvencia aproximada de `{python} pct(s19["solvencia"])` a `{python} pct(sfin["solvencia"])`. El ROA pasó de `{python} pct(s19["roa"], 2)` a `{python} pct(sfin["roa"], 2)`, con el mínimo en `{python} p1["anio_min_roa"]`, y los gastos de operación pasaron de equivaler al `{python} pct(s19["eficiencia"], 0)` del margen financiero neto al `{python} pct(sfin["eficiencia"], 0)`. La mayor caída del ROA fue en `{python} grupo(p1["segmento_mayor_caida_roa"])`, el mayor aumento de la eficiencia (más gasto por dólar de margen) en `{python} grupo(p1["segmento_mayor_alza_eficiencia"])` y el menor aumento de la morosidad en `{python} grupo(p1["segmento_menor_alza_morosidad"])`. El año de mayor morosidad promedio es `{python} p1["anio_max_morosidad"]` (`{python} pct(p1["sistema"][str(p1["anio_max_morosidad"])]["morosidad"])`).
 
 ```{python}
 #| label: fig-evolucion
 #| fig-cap: "Indicadores mensuales por segmento. Las franjas grises marcan la pandemia, el alza de morosidad y la crisis energética."
-INDICADORES = {"morosidad": "Morosidad", "liquidez": "Liquidez", "solvencia": "Solvencia aproximada", "roa": "ROA"}
-periodos = eventos()
-fig, ejes = plt.subplots(len(INDICADORES), 1, figsize=(9, 2.7 * len(INDICADORES)), sharex=True)
-for n, (eje, (indicador, nombre)) in enumerate(zip(ejes, INDICADORES.items(), strict=True)):
-    sombrear_eventos(eje, periodos, rotular=n == 0)
-    lineas_por_segmento(eje, segmentos, indicador)
-    eje.set_title(nombre, loc="left", fontsize=11, pad=28 if n == 0 else 8)
-fig.tight_layout()
+figura_series_segmento(
+    segmentos,
+    {"morosidad": "Morosidad", "liquidez": "Liquidez", "solvencia": "Solvencia aproximada", "roa": "ROA"},
+    alto_fila=2.7,
+)
 plt.show()
 ```
 
 ## P2. Periodos de estrés
 
-Durante la pandemia la morosidad se mantuvo cerca de su nivel previo, mientras el ROA caía (en el segmento 1, de 1,40 % a 0,64 %) y la liquidez y la cobertura subían. El alza de morosidad de 2023 llegó a todos los segmentos y siguió durante la crisis energética de 2024, cuando el ROA del segmento 3 y de las mutualistas quedó en cifras negativas. Después de 2024 la liquidez siguió subiendo hasta máximos de la serie.
+Durante la pandemia, la morosidad del sistema cambió `{python} pp(p2["h5"]["coef_pandemia"], 2)` frente a su tendencia (`{python} valor_p(p2["h5"]["p_pandemia"])`), mientras el ROA del segmento 1 pasaba de `{python} pct(p2["roa_segmento_1_antes_pandemia"], 2)` en los 12 meses previos a `{python} pct(p2["roa_segmento_1_durante_pandemia"], 2)` y la cobertura del sistema de `{python} pct(p2["h5"]["cobertura_antes"])` a `{python} pct(p2["h5"]["cobertura_durante"])`. El alza de morosidad de 2023 llegó a todos los segmentos. Durante la crisis energética de 2024 `{python} crisis_negativos`. La liquidez del sistema llegó a su máximo, `{python} pct(p2["maxima_liquidez"])`, en `{python} mes_anio(date.fromisoformat(p2["fecha_maxima_liquidez"]))`.
 
 ## P3. Concentración
 
-El sistema es poco concentrado: el HHI sobre activo estuvo entre 355 y 421 en todo el periodo, muy por debajo del umbral habitual de 1500. Subió hasta 2019 y desde entonces baja, mientras el número de entidades pasó de 159 a 208. Las 5 mayores tenían el 35,6 % del activo en 2019 y el 33,1 % en 2025.
+El HHI sobre activo estuvo entre `{python} num(p3["hhi_minimo"], 0)` y `{python} num(p3["hhi_maximo"], 0)` en todo el periodo, muy por debajo del umbral habitual de 1500 para un mercado concentrado. Su valor de diciembre llegó al máximo en `{python} p3["anio_pico"]`, y el número de entidades pasó de `{python} p3["entidades_pico"]` ese año a `{python} p3["entidades_final"]` en `{python} p3["anio_final"]`. Las 5 mayores tenían el `{python} pct(p3["top5_2019"])` del activo en 2019 y el `{python} pct(p3["top5_final"])` en `{python} p3["anio_final"]`.
 
 ```{python}
 #| label: fig-concentracion
 #| fig-cap: "Concentración del sistema sobre activo. Izquierda: HHI. Derecha: participación de las 5 y las 10 entidades con más activo."
-concentracion = leer("fct_concentracion")
-sistema = concentracion.filter(pl.col("ambito") == "SISTEMA").sort("fecha_corte")
-fig, (izq, der) = plt.subplots(1, 2, figsize=(10, 3.8))
-izq.plot(sistema["fecha_corte"], sistema["hhi_activo"], color=COLOR_SEGMENTO["SEGMENTO 1"])
-izq.set_title("HHI sobre activo", loc="left")
-for columna, color in [
-    ("participacion_top5_activo", COLOR_SEGMENTO["SEGMENTO 1"]),
-    ("participacion_top10_activo", COLOR_SEGMENTO["SEGMENTO 3"]),
-]:
-    der.plot(sistema["fecha_corte"], sistema[columna] * 100, color=color)
-formato_porcentaje(der)
-rotular_finales(der, [
-    (sistema["participacion_top5_activo"][-1] * 100, "5 mayores", sistema["fecha_corte"][-1]),
-    (sistema["participacion_top10_activo"][-1] * 100, "10 mayores", sistema["fecha_corte"][-1]),
-])
-der.set_title("Participación en el activo", loc="left")
-fig.tight_layout()
+figura_concentracion(leer("fct_concentracion").filter(pl.col("ambito") == "SISTEMA").sort("fecha_corte"))
 plt.show()
 ```
 
 ## P4. Composición del crédito
 
-El crédito concedido es mayoritariamente de consumo (entre 48 % y 53 % del monto anual) y microcrédito (entre 38 % y 46 %), con una composición estable desde 2017. Entre entidades, más microcrédito se asocia con más morosidad y más margen de intereses (H2).
+Entre `{python} p4["anio_inicial"]` y `{python} p4["anio_final"]`, el consumo fue entre el `{python} pct(p4["rango_consumo"][0], 0)` y el `{python} pct(p4["rango_consumo"][1], 0)` del monto de crédito concedido cada año, y el microcrédito entre el `{python} pct(p4["rango_microcredito"][0], 0)` y el `{python} pct(p4["rango_microcredito"][1], 0)`. Entre entidades, `{python} microcredito` (H2).
 
 ```{python}
 #| label: fig-credito
-#| fig-cap: "Participación de cada categoría en el monto de crédito concedido por año (cartera nueva, 2016 a 2025). Otros: productivo, inmobiliario, vivienda de interés social y público, y educativo."
-GRUPOS = {"consumo": "Consumo", "microcredito": "Microcrédito"}
-composicion = (
-    leer("fct_volumen_credito")
-    .filter(pl.col("tipo_operacion").str.starts_with("CARTERA DE CREDITOS"))
-    .join(leer("dim_tipo_credito"), on="tipo_credito")
-    .with_columns(
-        anio=pl.col("fecha_corte").dt.year(),
-        grupo=pl.col("categoria").replace_strict(GRUPOS, default="Otros"),
-    )
-    .filter(pl.col("anio").is_between(2016, 2025))
-    .group_by("anio", "grupo")
-    .agg(pl.col("monto_concedido").sum())
-    .with_columns(participacion=pl.col("monto_concedido") / pl.col("monto_concedido").sum().over("anio"))
-)
-COLORES = {"Consumo": COLOR_SEGMENTO["SEGMENTO 1"], "Microcrédito": COLOR_SEGMENTO["SEGMENTO 2"], "Otros": COLOR_SEGMENTO["SEGMENTO 3"]}
-anios = sorted(composicion["anio"].unique().to_list())
-fig, ax = plt.subplots(figsize=(9, 4))
-base = np.zeros(len(anios))
-for grupo, color in COLORES.items():
-    valores = np.array([
-        composicion.filter((pl.col("anio") == a) & (pl.col("grupo") == grupo))["participacion"].sum() * 100
-        for a in anios
-    ])
-    ax.bar(anios, valores, bottom=base, color=color, edgecolor="white", linewidth=2, width=0.7, label=grupo)
-    base += valores
-ax.set_ylim(0, 100)
-formato_porcentaje(ax)
-ax.set_xticks(anios)
-ax.legend(ncols=3, loc="upper left", bbox_to_anchor=(0, 1.12))
+#| fig-cap: "Participación de cada categoría en el monto de crédito concedido por año (cartera nueva). Otros: productivo, inmobiliario, vivienda de interés social y público, y educativo."
+figura_composicion(composicion_credito(p4["anio_inicial"], p4["anio_final"]))
 plt.show()
 ```
 
 ## P5. Perfiles
 
-K-means sobre nueve rasgos de los últimos 12 meses identifica cinco perfiles, con una separación modesta (silueta 0,20). El de mejor rentabilidad reúne a 40 entidades con poco microcrédito y baja morosidad (ROA mediano 0,46 %, morosidad 5,3 %); el de peor, a 19 entidades con morosidad mediana de 14,1 %, cobertura por debajo de 1 y ROA de −2,0 %, casi todas del segmento 3.
+K-means sobre nueve rasgos de los últimos 12 meses identifica `{python} p5["perfiles"]` perfiles, con una separación `{python} "modesta" if p5["silueta"] < 0.25 else "aceptable"` (silueta `{python} num(p5["silueta"], 2)`). El de mejor rentabilidad, "`{python} p5["mejor"]["nombre"]`", reúne a `{python} p5["mejor"]["entidades"]` entidades con un ROA mediano de `{python} pct(p5["mejor"]["roa"], 2)` y una morosidad mediana de `{python} pct(p5["mejor"]["morosidad"])`. El de peor rentabilidad, "`{python} peor["nombre"]`", reúne a `{python} peor["entidades"]` entidades con morosidad mediana de `{python} pct(peor["morosidad"])`, cobertura mediana de `{python} num(peor["cobertura"], 2)` y ROA de `{python} con_signo(peor["roa"] * 100, 1)` %; `{python} peor["segmento_3"]` de ellas son del segmento 3.
 
 ## P6. Benchmarking
 
-Dentro de cada grupo de pares, la morosidad del percentil 90 supera a la del percentil 10 en 7 a 10 puntos, y los grupos difieren entre sí en rentabilidad e intermediación. Por eso cada entidad se compara con sus pares del mismo mes y no con umbrales fijos.
+Dentro de cada grupo de pares, la morosidad del percentil 90 supera a la del percentil 10 en `{python} num(p6["rango_morosidad_minimo"], 0)` a `{python} num(p6["rango_morosidad_maximo"], 0)` puntos, y la mayor diferencia de medianas entre grupos está en `{python} p6["indicador_mas_distinto"] if p6["indicador_mas_distinto"].isupper() else p6["indicador_mas_distinto"].lower()`. Por eso cada entidad se compara con sus pares del mismo mes y no con umbrales fijos.
 
 ## P7. Señales tempranas y colchón patrimonial
 
-En octubre de 2026, 26 de 206 entidades tienen 3 o más indicadores en rojo frente a sus pares, y 8 de ellas además empeoraron su morosidad en el último año. El puntaje tipo CAMEL anticipa salidas del sistema: las entidades que dejaron de reportar estaban, un año antes, en el percentil 0,96 de su grupo (prueba de Wilcoxon, p < 0,001). Los rojos, en cambio, no anticipan aumentos de morosidad al año siguiente, porque miden el nivel frente a los pares y un nivel extremo tiende a corregirse en parte.
+En `{python} mes_anio(date.fromisoformat(p7["ultimo"]))`, `{python} p7["con_senal"]` de `{python} p7["entidades"]` entidades tienen 3 o más indicadores en rojo frente a sus pares, y `{python} p7["con_senal_y_deterioro"]` de ellas además empeoraron su morosidad en el último año. `{python} camel_salidas`: las entidades que dejaron de reportar estaban, un año antes, en el percentil `{python} num(p7["percentil_camel_salidas"], 2)` de su grupo (prueba de Wilcoxon, `{python} valor_p(p7["p_salidas"])`). `{python} "Los rojos también anticipan aumentos de morosidad al año siguiente." if p7["anticipa_morosidad"] else "Los rojos, en cambio, no anticipan aumentos de morosidad al año siguiente, porque miden el nivel frente a los pares y un nivel extremo tiende a corregirse en parte."`
 
-Si la morosidad subiera 5 puntos y esa cartera se perdiera por completo, ninguna entidad quedaría con patrimonio negativo, pero 114 de 206 (55 %) quedarían por debajo del percentil 10 histórico de la solvencia de su segmento.
+Si la morosidad subiera 5 puntos y esa cartera se perdiera por completo, `{python} negativos_severo` con patrimonio negativo, y `{python} p7["bajo_p10_severo"]` de `{python} p7["entidades_severo"]` (`{python} pct(p7["bajo_p10_severo"] / p7["entidades_severo"], 0)`) quedarían por debajo del percentil 10 histórico de la solvencia de su segmento.
 
 ```{python}
 #| label: fig-sensibilidad
@@ -310,24 +391,24 @@ plt.show()
 
 | Hipótesis | Resultado | Evidencia |
 |---|---|---|
-| H1. El alza de morosidad de 2022–2023 fue mayor en los segmentos 2 y 3 que en el 1 | Se rechaza | Entre noviembre de 2022 y noviembre de 2023 la mediana del cambio por entidad fue +2,5 pp en el segmento 1, +1,3 pp en el 2 y +2,1 pp en el 3. Los grupos difieren (Kruskal-Wallis, p = 0,025), pero el segmento 2 tuvo el alza menor. |
-| H2. Más microcrédito, más morosidad pero también más margen | Se acepta | En 2025, con control de segmento, cada punto de microcrédito en la cartera se asocia con 0,042 pp más de morosidad (p = 0,008) y 0,008 pp más de intereses netos sobre el activo (p = 0,031). Es una asociación, no un efecto causal. |
-| H3. La concentración aumentó: las grandes crecieron más rápido | Se rechaza | El HHI no tiene tendencia creciente (−3,9 puntos por año, p = 0,138) y baja desde 2019. El crecimiento del activo entre 2015 y 2025 no depende del tamaño inicial (Spearman 0,08, p = 0,365). |
-| H4. Las entidades más eficientes tienen mayor ROA y mayor solvencia | Se acepta | Spearman entre eficiencia y ROA −0,77 y entre eficiencia y solvencia −0,32 (p < 0,001). Parte de la relación con el ROA es mecánica, porque ambos dependen del margen financiero neto. |
-| H5. Los diferimientos de 2020–2021 mantuvieron baja la morosidad y luego hubo un rebote | Se acepta en parte | La morosidad no subió durante la pandemia (−0,44 pp frente a la tendencia, p = 0,597) y la cobertura subió de 113,9 % a 124,5 %. Descontado el quiebre de enero de 2023, no hay un rebote significativo después de la pandemia. |
+| H1. El alza de morosidad de 2022–2023 fue mayor en los segmentos 2 y 3 que en el 1 | `{python} veredictos["H1"]` | Entre noviembre de 2022 y noviembre de 2023 la mediana del cambio por entidad fue `{python} pp(h1_medianas[0])` en el segmento 1 (con las mutualistas), `{python} pp(h1_medianas[1])` en el 2 y `{python} pp(h1_medianas[2])` en el 3 (Kruskal-Wallis, `{python} valor_p(p2["h1"]["kruskal_p"])`). El alza menor fue en `{python} grupo(p2["h1"]["grupo_menor_alza"])`. |
+| H2. Más microcrédito, más morosidad pero también más margen | `{python} veredictos["H2"]` | En `{python} p4["anio_final"]`, con control de segmento, cada punto de microcrédito en la cartera se asocia con `{python} con_signo(p4["coef_morosidad"], 3)` pp de morosidad (`{python} valor_p(p4["p_morosidad"])`) y `{python} con_signo(p4["coef_margen"], 3)` pp de intereses netos sobre el activo (`{python} valor_p(p4["p_margen"])`). Es una asociación, no un efecto causal. |
+| H3. La concentración aumentó: las grandes crecieron más rápido | `{python} veredictos["H3"]` | Tendencia del HHI de diciembre: `{python} con_signo(p3["pendiente_hhi"], 1)` puntos por año (`{python} valor_p(p3["p_pendiente"])`), con el máximo en `{python} p3["anio_pico"]`. Spearman entre el activo de 2015 y su crecimiento hasta `{python} p3["anio_final"]`: `{python} con_signo(p3["spearman_crecimiento"], 2)` (`{python} valor_p(p3["p_spearman"])`). |
+| H4. Las entidades más eficientes tienen mayor ROA y mayor solvencia | `{python} veredictos["H4"]` | Spearman entre eficiencia y ROA `{python} con_signo(p5["spearman_roa"], 2)` (`{python} valor_p(p5["p_roa"])`) y entre eficiencia y solvencia `{python} con_signo(p5["spearman_solvencia"], 2)` (`{python} valor_p(p5["p_solvencia"])`). Como la eficiencia es gasto sobre margen, un valor negativo significa que las más eficientes rinden más. Parte de la relación con el ROA es mecánica, porque ambos dependen del margen financiero neto. |
+| H5. Los diferimientos de 2020–2021 mantuvieron baja la morosidad y luego hubo un rebote | `{python} veredictos["H5"]` | Durante la pandemia la morosidad cambió `{python} pp(p2["h5"]["coef_pandemia"], 2)` frente a la tendencia (`{python} valor_p(p2["h5"]["p_pandemia"])`) y la cobertura pasó de `{python} pct(p2["h5"]["cobertura_antes"])` a `{python} pct(p2["h5"]["cobertura_durante"])`. Después de la pandemia, descontado el quiebre de enero de 2023, el cambio fue de `{python} pp(p2["h5"]["coef_post_pandemia"], 2)` (`{python} valor_p(p2["h5"]["p_post_pandemia"])`). |
 
-Los resultados de H1 y H3 contradicen la intuición inicial y se reportan igual que los demás. En H5 la regresión es descriptiva: no separa el efecto de los diferimientos de otros cambios del periodo, y el quiebre de 2023 absorbe buena parte de la subida posterior.
+`{python} (f"{lista(rechazadas)} contradicen la intuición inicial y se reportan igual que las demás. " if rechazadas else "")`En H5 la regresión es descriptiva: no separa el efecto de los diferimientos de otros cambios del periodo, y el quiebre de 2023 absorbe buena parte de la subida posterior.
 
 # Recomendaciones
 
 Las recomendaciones se dirigen a quien analiza el sistema o una cartera de entidades (áreas de riesgo, supervisión, organismos de integración). No evalúan a ninguna cooperativa en particular.
 
-1. Vigilar la rentabilidad antes que la solvencia. Con un ROA de 0,41 % y gastos de operación que igualan el margen financiero neto, el sistema genera poco patrimonio propio, y la solvencia aproximada ya bajó casi 3 puntos desde 2019. Si el ROA no se recupera, la solvencia seguirá cayendo aunque la morosidad se estabilice.
-2. Tratar la eficiencia como un indicador de riesgo. Las entidades más eficientes tienen mejor ROA y mejor solvencia (H4), y el perfil de peor desempeño combina morosidad alta, cobertura por debajo de 1 y pérdidas. Como el margen financiero neto ya descuenta las provisiones, el indicador de eficiencia recoge a la vez el gasto operativo y el costo del deterioro de la cartera.
-3. Revisar el costo de la liquidez acumulada. La liquidez está en máximos de la serie. Protege frente a retiros, pero los fondos disponibles rinden menos que la cartera y presionan un margen que ya es estrecho.
+1. Vigilar la rentabilidad antes que la solvencia. Con un ROA de `{python} pct(sfin["roa"], 2)` en `{python} anio_final` y gastos de operación que equivalen al `{python} pct(sfin["eficiencia"], 0)` del margen financiero neto, el sistema genera poco patrimonio propio, y la solvencia aproximada pasó de `{python} pct(s19["solvencia"])` en 2019 a `{python} pct(sfin["solvencia"])`. Si el ROA no se recupera, la solvencia seguirá cayendo aunque la morosidad se estabilice.
+2. Tratar la eficiencia como un indicador de riesgo. `{python} eficiencia_h4`, y el perfil de peor desempeño combina morosidad alta, cobertura baja y pérdidas. Como el margen financiero neto ya descuenta las provisiones, el indicador de eficiencia recoge a la vez el gasto operativo y el costo del deterioro de la cartera.
+3. Revisar el costo de la liquidez acumulada. La liquidez pasó de `{python} pct(s19["liquidez"])` en 2019 a `{python} pct(sfin["liquidez"])` en `{python} anio_final`. Protege frente a retiros, pero los fondos disponibles rinden menos que la cartera y presionan un margen que ya es estrecho.
 4. Comparar la morosidad en meses iguales y con el quiebre de enero de 2023 presente. Los diciembres bajan por castigos y la reclasificación de 2023 infla la subida de ese año. Una comparación entre diciembre y enero, o un promedio que cruce 2023 sin advertirlo, exagera o esconde el deterioro.
-5. Usar el puntaje tipo CAMEL para priorizar la revisión, no para calificar. Anticipa las salidas del sistema con un año de anticipación, pero es relativo a los pares: siempre habrá un 10 % de entidades en rojo en cada indicador. La señal útil es la acumulación de rojos en una misma entidad y su persistencia en el tiempo.
-6. Acompañar el microcrédito con precios y provisiones acordes a su riesgo. El microcrédito trae más margen y también más morosidad (H2). Conviene comprobar que las provisiones de esa cartera crecen al mismo ritmo que su morosidad, para que el margen adicional no se lea como ganancia antes de cubrir las pérdidas.
+5. Usar el puntaje tipo CAMEL para priorizar la revisión, no para calificar. `{python} camel_evidencia`, pero el puntaje es relativo a los pares: siempre habrá un 10 % de entidades en rojo en cada indicador. La señal útil es la acumulación de rojos en una misma entidad y su persistencia en el tiempo.
+6. Acompañar el microcrédito con precios y provisiones acordes a su riesgo. Entre entidades, `{python} microcredito` (H2). Conviene comprobar que las provisiones de esa cartera crecen al mismo ritmo que su morosidad, para que el margen adicional no se lea como ganancia antes de cubrir las pérdidas.
 7. Pedir a la SEPS más detalle en sus bases públicas. Identificar a la entidad en el volumen de crédito y publicar la ubicación de cada cooperativa permitiría medir la mezcla de cartera colocada por entidad y analizar los indicadores financieros por provincia.
 
 # Limitaciones y trabajo futuro
@@ -341,7 +422,7 @@ Las recomendaciones se dirigen a quien analiza el sistema o una cartera de entid
 - Los segmentos 4 y 5 no están en la base mensual de estados financieros y quedan fuera.
 - Las alertas y el puntaje CAMEL son relativos a los pares de cada mes: si todo el sistema se deteriora, la proporción de rojos no cambia.
 - La sensibilidad de la solvencia es un choque instantáneo, con severidad del 100 % y sin descontar las provisiones ya constituidas ni el resultado futuro. Sirve para comparar colchones entre segmentos, no para predecir quiebras.
-- Las regresiones y correlaciones describen asociaciones, no efectos causales, y los perfiles de K-means tienen una separación modesta (silueta 0,20).
+- Las regresiones y correlaciones describen asociaciones, no efectos causales, y los perfiles de K-means tienen una separación `{python} "modesta" if p5["silueta"] < 0.25 else "aceptable"` (silueta `{python} num(p5["silueta"], 2)`).
 - Los datos se usan como los reportan las entidades; el proyecto no los audita.
 
 ## Trabajo futuro
@@ -405,7 +486,7 @@ sql("dbt/tests/assert_cuadratura_contable.sql")
 
 ### Método
 
-Los boletines financieros mensuales de la SEPS publican, para cada segmento, la morosidad total, la cobertura, la liquidez, el ROA, el ROE, la eficiencia (gastos de operación sobre margen financiero) y la intermediación del total del segmento. Se tomaron 8 cortes (diciembre de 2020 a 2025, abril de 2021 y octubre de 2026) para los segmentos 1, 2 y 3 y las mutualistas: 224 valores, guardados en `dbt/seeds/validacion_boletines.csv`. Un test de dbt compara cada valor con `agg_indicadores_segmento_mes` y falla si la diferencia supera ±0,10 puntos porcentuales.
+Los boletines financieros mensuales de la SEPS publican, para cada segmento, la morosidad total, la cobertura, la liquidez, el ROA, el ROE, la eficiencia (gastos de operación sobre margen financiero) y la intermediación del total del segmento. Se tomaron `{python} cortes_validacion` cortes (diciembre de 2020 a 2025, abril de 2021 y octubre de 2026) para los segmentos 1, 2 y 3 y las mutualistas: `{python} n_validacion` valores, guardados en `dbt/seeds/validacion_boletines.csv`. Un test de dbt compara cada valor con `agg_indicadores_segmento_mes` y falla si la diferencia supera ±0,10 puntos porcentuales.
 
 Abril de 2021 se eligió a propósito: es el último mes con la segmentación del crédito anterior, así que pone a prueba las cuentas que dejaron de existir.
 
@@ -413,11 +494,11 @@ Abril de 2021 se eligió a propósito: es el último mes con la segmentación de
 
 | Diferencia absoluta | Valores |
 |---|---|
-| Menos de 0,001 pp | 205 de 224 |
-| Menos de 0,01 pp | 209 de 224 |
-| Hasta 0,10 pp (tolerancia) | 217 de 224 |
+| Menos de 0,001 pp | `{python} n_milesima` de `{python} n_validacion` |
+| Menos de 0,01 pp | `{python} n_centesima` de `{python} n_validacion` |
+| Hasta 0,10 pp (tolerancia) | `{python} n_tolerancia` de `{python} n_validacion` |
 
-Los 7 valores fuera de la tolerancia corresponden a dos cortes con una entidad de diferencia entre la base y el boletín, explicados abajo. Sin esas excepciones, la diferencia máxima es 0,035 pp.
+Los `{python} fuera_tolerancia` valores fuera de la tolerancia corresponden a dos cortes con una entidad de diferencia entre la base y el boletín, explicados abajo. Sin esas excepciones, la diferencia máxima es `{python} num(maximo_sin_excepciones, 3)` pp.
 
 ### Segmento 2, diciembre de 2021
 
