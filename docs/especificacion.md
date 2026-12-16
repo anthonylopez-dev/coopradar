@@ -739,7 +739,7 @@ Primera ejecución completa el 15 de diciembre de 2026: 4 min 48 s con el entorn
 
 El sitio de GitHub Pages (rama `gh-pages`) tiene el informe en la raíz, su PDF en `informe.pdf` y los dbt docs en `dbt/`. Lo regenera y publica `python -m coopradar documentar`, que se corre a mano desde `main` cuando cambian el informe o los modelos.
 
-El HTML del informe tiene tema propio: modo oscuro predeterminado sobre el fondo del dashboard y modo claro a un clic, tipografía Geist (también en los gráficos), barra fija con los enlaces del proyecto, minimapa de secciones y cifras clave en tarjetas. El PDF conserva el formato de LaTeX. El detalle está en `docs/decisiones.md`.
+El HTML del informe tiene tema propio: modo oscuro predeterminado sobre el fondo del dashboard y modo claro a un clic, tipografía Geist (también en los gráficos), barra fija con los enlaces del proyecto, minimapa de secciones y cifras clave en tarjetas. El PDF sigue en LaTeX con la misma identidad en el modo claro: Geist, portada con la franja de metadatos, índice en su propia página y cifras clave en tarjetas. El detalle está en `docs/decisiones.md`.
 
 ### Fase 10 — Caso de estudio
 - [ ] JSON finales para la web
@@ -775,6 +775,7 @@ El texto está en `docs/caso_estudio.md`. El portafolio web todavía no existe, 
 | Análisis por provincia | Solo para la colocación de crédito, con la geografía de volumen de crédito | Tomada |
 | Grupo de pares de las mutualistas | Con el segmento 1 | Tomada |
 | Diseño del informe web | Tema propio con modo oscuro predeterminado, Geist y la paleta de segmentos del dashboard | Tomada |
+| Diseño del PDF del informe | LaTeX con estilo propio (Geist, portada, índice aparte); Typst descartado | Tomada |
 
 ---
 
