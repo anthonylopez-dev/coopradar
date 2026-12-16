@@ -429,3 +429,19 @@ Descartado: recalcular las cifras dentro del informe, que duplicaría los análi
 Contexto: al guardar los resultados de P2, dos compilaciones dieron H1 con signos opuestos. El código renombraba por posición las columnas de un `pivot` sobre la fecha, y ese orden depende del orden de las filas, que un `join` de Polars no garantiza: noviembre de 2022 y noviembre de 2023 podían quedar intercambiados, y con ellos el veredicto.
 
 Decisión: P2 une los dos cortes por nombre de columna, y P4 y P5 toman el segmento de cada entidad con `sort_by("fecha_corte").last()` en lugar de `last()` sin orden. Dos compilaciones seguidas de los análisis dan ahora resultados idénticos. El informe publicado antes de este cambio tenía el veredicto correcto (H1 rechazada).
+
+## 2026-12-15. Rediseño del dashboard
+
+Contexto: en el dashboard un mismo color significaba cosas distintas según la página (el verde era el segmento 1, el consumo y la serie del sistema), los filtros eran las cajas por defecto, había paneles con mucho espacio vacío y la tabla de semáforos daba casi el mismo conteo en cada indicador, porque el semáforo deja por construcción cerca del 10 % de cada grupo en rojo.
+
+Decisiones, todas en `dashboard/generar_pbip.py`:
+
+- Paleta nueva, validada con el script de dataviz sobre el color del panel: un color fijo por segmento en todo el reporte (verde agua, azul y naranja; mutualistas en gris con su nombre), el sistema en el color del texto y los tipos de crédito en otra familia (magenta, amarillo y gris). Fondo de tinta neutra en lugar del verde oscuro.
+- Los títulos, subtítulos, leyendas y etiquetas de los filtros se dibujan en la imagen de fondo con márgenes fijos. Los visuales no llevan título ni la barra de iconos.
+- Tarjetas, calendario de calor, pendientes 2019 frente al último año completo, sensibilidad por segmento, ficha y posición de la entidad, y el tooltip son medidas DAX que devuelven un SVG en un visual de imagen. En una tabla, el SVG quedaba con barras de desplazamiento y la fila de encabezado tapaba los títulos; el visual de imagen, con la medida como URL y sin relleno, lo muestra a tamaño exacto.
+- Las líneas por segmento usan una medida por segmento (y una para el sistema) para fijar el color y el grosor de cada serie. Los periodos de estrés son columnas en un eje oculto del mismo gráfico.
+- En Riesgos, la tabla de semáforos y la matriz de componentes CAMEL (que promedia casi 3 en todo, por la misma razón) se reemplazan por el porcentaje de entidades de cada grupo de pares que empeoraron cada indicador en 12 meses, que sí cambia entre grupos e indicadores.
+
+Revisión: el reporte se abrió en Power BI Desktop 2.159, los datos se cargaron con un comando de actualización por el motor local y cada medida SVG se ejecutó con consultas DAX; las páginas se capturaron con la ventana de Desktop.
+
+Descartado: visuales personalizados (Deneb) y un mapa por provincia, que agregan dependencias; la tarjeta nueva de Power BI para los KPI, que no permite dibujar el cambio y la tendencia con la misma precisión.

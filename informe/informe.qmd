@@ -285,13 +285,13 @@ Las comparaciones entre años usan el promedio anual de cada indicador (razón d
 
 ## Dashboard
 
-El dashboard de Power BI lee los Parquet de los marts y tiene cinco páginas: resumen del sistema, segmentos, crédito, riesgos y benchmarking de entidad, además de una página oculta que sirve de tooltip en los gráficos de líneas. Las medidas recalculan cada indicador como razón de sumas de numeradores y denominadores, así que cualquier corte reproduce las cifras validadas contra los boletines. Las tarjetas muestran el último mes del rango de fechas elegido. En la página de benchmarking, los valores y percentiles corresponden al último mes que reportó la entidad dentro del rango, de modo que una cooperativa que salió del sistema muestra su situación antes de salir. Sin una cooperativa elegida, esa página queda en blanco, porque un promedio de percentiles no describe a ninguna entidad.
+El dashboard de Power BI lee los Parquet de los marts y tiene cinco páginas: resumen del sistema, segmentos, crédito, riesgos y benchmarking de entidad, además de una página oculta que sirve de tooltip en los gráficos de líneas. Las medidas recalculan cada indicador como razón de sumas de numeradores y denominadores, así que cualquier corte reproduce las cifras validadas contra los boletines. Las tarjetas muestran el último mes del rango de fechas elegido. En la página de benchmarking, los valores y percentiles corresponden al último mes que reportó la entidad dentro del rango, de modo que una cooperativa que salió del sistema muestra su situación antes de salir. Sin una cooperativa elegida, la página pide elegir una, porque un promedio de percentiles no describe a ninguna entidad.
 
 El proyecto está en formato PBIP y lo genera `dashboard/generar_pbip.py`. Se revisó en Power BI Desktop 2.159 con los datos de octubre de 2026. Las capturas y un recorrido animado están en `dashboard/capturas/`.
 
 ![Resumen del sistema en el dashboard.](../dashboard/capturas/01_resumen.png)
 
-![Página de riesgos: semáforos del último mes, sensibilidad de la solvencia y distribución del puntaje tipo CAMEL.](../dashboard/capturas/04_riesgos.png)
+![Página de riesgos: entidades con 3 o más indicadores en rojo, entidades que empeoraron en 12 meses, sensibilidad de la solvencia y distribución del puntaje tipo CAMEL.](../dashboard/capturas/04_riesgos.png)
 
 # Resultados
 

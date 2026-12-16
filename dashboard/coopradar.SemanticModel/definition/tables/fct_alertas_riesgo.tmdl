@@ -76,6 +76,11 @@ table fct_alertas_riesgo
 		summarizeBy: none
 		sourceColumn: deterioro_12m
 
+	column grupo = SWITCH ( fct_alertas_riesgo[grupo_pares], "SEGMENTO 1", "Segmento 1 y mutualistas", "SEGMENTO 2", "Segmento 2", "SEGMENTO 3", "Segmento 3" )
+		dataType: string
+		lineageTag: 92f3316f-a13d-5227-bed7-f819888018b0
+		summarizeBy: none
+
 	partition fct_alertas_riesgo = m
 		mode: import
 		source =

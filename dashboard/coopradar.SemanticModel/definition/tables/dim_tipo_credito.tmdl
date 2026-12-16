@@ -13,6 +13,17 @@ table dim_tipo_credito
 		summarizeBy: none
 		sourceColumn: categoria
 
+	column grupo = SWITCH ( dim_tipo_credito[categoria], "consumo", "Consumo", "microcredito", "Microcrédito", "Otros" )
+		dataType: string
+		sortByColumn: orden_grupo
+		lineageTag: f651e0d0-81fc-5563-93dd-98780717b8a4
+		summarizeBy: none
+
+	column orden_grupo = SWITCH ( dim_tipo_credito[categoria], "consumo", 1, "microcredito", 2, 3 )
+		dataType: int64
+		lineageTag: 6ea7e747-aea3-581b-9268-38657b9fa39e
+		summarizeBy: none
+
 	partition dim_tipo_credito = m
 		mode: import
 		source =

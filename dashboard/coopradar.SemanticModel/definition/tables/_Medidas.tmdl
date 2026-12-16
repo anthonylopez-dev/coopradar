@@ -86,78 +86,20 @@ table _Medidas
 		displayFolder: Indicadores\Mezcla de cartera
 		lineageTag: 8ae479f8-2c46-5f00-be90-494be5ac54d1
 
-	measure 'Morosidad (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( [Morosidad], dim_tiempo[fecha_corte] = fecha )
-		formatString: 0.00%
-		displayFolder: Indicadores\Último mes
-		lineageTag: 8c574f27-b4fe-5878-94ba-432784423063
-
-	measure 'Cobertura (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( [Cobertura], dim_tiempo[fecha_corte] = fecha )
-		formatString: 0.00%
-		displayFolder: Indicadores\Último mes
-		lineageTag: 49b0dbda-2456-5c50-9e8f-4b3ad8904808
-
-	measure 'Solvencia (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( [Solvencia], dim_tiempo[fecha_corte] = fecha )
-		formatString: 0.00%
-		displayFolder: Indicadores\Último mes
-		lineageTag: c3fe925b-85db-5aca-8770-40ea3acc034b
-
-	measure 'Liquidez (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( [Liquidez], dim_tiempo[fecha_corte] = fecha )
-		formatString: 0.00%
-		displayFolder: Indicadores\Último mes
-		lineageTag: c11b0141-8b53-5341-bcd4-a8c64711d312
-
-	measure 'ROA (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( [ROA], dim_tiempo[fecha_corte] = fecha )
-		formatString: 0.00%
-		displayFolder: Indicadores\Último mes
-		lineageTag: f3ee8980-6bc2-555f-a736-8181359d6710
-
-	measure 'ROE (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( [ROE], dim_tiempo[fecha_corte] = fecha )
-		formatString: 0.00%
-		displayFolder: Indicadores\Último mes
-		lineageTag: 5d1244c4-185c-5405-92d5-1f036664d17c
-
-	measure 'Eficiencia (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( [Eficiencia], dim_tiempo[fecha_corte] = fecha )
-		formatString: 0.00%
-		displayFolder: Indicadores\Último mes
-		lineageTag: 955e5fa4-a844-54da-8e9f-de6fca5d5e58
-
-	measure 'Intermediación (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( [Intermediación], dim_tiempo[fecha_corte] = fecha )
-		formatString: 0.00%
-		displayFolder: Indicadores\Último mes
-		lineageTag: 8cd1e3c1-aa29-5498-8198-dc6e2d882433
-
 	measure Entidades = DISTINCTCOUNT ( fct_indicadores_mensuales[ruc] )
 		formatString: #,0
 		displayFolder: Sistema
 		lineageTag: 7b3f2c14-56ec-5211-a329-a10537418f35
 
-	measure 'Entidades (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( [Entidades], dim_tiempo[fecha_corte] = fecha )
-		formatString: #,0
-		displayFolder: Sistema
-		lineageTag: 0dd25fe6-246d-5cae-abfb-2a9f0bddf65c
-
 	measure 'Último corte' = MAX ( fct_indicadores_mensuales[fecha_corte] )
 		formatString: mmmm yyyy
 		displayFolder: Sistema
 		lineageTag: 47f9b368-1bf5-5e86-9541-bb057ec2ceb7
+
+	measure 'Periodo de estrés' = IF ( NOT ISBLANK ( SELECTEDVALUE ( dim_tiempo[evento] ) ), 1 )
+		formatString: 0
+		displayFolder: Sistema
+		lineageTag: 67a9a08c-be71-5ec5-97f4-7be293382fc9
 
 	measure 'Morosidad del grupo de pares' =
 			VAR grupos = CALCULATETABLE ( VALUES ( dim_segmento[grupo_pares] ), fct_indicadores_mensuales )
@@ -176,33 +118,27 @@ table _Medidas
 		displayFolder: Crédito
 		lineageTag: d4583889-d8e5-5a7e-8110-de6d2783d904
 
-	measure 'HHI del activo (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( SUM ( fct_concentracion[hhi_activo] ), fct_concentracion[ambito] = "SISTEMA", dim_tiempo[fecha_corte] = fecha )
+	measure 'HHI del activo' = CALCULATE ( SUM ( fct_concentracion[hhi_activo] ), fct_concentracion[ambito] = "SISTEMA" )
 		formatString: #,0
 		displayFolder: Concentración
-		lineageTag: ee78ea1d-7abf-5070-b14c-79e9aa6e7b2c
+		lineageTag: a5f92843-a33f-5e50-b3c2-13ae7d47a7a3
 
-	measure 'Participación de las 5 mayores (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( SUM ( fct_concentracion[participacion_top5_activo] ), fct_concentracion[ambito] = "SISTEMA", dim_tiempo[fecha_corte] = fecha )
-		formatString: 0.0%
-		displayFolder: Concentración
-		lineageTag: af0e5634-1d8b-529e-8e51-3309a5f27812
-
-	measure 'Entidades con 3 o más rojos (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( COUNTROWS ( fct_puntaje_camel ), fct_puntaje_camel[indicadores_en_rojo] >= 3, dim_tiempo[fecha_corte] = fecha )
+	measure 'Entidades con 3 o más rojos' = CALCULATE ( COUNTROWS ( fct_puntaje_camel ), fct_puntaje_camel[indicadores_en_rojo] >= 3 )
 		formatString: #,0
 		displayFolder: Riesgos
-		lineageTag: 067169b2-4f13-53f4-8903-18fff2dfb042
+		lineageTag: bd21e5aa-c074-5ddf-99a1-2cccd6d17a59
 
-	measure 'Puntaje CAMEL promedio (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( AVERAGE ( fct_puntaje_camel[puntaje_compuesto] ), dim_tiempo[fecha_corte] = fecha )
+	measure 'Puntaje CAMEL' = AVERAGE ( fct_puntaje_camel[puntaje_compuesto] )
 		formatString: 0.00
 		displayFolder: Riesgos
-		lineageTag: c053efe2-e236-5ac8-9bcb-ba2002ad803e
+		lineageTag: 1a947b11-462f-5471-b3de-fb1a9194742f
+
+	measure 'Puntaje CAMEL del grupo de pares' =
+			VAR grupos = CALCULATETABLE ( VALUES ( dim_segmento[grupo_pares] ), fct_puntaje_camel )
+			RETURN CALCULATE ( [Puntaje CAMEL], REMOVEFILTERS ( dim_entidad ), dim_segmento[grupo_pares] IN grupos )
+		formatString: 0.00
+		displayFolder: Benchmarking
+		lineageTag: b3463d0e-e0d6-529d-9909-cc4ceeab8e1b
 
 	measure 'Entidades con puntaje CAMEL (último mes)' =
 			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
@@ -210,27 +146,6 @@ table _Medidas
 		formatString: #,0
 		displayFolder: Riesgos
 		lineageTag: 9d3c0a5f-c98a-5c95-bc3e-60b9cec4b2af
-
-	measure 'Entidades en verde (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[semaforo] = "verde", dim_tiempo[fecha_corte] = fecha )
-		formatString: #,0
-		displayFolder: Riesgos
-		lineageTag: e64a4e8f-1e2e-5361-9604-1ef93ba3aab5
-
-	measure 'Entidades en amarillo (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[semaforo] = "amarillo", dim_tiempo[fecha_corte] = fecha )
-		formatString: #,0
-		displayFolder: Riesgos
-		lineageTag: 05121218-cf1b-53b0-92ea-2eb78254df4b
-
-	measure 'Entidades en rojo (último mes)' =
-			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[semaforo] = "rojo", dim_tiempo[fecha_corte] = fecha )
-		formatString: #,0
-		displayFolder: Riesgos
-		lineageTag: 83a8c076-dde9-5ef8-b420-09f3c87400a3
 
 	measure 'Solvencia base (sensibilidad, último mes)' =
 			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
@@ -246,38 +161,680 @@ table _Medidas
 		displayFolder: Riesgos
 		lineageTag: 323f9ba9-f3aa-5a16-a183-de97bc7c9a86
 
-	measure 'Entidades bajo el P10 histórico, escenario severo (último mes)' =
+	measure 'P10 histórico de solvencia (último mes)' =
 			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
-			RETURN CALCULATE ( SUM ( fct_sensibilidad_solvencia[entidades_bajo_p10_historico] ), fct_sensibilidad_solvencia[escenario] = "severo", dim_tiempo[fecha_corte] = fecha )
+			RETURN CALCULATE ( AVERAGE ( fct_sensibilidad_solvencia[solvencia_p10_historico] ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0.00%
+		displayFolder: Riesgos
+		lineageTag: d3e50afc-8ad8-588b-bda7-3e980dba966f
+
+	measure 'Entidades bajo el P10 histórico, escenario severo' = CALCULATE ( SUM ( fct_sensibilidad_solvencia[entidades_bajo_p10_historico] ), fct_sensibilidad_solvencia[escenario] = "severo" )
 		formatString: #,0
 		displayFolder: Riesgos
-		lineageTag: 76006fbe-1cec-5908-9a9a-15bcb90f148e
+		lineageTag: 94a2a020-330c-5e81-a084-dde1ddcad8eb
 
-	measure 'Valor (último mes)' =
-			IF ( HASONEVALUE ( dim_entidad[ruc] ),
-			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ), REMOVEFILTERS ( fct_alertas_riesgo[indicador] ) )
-			RETURN CALCULATE ( AVERAGE ( fct_alertas_riesgo[valor] ), dim_tiempo[fecha_corte] = fecha )
-			)
+	measure 'Entidades con patrimonio negativo, escenario severo' = CALCULATE ( SUM ( fct_sensibilidad_solvencia[entidades_patrimonio_negativo] ), fct_sensibilidad_solvencia[escenario] = "severo" )
+		formatString: #,0
+		displayFolder: Riesgos
+		lineageTag: 6fabe69e-4653-5238-a0e3-584a1b9f4e71
+
+	measure 'Empeoró · Morosidad' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( DIVIDE ( CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "morosidad", fct_alertas_riesgo[deterioro_12m] > 0 ), CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "morosidad", NOT ISBLANK ( fct_alertas_riesgo[deterioro_12m] ) ) ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0%
+		displayFolder: Riesgos\Deterioro a 12 meses
+		lineageTag: 16d5d623-6c8d-53cb-9169-e41edbea3111
+
+	measure 'Empeoró · Cobertura' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( DIVIDE ( CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "cobertura", fct_alertas_riesgo[deterioro_12m] > 0 ), CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "cobertura", NOT ISBLANK ( fct_alertas_riesgo[deterioro_12m] ) ) ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0%
+		displayFolder: Riesgos\Deterioro a 12 meses
+		lineageTag: 63717844-7680-5824-b37e-d573b643a8e9
+
+	measure 'Empeoró · Solvencia' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( DIVIDE ( CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "solvencia", fct_alertas_riesgo[deterioro_12m] > 0 ), CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "solvencia", NOT ISBLANK ( fct_alertas_riesgo[deterioro_12m] ) ) ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0%
+		displayFolder: Riesgos\Deterioro a 12 meses
+		lineageTag: de82cbbd-2fe2-5e72-a6d5-a8bfcca3a10f
+
+	measure 'Empeoró · Liquidez' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( DIVIDE ( CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "liquidez", fct_alertas_riesgo[deterioro_12m] > 0 ), CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "liquidez", NOT ISBLANK ( fct_alertas_riesgo[deterioro_12m] ) ) ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0%
+		displayFolder: Riesgos\Deterioro a 12 meses
+		lineageTag: e268b8e0-2458-57c9-ace8-521060ea8896
+
+	measure 'Empeoró · ROA' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( DIVIDE ( CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "roa", fct_alertas_riesgo[deterioro_12m] > 0 ), CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "roa", NOT ISBLANK ( fct_alertas_riesgo[deterioro_12m] ) ) ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0%
+		displayFolder: Riesgos\Deterioro a 12 meses
+		lineageTag: 6cc961ea-4873-528f-9b35-063421cd8e30
+
+	measure 'Empeoró · Eficiencia' =
+			VAR fecha = MAX ( dim_tiempo[fecha_corte] )
+			RETURN CALCULATE ( DIVIDE ( CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "eficiencia", fct_alertas_riesgo[deterioro_12m] > 0 ), CALCULATE ( COUNTROWS ( fct_alertas_riesgo ), fct_alertas_riesgo[indicador] = "eficiencia", NOT ISBLANK ( fct_alertas_riesgo[deterioro_12m] ) ) ), dim_tiempo[fecha_corte] = fecha )
+		formatString: 0%
+		displayFolder: Riesgos\Deterioro a 12 meses
+		lineageTag: 18a55193-a3e2-53f2-bda1-4e2b5203ecc5
+
+	measure 'Morosidad · Sistema' = CALCULATE ( [Morosidad], REMOVEFILTERS ( dim_segmento ) )
 		formatString: 0.00%
-		displayFolder: Benchmarking
-		lineageTag: 57037312-6fd7-5e6a-9f56-b641ff2fd61d
+		displayFolder: Por segmento
+		lineageTag: bbf5bc32-afbb-56b2-95c0-ca1c42258878
 
-	measure 'Percentil de riesgo (último mes)' =
-			IF ( HASONEVALUE ( dim_entidad[ruc] ),
-			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ), REMOVEFILTERS ( fct_alertas_riesgo[indicador] ) )
-			RETURN CALCULATE ( AVERAGE ( fct_alertas_riesgo[percentil_riesgo] ), dim_tiempo[fecha_corte] = fecha )
-			)
-		formatString: 0.00
-		displayFolder: Benchmarking
-		lineageTag: bad2918c-aae7-5875-9416-35299b524567
+	measure 'Morosidad · Segmento 1' = CALCULATE ( [Morosidad], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 5be18f52-cbba-5c62-bc0a-6793a86a32af
 
-	measure 'Semáforo (último mes)' =
-			IF ( HASONEVALUE ( dim_entidad[ruc] ),
-			VAR fecha = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ), REMOVEFILTERS ( fct_alertas_riesgo[indicador] ) )
-			RETURN CALCULATE ( SELECTEDVALUE ( fct_alertas_riesgo[semaforo] ), dim_tiempo[fecha_corte] = fecha )
-			)
-		displayFolder: Benchmarking
-		lineageTag: 08599e58-6240-551c-b506-c83e68f2161e
+	measure 'Morosidad · Segmento 2' = CALCULATE ( [Morosidad], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 2" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 6e70e008-743c-5160-bae0-237173f25991
+
+	measure 'Morosidad · Segmento 3' = CALCULATE ( [Morosidad], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 3" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: fb6c1bc9-c95a-5784-a526-f3af731321ea
+
+	measure 'Morosidad · Mutualistas' = CALCULATE ( [Morosidad], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 7ae6f247-8a34-5f63-b4ce-e77029786609
+
+	measure 'Cobertura · Sistema' = CALCULATE ( [Cobertura], REMOVEFILTERS ( dim_segmento ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: d757749f-711a-57cf-8609-064f073583dd
+
+	measure 'Cobertura · Segmento 1' = CALCULATE ( [Cobertura], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 2ac429d1-0ba5-55bc-94b0-f3fae55d4c22
+
+	measure 'Cobertura · Segmento 2' = CALCULATE ( [Cobertura], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 2" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 6db2c517-edb5-5de5-baf4-7c11de921228
+
+	measure 'Cobertura · Segmento 3' = CALCULATE ( [Cobertura], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 3" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 6548a3e0-6567-5a5f-8252-ebd3f8049e69
+
+	measure 'Cobertura · Mutualistas' = CALCULATE ( [Cobertura], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 2b2f217a-6e72-5177-9e25-ab2f37ca8e6c
+
+	measure 'Solvencia · Sistema' = CALCULATE ( [Solvencia], REMOVEFILTERS ( dim_segmento ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: abedd2c0-6688-5a84-b3c0-77848348c354
+
+	measure 'Solvencia · Segmento 1' = CALCULATE ( [Solvencia], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 19d2ae9a-9939-53e3-983e-615b9a748f41
+
+	measure 'Solvencia · Segmento 2' = CALCULATE ( [Solvencia], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 2" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 3dc8f6e0-1cab-547a-8de7-9e6cfb36714a
+
+	measure 'Solvencia · Segmento 3' = CALCULATE ( [Solvencia], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 3" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: b3173caf-6d88-530a-ae46-59457c8b5ff6
+
+	measure 'Solvencia · Mutualistas' = CALCULATE ( [Solvencia], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 008c86f0-2b67-56f6-bb99-abfcdba21e5b
+
+	measure 'Liquidez · Sistema' = CALCULATE ( [Liquidez], REMOVEFILTERS ( dim_segmento ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 7dbbb32f-a261-5ba0-9842-4580d36976fd
+
+	measure 'Liquidez · Segmento 1' = CALCULATE ( [Liquidez], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 4064184e-4341-565f-b2be-a5ce51cd1494
+
+	measure 'Liquidez · Segmento 2' = CALCULATE ( [Liquidez], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 2" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: dcfd47ee-d005-556e-8407-67708a354b12
+
+	measure 'Liquidez · Segmento 3' = CALCULATE ( [Liquidez], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 3" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: b48e07d4-7fd4-5cc9-b05f-4cb5baa35cb1
+
+	measure 'Liquidez · Mutualistas' = CALCULATE ( [Liquidez], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: b39b4716-3270-54bb-b922-735a7e29592d
+
+	measure 'ROA · Sistema' = CALCULATE ( [ROA], REMOVEFILTERS ( dim_segmento ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 5623edb9-91fa-5eba-9bfe-082232f2b2ff
+
+	measure 'ROA · Segmento 1' = CALCULATE ( [ROA], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 4311ea39-ea66-5da5-b343-fba196db4c84
+
+	measure 'ROA · Segmento 2' = CALCULATE ( [ROA], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 2" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: b689df53-ba4c-5adf-90af-8f7620afe5d0
+
+	measure 'ROA · Segmento 3' = CALCULATE ( [ROA], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 3" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 96bd4dde-2904-5588-8323-ed00a9ab7dfd
+
+	measure 'ROA · Mutualistas' = CALCULATE ( [ROA], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: c3839d13-a7d7-5aff-ac70-677fbbcf44ae
+
+	measure 'Eficiencia · Sistema' = CALCULATE ( [Eficiencia], REMOVEFILTERS ( dim_segmento ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 6e0387d8-decc-59ff-b5a2-2432f5844b65
+
+	measure 'Eficiencia · Segmento 1' = CALCULATE ( [Eficiencia], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: fbfff6af-30a7-5d01-9711-ea312ecf6c20
+
+	measure 'Eficiencia · Segmento 2' = CALCULATE ( [Eficiencia], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 2" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: fe12f068-61e0-5fa1-a36b-f4e2f7916bf6
+
+	measure 'Eficiencia · Segmento 3' = CALCULATE ( [Eficiencia], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 3" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 63a459b2-0cac-59a0-93cf-9238ce22767c
+
+	measure 'Eficiencia · Mutualistas' = CALCULATE ( [Eficiencia], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 0acb0d0b-2413-5975-bb21-93e548d85fdc
+
+	measure 'Mezcla microcrédito · Sistema' = CALCULATE ( [Mezcla microcrédito], REMOVEFILTERS ( dim_segmento ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 900a8d20-2c50-5a92-a3bd-ddc659366f05
+
+	measure 'Mezcla microcrédito · Segmento 1' = CALCULATE ( [Mezcla microcrédito], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 3b85909c-7f14-5051-bf37-a6bf29ccfe66
+
+	measure 'Mezcla microcrédito · Segmento 2' = CALCULATE ( [Mezcla microcrédito], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 2" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 50f72df4-f378-588c-a9f3-506eaf8f322c
+
+	measure 'Mezcla microcrédito · Segmento 3' = CALCULATE ( [Mezcla microcrédito], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 3" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: f21eea22-2a87-5e7b-ac79-2930ede0b3c3
+
+	measure 'Mezcla microcrédito · Mutualistas' = CALCULATE ( [Mezcla microcrédito], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" ) )
+		formatString: 0.00%
+		displayFolder: Por segmento
+		lineageTag: 1e47799b-70a3-5acd-b7df-0cdb14c44330
+
+	measure 'Entidades con 3 o más rojos · Sistema' = CALCULATE ( [Entidades con 3 o más rojos], REMOVEFILTERS ( dim_segmento ) )
+		formatString: #,0
+		displayFolder: Por segmento
+		lineageTag: 4ef54620-758c-548b-971e-a9191d58f512
+
+	measure 'Entidades con 3 o más rojos · Segmento 1' = CALCULATE ( [Entidades con 3 o más rojos], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1" ) )
+		formatString: #,0
+		displayFolder: Por segmento
+		lineageTag: ce28577d-aa48-53c0-9380-b52aeca7b9cf
+
+	measure 'Entidades con 3 o más rojos · Segmento 2' = CALCULATE ( [Entidades con 3 o más rojos], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 2" ) )
+		formatString: #,0
+		displayFolder: Por segmento
+		lineageTag: 250fd662-f687-5923-9295-f40e3dba7f5a
+
+	measure 'Entidades con 3 o más rojos · Segmento 3' = CALCULATE ( [Entidades con 3 o más rojos], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 3" ) )
+		formatString: #,0
+		displayFolder: Por segmento
+		lineageTag: 664417df-e2d8-536b-aea7-45417e2072b4
+
+	measure 'Entidades con 3 o más rojos · Mutualistas' = CALCULATE ( [Entidades con 3 o más rojos], KEEPFILTERS ( dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" ) )
+		formatString: #,0
+		displayFolder: Por segmento
+		lineageTag: 66f48ba3-15ea-50d8-b123-fca7249f1554
+
+	measure 'Tarjeta morosidad' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Morosidad], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [Morosidad], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Morosidad], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 133 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='225' height='100' viewBox='0 0 225 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "MOROSIDAD" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & IF ( ISBLANK ( _act ), "–", ( VAR _x1 = ( _act ) * 100 VAR _v1 = ROUND ( _x1, 2 ) VAR _a1 = ABS ( _v1 ) VAR _e1 = TRUNC ( _a1 ) VAR _f1 = ROUND ( ( _a1 - _e1 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x1 ), "–", IF ( _v1 < 0, "−" ) & FORMAT ( _e1, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f1, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & IF ( _act - _ant = 0, "#9aa4b1", IF ( _act - _ant > 0, "#eb6263", "#53c556" ) ) & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x0 = ABS ( _act - _ant ) * 100 VAR _v0 = ROUND ( _x0, 2 ) VAR _a0 = ABS ( _v0 ) VAR _e0 = TRUNC ( _a0 ) VAR _f0 = ROUND ( ( _a0 - _e0 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x0 ), "–", IF ( _v0 < 0, "−" ) & FORMAT ( _e0, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f0, "0" ), 2 ) ) ) & " pp" ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 213,82 133,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='213'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: 4bd6fcc2-83df-59df-a3a5-7397f0243796
+
+	measure 'Tarjeta solvencia' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Solvencia], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [Solvencia], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Solvencia], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 133 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='225' height='100' viewBox='0 0 225 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "SOLVENCIA APROX." & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & IF ( ISBLANK ( _act ), "–", ( VAR _x3 = ( _act ) * 100 VAR _v3 = ROUND ( _x3, 2 ) VAR _a3 = ABS ( _v3 ) VAR _e3 = TRUNC ( _a3 ) VAR _f3 = ROUND ( ( _a3 - _e3 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x3 ), "–", IF ( _v3 < 0, "−" ) & FORMAT ( _e3, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f3, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & IF ( _act - _ant = 0, "#9aa4b1", IF ( _act - _ant < 0, "#eb6263", "#53c556" ) ) & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x2 = ABS ( _act - _ant ) * 100 VAR _v2 = ROUND ( _x2, 2 ) VAR _a2 = ABS ( _v2 ) VAR _e2 = TRUNC ( _a2 ) VAR _f2 = ROUND ( ( _a2 - _e2 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x2 ), "–", IF ( _v2 < 0, "−" ) & FORMAT ( _e2, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f2, "0" ), 2 ) ) ) & " pp" ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 213,82 133,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='213'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: 69a27a6e-1061-5014-ae38-ee12556600c6
+
+	measure 'Tarjeta liquidez' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Liquidez], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [Liquidez], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Liquidez], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 133 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='225' height='100' viewBox='0 0 225 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "LIQUIDEZ" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & IF ( ISBLANK ( _act ), "–", ( VAR _x5 = ( _act ) * 100 VAR _v5 = ROUND ( _x5, 2 ) VAR _a5 = ABS ( _v5 ) VAR _e5 = TRUNC ( _a5 ) VAR _f5 = ROUND ( ( _a5 - _e5 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x5 ), "–", IF ( _v5 < 0, "−" ) & FORMAT ( _e5, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f5, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & IF ( _act - _ant = 0, "#9aa4b1", IF ( _act - _ant < 0, "#eb6263", "#53c556" ) ) & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x4 = ABS ( _act - _ant ) * 100 VAR _v4 = ROUND ( _x4, 2 ) VAR _a4 = ABS ( _v4 ) VAR _e4 = TRUNC ( _a4 ) VAR _f4 = ROUND ( ( _a4 - _e4 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x4 ), "–", IF ( _v4 < 0, "−" ) & FORMAT ( _e4, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f4, "0" ), 2 ) ) ) & " pp" ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 213,82 133,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='213'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: 867deac4-1561-5e14-a33f-e5b7ed0e4088
+
+	measure 'Tarjeta ROA' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [ROA], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [ROA], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [ROA], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 133 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='225' height='100' viewBox='0 0 225 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "ROA" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & IF ( ISBLANK ( _act ), "–", ( VAR _x7 = ( _act ) * 100 VAR _v7 = ROUND ( _x7, 2 ) VAR _a7 = ABS ( _v7 ) VAR _e7 = TRUNC ( _a7 ) VAR _f7 = ROUND ( ( _a7 - _e7 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x7 ), "–", IF ( _v7 < 0, "−" ) & FORMAT ( _e7, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f7, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & IF ( _act - _ant = 0, "#9aa4b1", IF ( _act - _ant < 0, "#eb6263", "#53c556" ) ) & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x6 = ABS ( _act - _ant ) * 100 VAR _v6 = ROUND ( _x6, 2 ) VAR _a6 = ABS ( _v6 ) VAR _e6 = TRUNC ( _a6 ) VAR _f6 = ROUND ( ( _a6 - _e6 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x6 ), "–", IF ( _v6 < 0, "−" ) & FORMAT ( _e6, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f6, "0" ), 2 ) ) ) & " pp" ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 213,82 133,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='213'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: aca34dee-5a41-5a4b-99a3-b8ec26db90bf
+
+	measure 'Tarjeta eficiencia' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Eficiencia], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [Eficiencia], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Eficiencia], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 133 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='225' height='100' viewBox='0 0 225 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "EFICIENCIA OPERATIVA" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & IF ( ISBLANK ( _act ), "–", ( VAR _x9 = ( _act ) * 100 VAR _v9 = ROUND ( _x9, 2 ) VAR _a9 = ABS ( _v9 ) VAR _e9 = TRUNC ( _a9 ) VAR _f9 = ROUND ( ( _a9 - _e9 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x9 ), "–", IF ( _v9 < 0, "−" ) & FORMAT ( _e9, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f9, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & IF ( _act - _ant = 0, "#9aa4b1", IF ( _act - _ant > 0, "#eb6263", "#53c556" ) ) & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x8 = ABS ( _act - _ant ) * 100 VAR _v8 = ROUND ( _x8, 2 ) VAR _a8 = ABS ( _v8 ) VAR _e8 = TRUNC ( _a8 ) VAR _f8 = ROUND ( ( _a8 - _e8 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x8 ), "–", IF ( _v8 < 0, "−" ) & FORMAT ( _e8, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f8, "0" ), 2 ) ) ) & " pp" ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 213,82 133,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='213'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: 953b3c1d-aa72-5717-953b-b3d0db90d2ed
+
+	measure 'Tarjeta monto concedido' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Monto concedido], FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] > EOMONTH ( _fin, -12 ) && dim_tiempo[fecha_corte] <= _fin ) )
+			VAR _ant = CALCULATE ( [Monto concedido], FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] > EOMONTH ( _fant, -12 ) && dim_tiempo[fecha_corte] <= _fant ) )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Monto concedido], FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] > EOMONTH ( _d, -12 ) && dim_tiempo[fecha_corte] <= _d ) ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 196 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='100' viewBox='0 0 288 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "MONTO CONCEDIDO, 12 MESES" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x11 = ( _act ) / 1e9 VAR _v11 = ROUND ( _x11, 1 ) VAR _a11 = ABS ( _v11 ) VAR _e11 = TRUNC ( _a11 ) VAR _f11 = ROUND ( ( _a11 - _e11 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x11 ), "–", IF ( _v11 < 0, "−" ) & FORMAT ( _e11, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f11, "0" ), 1 ) ) ) & " mil M" & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & "#9aa4b1" & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x10 = ABS ( DIVIDE ( _act, _ant ) - 1 ) * 100 VAR _v10 = ROUND ( _x10, 1 ) VAR _a10 = ABS ( _v10 ) VAR _e10 = TRUNC ( _a10 ) VAR _f10 = ROUND ( ( _a10 - _e10 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x10 ), "–", IF ( _v10 < 0, "−" ) & FORMAT ( _e10, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f10, "0" ), 1 ) ) ) & " %" ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 276,82 196,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='276'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: e03f7bbf-58e3-5d24-9f3d-a660cc31c9d2
+
+	measure 'Tarjeta operaciones' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Operaciones concedidas], FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] > EOMONTH ( _fin, -12 ) && dim_tiempo[fecha_corte] <= _fin ) )
+			VAR _ant = CALCULATE ( [Operaciones concedidas], FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] > EOMONTH ( _fant, -12 ) && dim_tiempo[fecha_corte] <= _fant ) )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Operaciones concedidas], FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] > EOMONTH ( _d, -12 ) && dim_tiempo[fecha_corte] <= _d ) ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 196 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='100' viewBox='0 0 288 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "OPERACIONES, 12 MESES" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x13 = ( _act ) / 1e6 VAR _v13 = ROUND ( _x13, 1 ) VAR _a13 = ABS ( _v13 ) VAR _e13 = TRUNC ( _a13 ) VAR _f13 = ROUND ( ( _a13 - _e13 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x13 ), "–", IF ( _v13 < 0, "−" ) & FORMAT ( _e13, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f13, "0" ), 1 ) ) ) & " M" & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & "#9aa4b1" & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x12 = ABS ( DIVIDE ( _act, _ant ) - 1 ) * 100 VAR _v12 = ROUND ( _x12, 1 ) VAR _a12 = ABS ( _v12 ) VAR _e12 = TRUNC ( _a12 ) VAR _f12 = ROUND ( ( _a12 - _e12 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x12 ), "–", IF ( _v12 < 0, "−" ) & FORMAT ( _e12, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f12, "0" ), 1 ) ) ) & " %" ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 276,82 196,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='276'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: 4d9dbd53-edca-5254-90a1-7d86677dec1f
+
+	measure 'Tarjeta peso del consumo' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Mezcla consumo], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [Mezcla consumo], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Mezcla consumo], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 196 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='100' viewBox='0 0 288 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "CONSUMO EN LA CARTERA" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & IF ( ISBLANK ( _act ), "–", ( VAR _x15 = ( _act ) * 100 VAR _v15 = ROUND ( _x15, 2 ) VAR _a15 = ABS ( _v15 ) VAR _e15 = TRUNC ( _a15 ) VAR _f15 = ROUND ( ( _a15 - _e15 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x15 ), "–", IF ( _v15 < 0, "−" ) & FORMAT ( _e15, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f15, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & "#9aa4b1" & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x14 = ABS ( _act - _ant ) * 100 VAR _v14 = ROUND ( _x14, 2 ) VAR _a14 = ABS ( _v14 ) VAR _e14 = TRUNC ( _a14 ) VAR _f14 = ROUND ( ( _a14 - _e14 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x14 ), "–", IF ( _v14 < 0, "−" ) & FORMAT ( _e14, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f14, "0" ), 2 ) ) ) & " pp" ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 276,82 196,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='276'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: 28996792-bbfa-56c7-9da6-41cc108e2c4e
+
+	measure 'Tarjeta peso del microcrédito' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Mezcla microcrédito], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [Mezcla microcrédito], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Mezcla microcrédito], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 196 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='100' viewBox='0 0 288 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "MICROCRÉDITO EN LA CARTERA" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & IF ( ISBLANK ( _act ), "–", ( VAR _x17 = ( _act ) * 100 VAR _v17 = ROUND ( _x17, 2 ) VAR _a17 = ABS ( _v17 ) VAR _e17 = TRUNC ( _a17 ) VAR _f17 = ROUND ( ( _a17 - _e17 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x17 ), "–", IF ( _v17 < 0, "−" ) & FORMAT ( _e17, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f17, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & "#9aa4b1" & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x16 = ABS ( _act - _ant ) * 100 VAR _v16 = ROUND ( _x16, 2 ) VAR _a16 = ABS ( _v16 ) VAR _e16 = TRUNC ( _a16 ) VAR _f16 = ROUND ( ( _a16 - _e16 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x16 ), "–", IF ( _v16 < 0, "−" ) & FORMAT ( _e16, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f16, "0" ), 2 ) ) ) & " pp" ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 276,82 196,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='276'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: 870ed7cd-0ddd-5113-b9b7-4828f5a5be84
+
+	measure 'Tarjeta rojos' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Entidades con 3 o más rojos], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [Entidades con 3 o más rojos], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Entidades con 3 o más rojos], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 196 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='100' viewBox='0 0 288 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "ENTIDADES CON 3 O MÁS ROJOS" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x19 = _act VAR _v19 = ROUND ( _x19, 0 ) VAR _a19 = ABS ( _v19 ) VAR _e19 = TRUNC ( _a19 ) VAR _f19 = ROUND ( ( _a19 - _e19 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x19 ), "–", IF ( _v19 < 0, "−" ) & FORMAT ( _e19, "0" ) ) ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & IF ( _act - _ant = 0, "#9aa4b1", IF ( _act - _ant > 0, "#eb6263", "#53c556" ) ) & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x18 = ABS ( _act - _ant ) VAR _v18 = ROUND ( _x18, 0 ) VAR _a18 = ABS ( _v18 ) VAR _e18 = TRUNC ( _a18 ) VAR _f18 = ROUND ( ( _a18 - _e18 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x18 ), "–", IF ( _v18 < 0, "−" ) & FORMAT ( _e18, "0" ) ) ) ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 276,82 196,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='276'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: c39e1a30-0f08-5c24-b9bd-d66a4d82611c
+
+	measure 'Tarjeta CAMEL' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Puntaje CAMEL], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [Puntaje CAMEL], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Puntaje CAMEL], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 196 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='100' viewBox='0 0 288 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "PUNTAJE CAMEL PROMEDIO" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x21 = _act VAR _v21 = ROUND ( _x21, 2 ) VAR _a21 = ABS ( _v21 ) VAR _e21 = TRUNC ( _a21 ) VAR _f21 = ROUND ( ( _a21 - _e21 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x21 ), "–", IF ( _v21 < 0, "−" ) & FORMAT ( _e21, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f21, "0" ), 2 ) ) ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & IF ( _act - _ant = 0, "#9aa4b1", IF ( _act - _ant > 0, "#eb6263", "#53c556" ) ) & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x20 = ABS ( _act - _ant ) VAR _v20 = ROUND ( _x20, 2 ) VAR _a20 = ABS ( _v20 ) VAR _e20 = TRUNC ( _a20 ) VAR _f20 = ROUND ( ( _a20 - _e20 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x20 ), "–", IF ( _v20 < 0, "−" ) & FORMAT ( _e20, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f20, "0" ), 2 ) ) ) ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 276,82 196,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='276'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: e55d0095-d8e9-507e-b818-292b918a3f38
+
+	measure 'Tarjeta bajo P10' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Entidades bajo el P10 histórico, escenario severo], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [Entidades bajo el P10 histórico, escenario severo], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Entidades bajo el P10 histórico, escenario severo], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 196 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='100' viewBox='0 0 288 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "BAJO EL P10, ESCENARIO SEVERO" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x23 = _act VAR _v23 = ROUND ( _x23, 0 ) VAR _a23 = ABS ( _v23 ) VAR _e23 = TRUNC ( _a23 ) VAR _f23 = ROUND ( ( _a23 - _e23 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x23 ), "–", IF ( _v23 < 0, "−" ) & FORMAT ( _e23, "0" ) ) ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & IF ( _act - _ant = 0, "#9aa4b1", IF ( _act - _ant > 0, "#eb6263", "#53c556" ) ) & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x22 = ABS ( _act - _ant ) VAR _v22 = ROUND ( _x22, 0 ) VAR _a22 = ABS ( _v22 ) VAR _e22 = TRUNC ( _a22 ) VAR _f22 = ROUND ( ( _a22 - _e22 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x22 ), "–", IF ( _v22 < 0, "−" ) & FORMAT ( _e22, "0" ) ) ) ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 276,82 196,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='276'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: 65c92d83-72ec-5523-8aa4-92cc1861114e
+
+	measure 'Tarjeta patrimonio negativo' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [Entidades con patrimonio negativo, escenario severo], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [Entidades con patrimonio negativo, escenario severo], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [Entidades con patrimonio negativo, escenario severo], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 196 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 58 - ( [@v] - _min ) / _rango * 58, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 58 - ( _ultimo - _min ) / _rango * 58, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='288' height='100' viewBox='0 0 288 100' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "PATRIMONIO NEGATIVO, SEVERO" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x25 = _act VAR _v25 = ROUND ( _x25, 0 ) VAR _a25 = ABS ( _v25 ) VAR _e25 = TRUNC ( _a25 ) VAR _f25 = ROUND ( ( _a25 - _e25 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x25 ), "–", IF ( _v25 < 0, "−" ) & FORMAT ( _e25, "0" ) ) ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='94'" & " font-size='11'" & " fill='" & IF ( _act - _ant = 0, "#9aa4b1", IF ( _act - _ant > 0, "#eb6263", "#53c556" ) ) & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x24 = ABS ( _act - _ant ) VAR _v24 = ROUND ( _x24, 0 ) VAR _a24 = ABS ( _v24 ) VAR _e24 = TRUNC ( _a24 ) VAR _f24 = ROUND ( ( _a24 - _e24 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x24 ), "–", IF ( _v24 < 0, "−" ) & FORMAT ( _e24, "0" ) ) ) ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "<polygon" & " points='" & _puntos & " 276,82 196,82" & "'" & " fill='#e9edf2'" & " fill-opacity='0.06'" & "/>" & "<polyline" & " points='" & _puntos & "'" & " fill='none'" & " stroke='#e9edf2'" & " stroke-width='1.6'" & " stroke-linejoin='round'" & "/>" & "<circle" & " cx='276'" & " cy='" & _yultimo & "'" & " r='3'" & " fill='#e9edf2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: a14ec63e-acd1-5bdf-9c5b-93fa40e6644d
+
+	measure 'Tarjeta HHI' =
+			VAR _fin = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _fin, -12 )
+			VAR _act = CALCULATE ( [HHI del activo], dim_tiempo[fecha_corte] = _fin )
+			VAR _ant = CALCULATE ( [HHI del activo], dim_tiempo[fecha_corte] = _fant )
+			VAR _meses = FILTER ( ALL ( dim_tiempo[fecha_corte] ), dim_tiempo[fecha_corte] <= _fin && dim_tiempo[fecha_corte] > EOMONTH ( _fin, -24 ) )
+			VAR _serie = FILTER ( ADDCOLUMNS ( _meses, "@v", VAR _d = dim_tiempo[fecha_corte] RETURN CALCULATE ( [HHI del activo], dim_tiempo[fecha_corte] = _d ) ), NOT ISBLANK ( [@v] ) )
+			VAR _n = COUNTROWS ( _serie )
+			VAR _min = MINX ( _serie, [@v] )
+			VAR _max = MAXX ( _serie, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _puntos = CONCATENATEX ( _serie, VAR _d = dim_tiempo[fecha_corte] VAR _i = COUNTROWS ( FILTER ( _serie, dim_tiempo[fecha_corte] < _d ) ) RETURN FORMAT ( ROUND ( 88 + _i * 80 / MAX ( _n - 1, 1 ), 0 ), "0" ) & "," & FORMAT ( ROUND ( 24 + 84 - ( [@v] - _min ) / _rango * 84, 0 ), "0" ), " ", dim_tiempo[fecha_corte], ASC )
+			VAR _ultimo = MAXX ( TOPN ( 1, _serie, dim_tiempo[fecha_corte], DESC ), [@v] )
+			VAR _yultimo = FORMAT ( ROUND ( 24 + 84 - ( _ultimo - _min ) / _rango * 84, 0 ), "0" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='126' viewBox='0 0 180 126' font-family='Segoe UI, sans-serif'>" & "<text" & " x='12'" & " y='18'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "HHI DEL ACTIVO" & "</text>" & "<text" & " x='12'" & " y='50'" & " font-size='24'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x27 = _act VAR _v27 = ROUND ( _x27, 0 ) VAR _a27 = ABS ( _v27 ) VAR _e27 = TRUNC ( _a27 ) VAR _f27 = ROUND ( ( _a27 - _e27 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x27 ), "–", IF ( _v27 < 0, "−" ) & FORMAT ( _e27, "0" ) ) ) & "</text>" & IF ( ISBLANK ( _ant ) || ISBLANK ( _act ), "", "<text" & " x='12'" & " y='120'" & " font-size='11'" & " fill='" & IF ( _act - _ant = 0, "#9aa4b1", IF ( _act - _ant > 0, "#eb6263", "#53c556" ) ) & "'" & " font-weight='400'" & ">" & IF ( _act = _ant, "sin cambio", IF ( _act - _ant > 0, "▲ ", IF ( _act - _ant < 0, "▼ ", "" ) ) & ( VAR _x26 = ABS ( _act - _ant ) VAR _v26 = ROUND ( _x26, 0 ) VAR _a26 = ABS ( _v26 ) VAR _e26 = TRUNC ( _a26 ) VAR _f26 = ROUND ( ( _a26 - _e26 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x26 ), "–", IF ( _v26 < 0, "−" ) & FORMAT ( _e26, "0" ) ) ) ) & " vs. " & SWITCH ( MONTH ( _fant ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _fant ) & "</text>" ) & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: 29ab8b54-217a-593e-8826-176294783da7
+
+	measure 'Pendientes 2019' =
+			VAR _anio = MAXX ( FILTER ( ALL ( dim_tiempo ), dim_tiempo[mes] = 12 ), dim_tiempo[anio] )
+			VAR _v00a = CALCULATE ( [Morosidad], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _v00b = CALCULATE ( [Morosidad], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _v01a = CALCULATE ( [Morosidad], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _v01b = CALCULATE ( [Morosidad], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _v02a = CALCULATE ( [Morosidad], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _v02b = CALCULATE ( [Morosidad], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _v03a = CALCULATE ( [Morosidad], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _v03b = CALCULATE ( [Morosidad], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _min0 = MINX ( { _v00a, _v00b, _v01a, _v01b, _v02a, _v02b, _v03a, _v03b }, [Value] )
+			VAR _max0 = MAXX ( { _v00a, _v00b, _v01a, _v01b, _v02a, _v02b, _v03a, _v03b }, [Value] )
+			VAR _r0 = IF ( _max0 = _min0, 1, _max0 - _min0 )
+			VAR _v10a = CALCULATE ( [ROA], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _v10b = CALCULATE ( [ROA], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _v11a = CALCULATE ( [ROA], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _v11b = CALCULATE ( [ROA], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _v12a = CALCULATE ( [ROA], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _v12b = CALCULATE ( [ROA], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _v13a = CALCULATE ( [ROA], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _v13b = CALCULATE ( [ROA], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _min1 = MINX ( { _v10a, _v10b, _v11a, _v11b, _v12a, _v12b, _v13a, _v13b }, [Value] )
+			VAR _max1 = MAXX ( { _v10a, _v10b, _v11a, _v11b, _v12a, _v12b, _v13a, _v13b }, [Value] )
+			VAR _r1 = IF ( _max1 = _min1, 1, _max1 - _min1 )
+			VAR _v20a = CALCULATE ( [Solvencia], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _v20b = CALCULATE ( [Solvencia], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _v21a = CALCULATE ( [Solvencia], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _v21b = CALCULATE ( [Solvencia], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _v22a = CALCULATE ( [Solvencia], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _v22b = CALCULATE ( [Solvencia], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _v23a = CALCULATE ( [Solvencia], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _v23b = CALCULATE ( [Solvencia], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _min2 = MINX ( { _v20a, _v20b, _v21a, _v21b, _v22a, _v22b, _v23a, _v23b }, [Value] )
+			VAR _max2 = MAXX ( { _v20a, _v20b, _v21a, _v21b, _v22a, _v22b, _v23a, _v23b }, [Value] )
+			VAR _r2 = IF ( _max2 = _min2, 1, _max2 - _min2 )
+			VAR _v30a = CALCULATE ( [Liquidez], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _v30b = CALCULATE ( [Liquidez], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _v31a = CALCULATE ( [Liquidez], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _v31b = CALCULATE ( [Liquidez], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _v32a = CALCULATE ( [Liquidez], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _v32b = CALCULATE ( [Liquidez], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _v33a = CALCULATE ( [Liquidez], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = 2019, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _v33b = CALCULATE ( [Liquidez], REMOVEFILTERS ( dim_tiempo ), dim_tiempo[anio] = _anio, REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _min3 = MINX ( { _v30a, _v30b, _v31a, _v31b, _v32a, _v32b, _v33a, _v33b }, [Value] )
+			VAR _max3 = MAXX ( { _v30a, _v30b, _v31a, _v31b, _v32a, _v32b, _v33a, _v33b }, [Value] )
+			VAR _r3 = IF ( _max3 = _min3, 1, _max3 - _min3 )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='596' height='114' viewBox='0 0 596 114' font-family='Segoe UI, sans-serif'>" & "<text" & " x='18'" & " y='14'" & " font-size='11'" & " fill='#9aa4b1'" & " font-weight='600'" & ">" & "Morosidad" & "</text>" & "<text" & " x='30'" & " y='110'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "2019" & "</text>" & "<text" & " x='123'" & " y='110'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & _anio & "</text>" & IF ( ISBLANK ( _v00a ) || ISBLANK ( _v00b ), "", "<line" & " x1='30'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max0 - _v00a ) / _r0 * 62, 0 ), "0" ) & "'" & " x2='123'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max0 - _v00b ) / _r0 * 62, 0 ), "0" ) & "'" & " stroke='#00a888'" & " stroke-width='2'" & "/>" & "<circle" & " cx='30'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max0 - _v00a ) / _r0 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#00a888'" & "/>" & "<circle" & " cx='123'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max0 - _v00b ) / _r0 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#00a888'" & "/>" ) & IF ( ISBLANK ( _v01a ) || ISBLANK ( _v01b ), "", "<line" & " x1='30'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max0 - _v01a ) / _r0 * 62, 0 ), "0" ) & "'" & " x2='123'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max0 - _v01b ) / _r0 * 62, 0 ), "0" ) & "'" & " stroke='#338ced'" & " stroke-width='2'" & "/>" & "<circle" & " cx='30'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max0 - _v01a ) / _r0 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#338ced'" & "/>" & "<circle" & " cx='123'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max0 - _v01b ) / _r0 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#338ced'" & "/>" ) & IF ( ISBLANK ( _v02a ) || ISBLANK ( _v02b ), "", "<line" & " x1='30'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max0 - _v02a ) / _r0 * 62, 0 ), "0" ) & "'" & " x2='123'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max0 - _v02b ) / _r0 * 62, 0 ), "0" ) & "'" & " stroke='#e76624'" & " stroke-width='2'" & "/>" & "<circle" & " cx='30'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max0 - _v02a ) / _r0 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#e76624'" & "/>" & "<circle" & " cx='123'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max0 - _v02b ) / _r0 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#e76624'" & "/>" ) & IF ( ISBLANK ( _v03a ) || ISBLANK ( _v03b ), "", "<line" & " x1='30'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max0 - _v03a ) / _r0 * 62, 0 ), "0" ) & "'" & " x2='123'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max0 - _v03b ) / _r0 * 62, 0 ), "0" ) & "'" & " stroke='#7d8794'" & " stroke-width='2'" & "/>" & "<circle" & " cx='30'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max0 - _v03a ) / _r0 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#7d8794'" & "/>" & "<circle" & " cx='123'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max0 - _v03b ) / _r0 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#7d8794'" & "/>" ) & "<text" & " x='163'" & " y='14'" & " font-size='11'" & " fill='#9aa4b1'" & " font-weight='600'" & ">" & "ROA" & "</text>" & "<text" & " x='175'" & " y='110'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "2019" & "</text>" & "<text" & " x='268'" & " y='110'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & _anio & "</text>" & IF ( ISBLANK ( _v10a ) || ISBLANK ( _v10b ), "", "<line" & " x1='175'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max1 - _v10a ) / _r1 * 62, 0 ), "0" ) & "'" & " x2='268'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max1 - _v10b ) / _r1 * 62, 0 ), "0" ) & "'" & " stroke='#00a888'" & " stroke-width='2'" & "/>" & "<circle" & " cx='175'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max1 - _v10a ) / _r1 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#00a888'" & "/>" & "<circle" & " cx='268'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max1 - _v10b ) / _r1 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#00a888'" & "/>" ) & IF ( ISBLANK ( _v11a ) || ISBLANK ( _v11b ), "", "<line" & " x1='175'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max1 - _v11a ) / _r1 * 62, 0 ), "0" ) & "'" & " x2='268'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max1 - _v11b ) / _r1 * 62, 0 ), "0" ) & "'" & " stroke='#338ced'" & " stroke-width='2'" & "/>" & "<circle" & " cx='175'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max1 - _v11a ) / _r1 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#338ced'" & "/>" & "<circle" & " cx='268'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max1 - _v11b ) / _r1 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#338ced'" & "/>" ) & IF ( ISBLANK ( _v12a ) || ISBLANK ( _v12b ), "", "<line" & " x1='175'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max1 - _v12a ) / _r1 * 62, 0 ), "0" ) & "'" & " x2='268'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max1 - _v12b ) / _r1 * 62, 0 ), "0" ) & "'" & " stroke='#e76624'" & " stroke-width='2'" & "/>" & "<circle" & " cx='175'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max1 - _v12a ) / _r1 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#e76624'" & "/>" & "<circle" & " cx='268'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max1 - _v12b ) / _r1 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#e76624'" & "/>" ) & IF ( ISBLANK ( _v13a ) || ISBLANK ( _v13b ), "", "<line" & " x1='175'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max1 - _v13a ) / _r1 * 62, 0 ), "0" ) & "'" & " x2='268'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max1 - _v13b ) / _r1 * 62, 0 ), "0" ) & "'" & " stroke='#7d8794'" & " stroke-width='2'" & "/>" & "<circle" & " cx='175'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max1 - _v13a ) / _r1 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#7d8794'" & "/>" & "<circle" & " cx='268'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max1 - _v13b ) / _r1 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#7d8794'" & "/>" ) & "<text" & " x='308'" & " y='14'" & " font-size='11'" & " fill='#9aa4b1'" & " font-weight='600'" & ">" & "Solvencia" & "</text>" & "<text" & " x='320'" & " y='110'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "2019" & "</text>" & "<text" & " x='413'" & " y='110'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & _anio & "</text>" & IF ( ISBLANK ( _v20a ) || ISBLANK ( _v20b ), "", "<line" & " x1='320'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max2 - _v20a ) / _r2 * 62, 0 ), "0" ) & "'" & " x2='413'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max2 - _v20b ) / _r2 * 62, 0 ), "0" ) & "'" & " stroke='#00a888'" & " stroke-width='2'" & "/>" & "<circle" & " cx='320'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max2 - _v20a ) / _r2 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#00a888'" & "/>" & "<circle" & " cx='413'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max2 - _v20b ) / _r2 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#00a888'" & "/>" ) & IF ( ISBLANK ( _v21a ) || ISBLANK ( _v21b ), "", "<line" & " x1='320'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max2 - _v21a ) / _r2 * 62, 0 ), "0" ) & "'" & " x2='413'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max2 - _v21b ) / _r2 * 62, 0 ), "0" ) & "'" & " stroke='#338ced'" & " stroke-width='2'" & "/>" & "<circle" & " cx='320'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max2 - _v21a ) / _r2 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#338ced'" & "/>" & "<circle" & " cx='413'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max2 - _v21b ) / _r2 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#338ced'" & "/>" ) & IF ( ISBLANK ( _v22a ) || ISBLANK ( _v22b ), "", "<line" & " x1='320'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max2 - _v22a ) / _r2 * 62, 0 ), "0" ) & "'" & " x2='413'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max2 - _v22b ) / _r2 * 62, 0 ), "0" ) & "'" & " stroke='#e76624'" & " stroke-width='2'" & "/>" & "<circle" & " cx='320'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max2 - _v22a ) / _r2 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#e76624'" & "/>" & "<circle" & " cx='413'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max2 - _v22b ) / _r2 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#e76624'" & "/>" ) & IF ( ISBLANK ( _v23a ) || ISBLANK ( _v23b ), "", "<line" & " x1='320'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max2 - _v23a ) / _r2 * 62, 0 ), "0" ) & "'" & " x2='413'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max2 - _v23b ) / _r2 * 62, 0 ), "0" ) & "'" & " stroke='#7d8794'" & " stroke-width='2'" & "/>" & "<circle" & " cx='320'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max2 - _v23a ) / _r2 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#7d8794'" & "/>" & "<circle" & " cx='413'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max2 - _v23b ) / _r2 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#7d8794'" & "/>" ) & "<text" & " x='453'" & " y='14'" & " font-size='11'" & " fill='#9aa4b1'" & " font-weight='600'" & ">" & "Liquidez" & "</text>" & "<text" & " x='465'" & " y='110'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "2019" & "</text>" & "<text" & " x='558'" & " y='110'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & _anio & "</text>" & IF ( ISBLANK ( _v30a ) || ISBLANK ( _v30b ), "", "<line" & " x1='465'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max3 - _v30a ) / _r3 * 62, 0 ), "0" ) & "'" & " x2='558'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max3 - _v30b ) / _r3 * 62, 0 ), "0" ) & "'" & " stroke='#00a888'" & " stroke-width='2'" & "/>" & "<circle" & " cx='465'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max3 - _v30a ) / _r3 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#00a888'" & "/>" & "<circle" & " cx='558'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max3 - _v30b ) / _r3 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#00a888'" & "/>" ) & IF ( ISBLANK ( _v31a ) || ISBLANK ( _v31b ), "", "<line" & " x1='465'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max3 - _v31a ) / _r3 * 62, 0 ), "0" ) & "'" & " x2='558'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max3 - _v31b ) / _r3 * 62, 0 ), "0" ) & "'" & " stroke='#338ced'" & " stroke-width='2'" & "/>" & "<circle" & " cx='465'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max3 - _v31a ) / _r3 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#338ced'" & "/>" & "<circle" & " cx='558'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max3 - _v31b ) / _r3 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#338ced'" & "/>" ) & IF ( ISBLANK ( _v32a ) || ISBLANK ( _v32b ), "", "<line" & " x1='465'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max3 - _v32a ) / _r3 * 62, 0 ), "0" ) & "'" & " x2='558'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max3 - _v32b ) / _r3 * 62, 0 ), "0" ) & "'" & " stroke='#e76624'" & " stroke-width='2'" & "/>" & "<circle" & " cx='465'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max3 - _v32a ) / _r3 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#e76624'" & "/>" & "<circle" & " cx='558'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max3 - _v32b ) / _r3 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#e76624'" & "/>" ) & IF ( ISBLANK ( _v33a ) || ISBLANK ( _v33b ), "", "<line" & " x1='465'" & " y1='" & FORMAT ( ROUND ( 30 + ( _max3 - _v33a ) / _r3 * 62, 0 ), "0" ) & "'" & " x2='558'" & " y2='" & FORMAT ( ROUND ( 30 + ( _max3 - _v33b ) / _r3 * 62, 0 ), "0" ) & "'" & " stroke='#7d8794'" & " stroke-width='2'" & "/>" & "<circle" & " cx='465'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max3 - _v33a ) / _r3 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#7d8794'" & "/>" & "<circle" & " cx='558'" & " cy='" & FORMAT ( ROUND ( 30 + ( _max3 - _v33b ) / _r3 * 62, 0 ), "0" ) & "'" & " r='3.5'" & " fill='#7d8794'" & "/>" ) & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: cf68250a-c60b-54df-a108-b94226099d7c
+
+	measure 'Sensibilidad por segmento' =
+			VAR _b0 = CALCULATE ( [Solvencia base (sensibilidad, último mes)], REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _moderado0 = CALCULATE ( [Solvencia estresada (último mes)], fct_sensibilidad_solvencia[escenario] = "moderado", REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _severo0 = CALCULATE ( [Solvencia estresada (último mes)], fct_sensibilidad_solvencia[escenario] = "severo", REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _p0 = CALCULATE ( [P10 histórico de solvencia (último mes)], REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1" )
+			VAR _b1 = CALCULATE ( [Solvencia base (sensibilidad, último mes)], REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _moderado1 = CALCULATE ( [Solvencia estresada (último mes)], fct_sensibilidad_solvencia[escenario] = "moderado", REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _severo1 = CALCULATE ( [Solvencia estresada (último mes)], fct_sensibilidad_solvencia[escenario] = "severo", REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _p1 = CALCULATE ( [P10 histórico de solvencia (último mes)], REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 2" )
+			VAR _b2 = CALCULATE ( [Solvencia base (sensibilidad, último mes)], REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _moderado2 = CALCULATE ( [Solvencia estresada (último mes)], fct_sensibilidad_solvencia[escenario] = "moderado", REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _severo2 = CALCULATE ( [Solvencia estresada (último mes)], fct_sensibilidad_solvencia[escenario] = "severo", REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _p2 = CALCULATE ( [P10 histórico de solvencia (último mes)], REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 3" )
+			VAR _b3 = CALCULATE ( [Solvencia base (sensibilidad, último mes)], REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _moderado3 = CALCULATE ( [Solvencia estresada (último mes)], fct_sensibilidad_solvencia[escenario] = "moderado", REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _severo3 = CALCULATE ( [Solvencia estresada (último mes)], fct_sensibilidad_solvencia[escenario] = "severo", REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _p3 = CALCULATE ( [P10 histórico de solvencia (último mes)], REMOVEFILTERS ( dim_segmento ), dim_segmento[segmento] = "SEGMENTO 1 MUTUALISTA" )
+			VAR _tope = MAXX ( { _b0, _b1, _b2, _b3 }, [Value] ) * 1.1
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='596' height='171' viewBox='0 0 596 171' font-family='Segoe UI, sans-serif'>" & "<rect" & " x='110'" & " y='2'" & " width='10'" & " height='10'" & " rx='2'" & " fill='#e9edf2'" & "/>" & "<text" & " x='126'" & " y='11'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Actual" & "</text>" & "<rect" & " x='230'" & " y='2'" & " width='10'" & " height='10'" & " rx='2'" & " fill='#9aa4b1'" & "/>" & "<text" & " x='246'" & " y='11'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Morosidad +2 pp" & "</text>" & "<rect" & " x='350'" & " y='2'" & " width='10'" & " height='10'" & " rx='2'" & " fill='#eb6263'" & "/>" & "<text" & " x='366'" & " y='11'" & " font-size='10'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Morosidad +5 pp" & "</text>" & "<text" & " x='0'" & " y='44'" & " font-size='11'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Segmento 1" & "</text>" & "<rect" & " x='110'" & " y='30'" & " height='8'" & " rx='2'" & " fill='#e9edf2'" & " width='" & FORMAT ( ROUND ( _b0 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='38'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _b0 ), "–", ( VAR _x28 = ( _b0 ) * 100 VAR _v28 = ROUND ( _x28, 1 ) VAR _a28 = ABS ( _v28 ) VAR _e28 = TRUNC ( _a28 ) VAR _f28 = ROUND ( ( _a28 - _e28 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x28 ), "–", IF ( _v28 < 0, "−" ) & FORMAT ( _e28, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f28, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<rect" & " x='110'" & " y='40'" & " height='8'" & " rx='2'" & " fill='#9aa4b1'" & " width='" & FORMAT ( ROUND ( _moderado0 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='48'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _moderado0 ), "–", ( VAR _x29 = ( _moderado0 ) * 100 VAR _v29 = ROUND ( _x29, 1 ) VAR _a29 = ABS ( _v29 ) VAR _e29 = TRUNC ( _a29 ) VAR _f29 = ROUND ( ( _a29 - _e29 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x29 ), "–", IF ( _v29 < 0, "−" ) & FORMAT ( _e29, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f29, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<rect" & " x='110'" & " y='50'" & " height='8'" & " rx='2'" & " fill='#eb6263'" & " width='" & FORMAT ( ROUND ( _severo0 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='58'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _severo0 ), "–", ( VAR _x30 = ( _severo0 ) * 100 VAR _v30 = ROUND ( _x30, 1 ) VAR _a30 = ABS ( _v30 ) VAR _e30 = TRUNC ( _a30 ) VAR _f30 = ROUND ( ( _a30 - _e30 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x30 ), "–", IF ( _v30 < 0, "−" ) & FORMAT ( _e30, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f30, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<line" & " x1='" & FORMAT ( ROUND ( 110 + _p0 / _tope * 416, 0 ), "0" ) & "'" & " x2='" & FORMAT ( ROUND ( 110 + _p0 / _tope * 416, 0 ), "0" ) & "'" & " y1='26'" & " y2='64'" & " stroke='#e9edf2'" & " stroke-width='2'" & "/>" & "<text" & " x='0'" & " y='81'" & " font-size='11'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Segmento 2" & "</text>" & "<rect" & " x='110'" & " y='67'" & " height='8'" & " rx='2'" & " fill='#e9edf2'" & " width='" & FORMAT ( ROUND ( _b1 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='75'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _b1 ), "–", ( VAR _x31 = ( _b1 ) * 100 VAR _v31 = ROUND ( _x31, 1 ) VAR _a31 = ABS ( _v31 ) VAR _e31 = TRUNC ( _a31 ) VAR _f31 = ROUND ( ( _a31 - _e31 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x31 ), "–", IF ( _v31 < 0, "−" ) & FORMAT ( _e31, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f31, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<rect" & " x='110'" & " y='77'" & " height='8'" & " rx='2'" & " fill='#9aa4b1'" & " width='" & FORMAT ( ROUND ( _moderado1 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='85'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _moderado1 ), "–", ( VAR _x32 = ( _moderado1 ) * 100 VAR _v32 = ROUND ( _x32, 1 ) VAR _a32 = ABS ( _v32 ) VAR _e32 = TRUNC ( _a32 ) VAR _f32 = ROUND ( ( _a32 - _e32 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x32 ), "–", IF ( _v32 < 0, "−" ) & FORMAT ( _e32, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f32, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<rect" & " x='110'" & " y='87'" & " height='8'" & " rx='2'" & " fill='#eb6263'" & " width='" & FORMAT ( ROUND ( _severo1 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='95'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _severo1 ), "–", ( VAR _x33 = ( _severo1 ) * 100 VAR _v33 = ROUND ( _x33, 1 ) VAR _a33 = ABS ( _v33 ) VAR _e33 = TRUNC ( _a33 ) VAR _f33 = ROUND ( ( _a33 - _e33 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x33 ), "–", IF ( _v33 < 0, "−" ) & FORMAT ( _e33, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f33, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<line" & " x1='" & FORMAT ( ROUND ( 110 + _p1 / _tope * 416, 0 ), "0" ) & "'" & " x2='" & FORMAT ( ROUND ( 110 + _p1 / _tope * 416, 0 ), "0" ) & "'" & " y1='63'" & " y2='101'" & " stroke='#e9edf2'" & " stroke-width='2'" & "/>" & "<text" & " x='0'" & " y='118'" & " font-size='11'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Segmento 3" & "</text>" & "<rect" & " x='110'" & " y='104'" & " height='8'" & " rx='2'" & " fill='#e9edf2'" & " width='" & FORMAT ( ROUND ( _b2 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='112'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _b2 ), "–", ( VAR _x34 = ( _b2 ) * 100 VAR _v34 = ROUND ( _x34, 1 ) VAR _a34 = ABS ( _v34 ) VAR _e34 = TRUNC ( _a34 ) VAR _f34 = ROUND ( ( _a34 - _e34 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x34 ), "–", IF ( _v34 < 0, "−" ) & FORMAT ( _e34, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f34, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<rect" & " x='110'" & " y='114'" & " height='8'" & " rx='2'" & " fill='#9aa4b1'" & " width='" & FORMAT ( ROUND ( _moderado2 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='122'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _moderado2 ), "–", ( VAR _x35 = ( _moderado2 ) * 100 VAR _v35 = ROUND ( _x35, 1 ) VAR _a35 = ABS ( _v35 ) VAR _e35 = TRUNC ( _a35 ) VAR _f35 = ROUND ( ( _a35 - _e35 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x35 ), "–", IF ( _v35 < 0, "−" ) & FORMAT ( _e35, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f35, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<rect" & " x='110'" & " y='124'" & " height='8'" & " rx='2'" & " fill='#eb6263'" & " width='" & FORMAT ( ROUND ( _severo2 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='132'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _severo2 ), "–", ( VAR _x36 = ( _severo2 ) * 100 VAR _v36 = ROUND ( _x36, 1 ) VAR _a36 = ABS ( _v36 ) VAR _e36 = TRUNC ( _a36 ) VAR _f36 = ROUND ( ( _a36 - _e36 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x36 ), "–", IF ( _v36 < 0, "−" ) & FORMAT ( _e36, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f36, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<line" & " x1='" & FORMAT ( ROUND ( 110 + _p2 / _tope * 416, 0 ), "0" ) & "'" & " x2='" & FORMAT ( ROUND ( 110 + _p2 / _tope * 416, 0 ), "0" ) & "'" & " y1='100'" & " y2='138'" & " stroke='#e9edf2'" & " stroke-width='2'" & "/>" & "<text" & " x='0'" & " y='154'" & " font-size='11'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Mutualistas" & "</text>" & "<rect" & " x='110'" & " y='140'" & " height='8'" & " rx='2'" & " fill='#e9edf2'" & " width='" & FORMAT ( ROUND ( _b3 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='148'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _b3 ), "–", ( VAR _x37 = ( _b3 ) * 100 VAR _v37 = ROUND ( _x37, 1 ) VAR _a37 = ABS ( _v37 ) VAR _e37 = TRUNC ( _a37 ) VAR _f37 = ROUND ( ( _a37 - _e37 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x37 ), "–", IF ( _v37 < 0, "−" ) & FORMAT ( _e37, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f37, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<rect" & " x='110'" & " y='150'" & " height='8'" & " rx='2'" & " fill='#9aa4b1'" & " width='" & FORMAT ( ROUND ( _moderado3 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='158'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _moderado3 ), "–", ( VAR _x38 = ( _moderado3 ) * 100 VAR _v38 = ROUND ( _x38, 1 ) VAR _a38 = ABS ( _v38 ) VAR _e38 = TRUNC ( _a38 ) VAR _f38 = ROUND ( ( _a38 - _e38 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x38 ), "–", IF ( _v38 < 0, "−" ) & FORMAT ( _e38, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f38, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<rect" & " x='110'" & " y='160'" & " height='8'" & " rx='2'" & " fill='#eb6263'" & " width='" & FORMAT ( ROUND ( _severo3 / _tope * 416, 0 ), "0" ) & "'" & "/>" & "<text" & " x='538'" & " y='168'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & IF ( ISBLANK ( _severo3 ), "–", ( VAR _x39 = ( _severo3 ) * 100 VAR _v39 = ROUND ( _x39, 1 ) VAR _a39 = ABS ( _v39 ) VAR _e39 = TRUNC ( _a39 ) VAR _f39 = ROUND ( ( _a39 - _e39 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x39 ), "–", IF ( _v39 < 0, "−" ) & FORMAT ( _e39, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f39, "0" ), 1 ) ) ) & " %" ) & "</text>" & "<line" & " x1='" & FORMAT ( ROUND ( 110 + _p3 / _tope * 416, 0 ), "0" ) & "'" & " x2='" & FORMAT ( ROUND ( 110 + _p3 / _tope * 416, 0 ), "0" ) & "'" & " y1='136'" & " y2='174'" & " stroke='#e9edf2'" & " stroke-width='2'" & "/>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: fad4ef3d-142d-52ac-b38f-d647840432f6
+
+	measure 'Posición frente a los pares' =
+			VAR _hay = HASONEVALUE ( dim_entidad[ruc] )
+			VAR _f = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ), REMOVEFILTERS ( fct_alertas_riesgo[indicador] ) )
+			VAR _t = FILTER ( CALCULATETABLE ( SUMMARIZE ( fct_alertas_riesgo, fct_alertas_riesgo[indicador], fct_alertas_riesgo[percentil_riesgo], fct_alertas_riesgo[valor], fct_alertas_riesgo[semaforo] ), dim_tiempo[fecha_corte] = _f ), NOT ISBLANK ( fct_alertas_riesgo[percentil_riesgo] ) )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='596' height='434' viewBox='0 0 596 434' font-family='Segoe UI, sans-serif'>" & IF ( _hay, "<text" & " x='170'" & " y='16'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & ">" & "menos riesgo" & "</text>" & "<text" & " x='476'" & " y='16'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='end'" & ">" & "más riesgo" & "</text>" & "<text" & " x='492'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='600'" & ">" & "VALOR" & "</text>" & "<text" & " x='590'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='600'" & " text-anchor='end'" & ">" & "PERCENTIL" & "</text>" & CONCATENATEX ( _t, VAR _ind = fct_alertas_riesgo[indicador] VAR _p = fct_alertas_riesgo[percentil_riesgo] VAR _valor = fct_alertas_riesgo[valor] VAR _color = SWITCH ( fct_alertas_riesgo[semaforo], "rojo", "#dc3c3d", "amarillo", "#fbb315", "#0aac23" ) VAR _i = COUNTROWS ( FILTER ( _t, fct_alertas_riesgo[percentil_riesgo] > _p || ( fct_alertas_riesgo[percentil_riesgo] = _p && fct_alertas_riesgo[indicador] < _ind ) ) ) VAR _y = 44 + _i * 42 RETURN "<text" & " x='0'" & " y='" & FORMAT ( ROUND ( _y + 5, 0 ), "0" ) & "'" & " font-size='12'" & " fill='#e9edf2'" & " font-weight='400'" & ">" & SWITCH ( _ind, "cobertura", "Cobertura", "eficiencia", "Eficiencia", "intermediacion", "Intermediación", "liquidez", "Liquidez", "mezcla_consumo", "Peso del consumo", "mezcla_microcredito", "Peso del microcrédito", "morosidad", "Morosidad", "roa", "ROA", "roe", "ROE", "solvencia", "Solvencia", _ind ) & "</text>" & "<rect" & " x='170'" & " y='" & FORMAT ( ROUND ( _y - 3, 0 ), "0" ) & "'" & " width='306'" & " height='6'" & " rx='3'" & " fill='#1d242d'" & "/>" & "<rect" & " x='400'" & " y='" & FORMAT ( ROUND ( _y - 3, 0 ), "0" ) & "'" & " width='46'" & " height='6'" & " fill='#fbb315'" & " fill-opacity='0.35'" & "/>" & "<rect" & " x='445'" & " y='" & FORMAT ( ROUND ( _y - 3, 0 ), "0" ) & "'" & " width='31'" & " height='6'" & " rx='3'" & " fill='#dc3c3d'" & " fill-opacity='0.45'" & "/>" & "<circle" & " cx='" & FORMAT ( ROUND ( 170 + _p * 306, 0 ), "0" ) & "'" & " cy='" & FORMAT ( ROUND ( _y, 0 ), "0" ) & "'" & " r='7'" & " fill='" & _color & "'" & " stroke='#161b22'" & " stroke-width='2'" & "/>" & "<text" & " x='492'" & " y='" & FORMAT ( ROUND ( _y + 5, 0 ), "0" ) & "'" & " font-size='12'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & IF ( ISBLANK ( _valor ), "–", ( VAR _x40 = ( _valor ) * 100 VAR _v40 = ROUND ( _x40, 2 ) VAR _a40 = ABS ( _v40 ) VAR _e40 = TRUNC ( _a40 ) VAR _f40 = ROUND ( ( _a40 - _e40 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x40 ), "–", IF ( _v40 < 0, "−" ) & FORMAT ( _e40, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f40, "0" ), 2 ) ) ) & " %" ) & "</text>" & "<text" & " x='590'" & " y='" & FORMAT ( ROUND ( _y + 5, 0 ), "0" ) & "'" & " font-size='11'" & " fill='#9aa4b1'" & " font-weight='400'" & " text-anchor='end'" & ">" & "P" & ( VAR _x41 = _p * 100 VAR _v41 = ROUND ( _x41, 0 ) VAR _a41 = ABS ( _v41 ) VAR _e41 = TRUNC ( _a41 ) VAR _f41 = ROUND ( ( _a41 - _e41 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x41 ), "–", IF ( _v41 < 0, "−" ) & FORMAT ( _e41, "0" ) ) ) & "</text>", "" ), "<text" & " x='298'" & " y='217'" & " font-size='13'" & " fill='#9aa4b1'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "Elige una cooperativa en el filtro de arriba" & "</text>" ) & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: 01060b7d-a288-5c82-880b-00e631a27ebb
+
+	measure 'Ficha de la entidad' =
+			VAR _hay = HASONEVALUE ( dim_entidad[ruc] )
+			VAR _f = CALCULATE ( MAX ( fct_alertas_riesgo[fecha_corte] ), REMOVEFILTERS ( fct_alertas_riesgo[indicador] ) )
+			VAR _completo = SELECTEDVALUE ( dim_entidad[razon_social] )
+			VAR _nombre = IF ( LEN ( _completo ) > 50, LEFT ( _completo, 48 ) & "…", _completo )
+			VAR _segmento = SELECTEDVALUE ( dim_entidad[segmento_actual] )
+			VAR _camel = CALCULATE ( AVERAGE ( fct_puntaje_camel[puntaje_compuesto] ), dim_tiempo[fecha_corte] = _f )
+			VAR _rojos = CALCULATE ( MAX ( fct_puntaje_camel[indicadores_en_rojo] ), dim_tiempo[fecha_corte] = _f )
+			VAR _amarillos = CALCULATE ( MAX ( fct_puntaje_camel[indicadores_en_amarillo] ), dim_tiempo[fecha_corte] = _f )
+			VAR _activo = CALCULATE ( SUM ( fct_indicadores_mensuales[solvencia_denominador] ), dim_tiempo[fecha_corte] = _f )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='1224' height='88' viewBox='0 0 1224 88' font-family='Segoe UI, sans-serif'>" & IF ( _hay, "<text" & " x='20'" & " y='36'" & " font-size='18'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & SUBSTITUTE ( SUBSTITUTE ( _nombre, "&", "&amp;" ), "<", "&lt;" ) & "</text>" & "<text" & " x='20'" & " y='62'" & " font-size='12'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & SWITCH ( _segmento, "SEGMENTO 1", "Segmento 1", "SEGMENTO 2", "Segmento 2", "SEGMENTO 3", "Segmento 3", "SEGMENTO 1 MUTUALISTA", "Mutualistas", _segmento ) & "  ·  último mes reportado: " & SWITCH ( MONTH ( _f ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _f ) & "</text>" & "<text" & " x='624'" & " y='24'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "PUNTAJE CAMEL" & "</text>" & "<text" & " x='624'" & " y='54'" & " font-size='22'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x42 = _camel VAR _v42 = ROUND ( _x42, 2 ) VAR _a42 = ABS ( _v42 ) VAR _e42 = TRUNC ( _a42 ) VAR _f42 = ROUND ( ( _a42 - _e42 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x42 ), "–", IF ( _v42 < 0, "−" ) & FORMAT ( _e42, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f42, "0" ), 2 ) ) ) & "</text>" & "<text" & " x='624'" & " y='72'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & ">" & "1 mejor · 5 peor" & "</text>" & "<text" & " x='774'" & " y='24'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "EN ROJO" & "</text>" & "<text" & " x='774'" & " y='54'" & " font-size='22'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x43 = _rojos VAR _v43 = ROUND ( _x43, 0 ) VAR _a43 = ABS ( _v43 ) VAR _e43 = TRUNC ( _a43 ) VAR _f43 = ROUND ( ( _a43 - _e43 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x43 ), "–", IF ( _v43 < 0, "−" ) & FORMAT ( _e43, "0" ) ) ) & "</text>" & "<text" & " x='774'" & " y='72'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & ">" & "indicadores" & "</text>" & "<text" & " x='924'" & " y='24'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "EN AMARILLO" & "</text>" & "<text" & " x='924'" & " y='54'" & " font-size='22'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x44 = _amarillos VAR _v44 = ROUND ( _x44, 0 ) VAR _a44 = ABS ( _v44 ) VAR _e44 = TRUNC ( _a44 ) VAR _f44 = ROUND ( ( _a44 - _e44 ) * 1, 0 ) RETURN IF ( ISBLANK ( _x44 ), "–", IF ( _v44 < 0, "−" ) & FORMAT ( _e44, "0" ) ) ) & "</text>" & "<text" & " x='924'" & " y='72'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & ">" & "indicadores" & "</text>" & "<text" & " x='1074'" & " y='24'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='600'" & " letter-spacing='0.6'" & ">" & "ACTIVO" & "</text>" & "<text" & " x='1074'" & " y='54'" & " font-size='22'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & ( VAR _x45 = _activo / 1e6 VAR _v45 = ROUND ( _x45, 1 ) VAR _a45 = ABS ( _v45 ) VAR _e45 = TRUNC ( _a45 ) VAR _f45 = ROUND ( ( _a45 - _e45 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x45 ), "–", IF ( _v45 < 0, "−" ) & FORMAT ( _e45, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f45, "0" ), 1 ) ) ) & " M" & "</text>" & "<text" & " x='1074'" & " y='72'" & " font-size='10'" & " fill='#5d6773'" & " font-weight='400'" & ">" & "USD" & "</text>", "<text" & " x='20'" & " y='50'" & " font-size='14'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Elige una cooperativa en el filtro de arriba" & "</text>" ) & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: b6d700d3-6406-57cc-a9e3-49d9e2655532
+
+	measure 'Tooltip del mes' =
+			VAR _f = MAX ( dim_tiempo[fecha_corte] )
+			VAR _fant = EOMONTH ( _f, -12 )
+			VAR _evento = CALCULATE ( SELECTEDVALUE ( dim_tiempo[evento] ), dim_tiempo[fecha_corte] = _f )
+			VAR _a0 = CALCULATE ( [Morosidad], dim_tiempo[fecha_corte] = _f )
+			VAR _b0 = CALCULATE ( [Morosidad], dim_tiempo[fecha_corte] = _fant )
+			VAR _a1 = CALCULATE ( [Solvencia], dim_tiempo[fecha_corte] = _f )
+			VAR _b1 = CALCULATE ( [Solvencia], dim_tiempo[fecha_corte] = _fant )
+			VAR _a2 = CALCULATE ( [Liquidez], dim_tiempo[fecha_corte] = _f )
+			VAR _b2 = CALCULATE ( [Liquidez], dim_tiempo[fecha_corte] = _fant )
+			VAR _a3 = CALCULATE ( [ROA], dim_tiempo[fecha_corte] = _f )
+			VAR _b3 = CALCULATE ( [ROA], dim_tiempo[fecha_corte] = _fant )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='320' height='196' viewBox='0 0 320 196' font-family='Segoe UI, sans-serif'>" & "<rect" & " x='0.5'" & " y='0.5'" & " width='319'" & " height='195'" & " rx='10'" & " fill='#161b22'" & " stroke='#262d36'" & "/>" & "<text" & " x='16'" & " y='28'" & " font-size='14'" & " fill='#e9edf2'" & " font-weight='600'" & ">" & SWITCH ( MONTH ( _f ), 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" ) & " " & YEAR ( _f ) & "</text>" & IF ( ISBLANK ( _evento ), "", "<text" & " x='304'" & " y='28'" & " font-size='10'" & " fill='#fbb315'" & " font-weight='600'" & " text-anchor='end'" & ">" & SWITCH ( _evento, "pandemia", "Pandemia", "alza_morosidad", "Alza de morosidad", "crisis_energetica", "Crisis energética", _evento ) & "</text>" ) & "<text" & " x='16'" & " y='52'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='600'" & ">" & "INDICADOR" & "</text>" & "<text" & " x='304'" & " y='52'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='600'" & " text-anchor='end'" & ">" & "VS. AÑO ANTERIOR" & "</text>" & "<text" & " x='16'" & " y='78'" & " font-size='12'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Morosidad" & "</text>" & "<text" & " x='170'" & " y='78'" & " font-size='13'" & " fill='#e9edf2'" & " font-weight='600'" & " text-anchor='end'" & ">" & IF ( ISBLANK ( _a0 ), "–", ( VAR _x46 = ( _a0 ) * 100 VAR _v46 = ROUND ( _x46, 2 ) VAR _a46 = ABS ( _v46 ) VAR _e46 = TRUNC ( _a46 ) VAR _f46 = ROUND ( ( _a46 - _e46 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x46 ), "–", IF ( _v46 < 0, "−" ) & FORMAT ( _e46, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f46, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _b0 ), "", "<text" & " x='304'" & " y='78'" & " font-size='11'" & " fill='" & IF ( _a0 - _b0 > 0, "#eb6263", "#53c556" ) & "'" & " font-weight='400'" & " text-anchor='end'" & ">" & IF ( _a0 > _b0, "▲ ", IF ( _a0 < _b0, "▼ ", "" ) ) & ( VAR _x47 = ABS ( _a0 - _b0 ) * 100 VAR _v47 = ROUND ( _x47, 2 ) VAR _a47 = ABS ( _v47 ) VAR _e47 = TRUNC ( _a47 ) VAR _f47 = ROUND ( ( _a47 - _e47 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x47 ), "–", IF ( _v47 < 0, "−" ) & FORMAT ( _e47, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f47, "0" ), 2 ) ) ) & " pp" & "</text>" ) & "<text" & " x='16'" & " y='106'" & " font-size='12'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Solvencia" & "</text>" & "<text" & " x='170'" & " y='106'" & " font-size='13'" & " fill='#e9edf2'" & " font-weight='600'" & " text-anchor='end'" & ">" & IF ( ISBLANK ( _a1 ), "–", ( VAR _x48 = ( _a1 ) * 100 VAR _v48 = ROUND ( _x48, 2 ) VAR _a48 = ABS ( _v48 ) VAR _e48 = TRUNC ( _a48 ) VAR _f48 = ROUND ( ( _a48 - _e48 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x48 ), "–", IF ( _v48 < 0, "−" ) & FORMAT ( _e48, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f48, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _b1 ), "", "<text" & " x='304'" & " y='106'" & " font-size='11'" & " fill='" & IF ( _a1 - _b1 < 0, "#eb6263", "#53c556" ) & "'" & " font-weight='400'" & " text-anchor='end'" & ">" & IF ( _a1 > _b1, "▲ ", IF ( _a1 < _b1, "▼ ", "" ) ) & ( VAR _x49 = ABS ( _a1 - _b1 ) * 100 VAR _v49 = ROUND ( _x49, 2 ) VAR _a49 = ABS ( _v49 ) VAR _e49 = TRUNC ( _a49 ) VAR _f49 = ROUND ( ( _a49 - _e49 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x49 ), "–", IF ( _v49 < 0, "−" ) & FORMAT ( _e49, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f49, "0" ), 2 ) ) ) & " pp" & "</text>" ) & "<text" & " x='16'" & " y='134'" & " font-size='12'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "Liquidez" & "</text>" & "<text" & " x='170'" & " y='134'" & " font-size='13'" & " fill='#e9edf2'" & " font-weight='600'" & " text-anchor='end'" & ">" & IF ( ISBLANK ( _a2 ), "–", ( VAR _x50 = ( _a2 ) * 100 VAR _v50 = ROUND ( _x50, 2 ) VAR _a50 = ABS ( _v50 ) VAR _e50 = TRUNC ( _a50 ) VAR _f50 = ROUND ( ( _a50 - _e50 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x50 ), "–", IF ( _v50 < 0, "−" ) & FORMAT ( _e50, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f50, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _b2 ), "", "<text" & " x='304'" & " y='134'" & " font-size='11'" & " fill='" & IF ( _a2 - _b2 < 0, "#eb6263", "#53c556" ) & "'" & " font-weight='400'" & " text-anchor='end'" & ">" & IF ( _a2 > _b2, "▲ ", IF ( _a2 < _b2, "▼ ", "" ) ) & ( VAR _x51 = ABS ( _a2 - _b2 ) * 100 VAR _v51 = ROUND ( _x51, 2 ) VAR _a51 = ABS ( _v51 ) VAR _e51 = TRUNC ( _a51 ) VAR _f51 = ROUND ( ( _a51 - _e51 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x51 ), "–", IF ( _v51 < 0, "−" ) & FORMAT ( _e51, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f51, "0" ), 2 ) ) ) & " pp" & "</text>" ) & "<text" & " x='16'" & " y='162'" & " font-size='12'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & "ROA" & "</text>" & "<text" & " x='170'" & " y='162'" & " font-size='13'" & " fill='#e9edf2'" & " font-weight='600'" & " text-anchor='end'" & ">" & IF ( ISBLANK ( _a3 ), "–", ( VAR _x52 = ( _a3 ) * 100 VAR _v52 = ROUND ( _x52, 2 ) VAR _a52 = ABS ( _v52 ) VAR _e52 = TRUNC ( _a52 ) VAR _f52 = ROUND ( ( _a52 - _e52 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x52 ), "–", IF ( _v52 < 0, "−" ) & FORMAT ( _e52, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f52, "0" ), 2 ) ) ) & " %" ) & "</text>" & IF ( ISBLANK ( _b3 ), "", "<text" & " x='304'" & " y='162'" & " font-size='11'" & " fill='" & IF ( _a3 - _b3 < 0, "#eb6263", "#53c556" ) & "'" & " font-weight='400'" & " text-anchor='end'" & ">" & IF ( _a3 > _b3, "▲ ", IF ( _a3 < _b3, "▼ ", "" ) ) & ( VAR _x53 = ABS ( _a3 - _b3 ) * 100 VAR _v53 = ROUND ( _x53, 2 ) VAR _a53 = ABS ( _v53 ) VAR _e53 = TRUNC ( _a53 ) VAR _f53 = ROUND ( ( _a53 - _e53 ) * 100, 0 ) RETURN IF ( ISBLANK ( _x53 ), "–", IF ( _v53 < 0, "−" ) & FORMAT ( _e53, "0" ) & "," & RIGHT ( "00" & FORMAT ( _f53, "0" ), 2 ) ) ) & " pp" & "</text>" ) & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: e18ddc88-a4d5-5096-9a43-76577721001a
+
+	measure 'Calendario de morosidad' =
+			VAR _t = FILTER ( ADDCOLUMNS ( VALUES ( dim_tiempo[fecha_corte] ), "@v", [Morosidad] ), NOT ISBLANK ( [@v] ) )
+			VAR _min = MINX ( _t, [@v] )
+			VAR _max = MAXX ( _t, [@v] )
+			VAR _rango = IF ( _max = _min, 1, _max - _min )
+			VAR _a0 = YEAR ( MINX ( _t, dim_tiempo[fecha_corte] ) )
+			VAR _a1 = YEAR ( MAXX ( _t, dim_tiempo[fecha_corte] ) )
+			VAR _alto = ( 184 ) / MAX ( _a1 - _a0 + 1, 1 )
+			VAR _celdas = CONCATENATEX ( _t, VAR _d = dim_tiempo[fecha_corte] VAR _k = ( [@v] - _min ) / _rango RETURN "<rect" & " x='" & FORMAT ( ROUND ( 38 + ( MONTH ( _d ) - 1 ) * 28.833333333333332, 0 ), "0" ) & "'" & " y='" & FORMAT ( ROUND ( 26 + ( YEAR ( _d ) - _a0 ) * _alto, 0 ), "0" ) & "'" & " width='26'" & " height='" & FORMAT ( ROUND ( _alto - 3, 0 ), "0" ) & "'" & " rx='2'" & " fill='" & "rgb(" & FORMAT ( ROUND ( 29 + _k * 215, 0 ), "0" ) & "," & FORMAT ( ROUND ( 36 + _k * 210, 0 ), "0" ) & "," & FORMAT ( ROUND ( 45 + _k * 203, 0 ), "0" ) & ")" & "'" & "/>", "" )
+			VAR _anios = CONCATENATEX ( GENERATESERIES ( _a0, _a1, 1 ), "<text" & " x='0'" & " y='" & FORMAT ( ROUND ( 26 + ( [Value] - _a0 ) * _alto + _alto / 2 + 3, 0 ), "0" ) & "'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & ">" & [Value] & "</text>", "" )
+			VAR _svg = "<svg xmlns='http://www.w3.org/2000/svg' width='384' height='228' viewBox='0 0 384 228' font-family='Segoe UI, sans-serif'>" & "<text" & " x='50'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "ene" & "</text>" & "<text" & " x='79'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "feb" & "</text>" & "<text" & " x='108'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "mar" & "</text>" & "<text" & " x='137'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "abr" & "</text>" & "<text" & " x='166'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "may" & "</text>" & "<text" & " x='195'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "jun" & "</text>" & "<text" & " x='223'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "jul" & "</text>" & "<text" & " x='252'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "ago" & "</text>" & "<text" & " x='281'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "sep" & "</text>" & "<text" & " x='310'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "oct" & "</text>" & "<text" & " x='339'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "nov" & "</text>" & "<text" & " x='368'" & " y='16'" & " font-size='9'" & " fill='#5d6773'" & " font-weight='400'" & " text-anchor='middle'" & ">" & "dic" & "</text>" & _anios & _celdas & "<text" & " x='384'" & " y='225'" & " font-size='9'" & " fill='#9aa4b1'" & " font-weight='400'" & " text-anchor='end'" & ">" & "mín. " & IF ( ISBLANK ( _min ), "–", ( VAR _x54 = ( _min ) * 100 VAR _v54 = ROUND ( _x54, 1 ) VAR _a54 = ABS ( _v54 ) VAR _e54 = TRUNC ( _a54 ) VAR _f54 = ROUND ( ( _a54 - _e54 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x54 ), "–", IF ( _v54 < 0, "−" ) & FORMAT ( _e54, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f54, "0" ), 1 ) ) ) & " %" ) & "   ·   máx. " & IF ( ISBLANK ( _max ), "–", ( VAR _x55 = ( _max ) * 100 VAR _v55 = ROUND ( _x55, 1 ) VAR _a55 = ABS ( _v55 ) VAR _e55 = TRUNC ( _a55 ) VAR _f55 = ROUND ( ( _a55 - _e55 ) * 10, 0 ) RETURN IF ( ISBLANK ( _x55 ), "–", IF ( _v55 < 0, "−" ) & FORMAT ( _e55, "0" ) & "," & RIGHT ( "0" & FORMAT ( _f55, "0" ), 1 ) ) ) & " %" ) & "</text>" & "</svg>"
+			RETURN "data:image/svg+xml;utf8," & SUBSTITUTE ( SUBSTITUTE ( _svg, "%", "%25" ), "#", "%23" )
+		dataCategory: ImageUrl
+		displayFolder: Imágenes
+		lineageTag: b30761e7-ec85-5b4a-aca7-afa96ee10c87
 
 	column Columna
 		dataType: string

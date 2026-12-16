@@ -2,75 +2,15 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "riesgos_sensibilidad",
   "position": {
-    "x": 640,
-    "y": 216,
-    "z": 5,
-    "width": 616,
-    "height": 228,
-    "tabOrder": 5
+    "x": 34,
+    "y": 517,
+    "z": 6,
+    "width": 596,
+    "height": 171,
+    "tabOrder": 6
   },
   "visual": {
-    "visualType": "clusteredBarChart",
-    "query": {
-      "queryState": {
-        "Category": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_segmento"
-                    }
-                  },
-                  "Property": "segmento"
-                }
-              },
-              "queryRef": "dim_segmento.segmento",
-              "nativeQueryRef": "segmento",
-              "displayName": "Segmento"
-            }
-          ]
-        },
-        "Y": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Medidas"
-                    }
-                  },
-                  "Property": "Solvencia estresada (último mes)"
-                }
-              },
-              "queryRef": "_Medidas.Solvencia estresada (último mes)",
-              "nativeQueryRef": "Solvencia estresada (último mes)"
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "fct_sensibilidad_solvencia"
-                    }
-                  },
-                  "Property": "escenario"
-                }
-              },
-              "queryRef": "fct_sensibilidad_solvencia.escenario",
-              "nativeQueryRef": "escenario",
-              "displayName": "Escenario"
-            }
-          ]
-        }
-      }
-    },
+    "visualType": "image",
     "visualContainerObjects": {
       "title": [
         {
@@ -78,14 +18,54 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             },
-            "text": {
+            "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "'Solvencia estresada por segmento y escenario (último mes)'"
+                  "Value": "0D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }
@@ -93,6 +73,33 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "image": [
+        {
+          "properties": {
+            "sourceType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'imageUrl'"
+                }
+              }
+            },
+            "sourceUrl": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Sensibilidad por segmento"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

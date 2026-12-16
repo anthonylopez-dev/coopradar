@@ -2,37 +2,15 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "resumen_tarjeta_4",
   "position": {
-    "x": 1020,
-    "y": 96,
-    "z": 5,
-    "width": 233,
-    "height": 104,
-    "tabOrder": 5
+    "x": 1024,
+    "y": 90,
+    "z": 4,
+    "width": 225,
+    "height": 100,
+    "tabOrder": 4
   },
   "visual": {
-    "visualType": "card",
-    "query": {
-      "queryState": {
-        "Values": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Medidas"
-                    }
-                  },
-                  "Property": "Entidades (último mes)"
-                }
-              },
-              "queryRef": "_Medidas.Entidades (último mes)",
-              "nativeQueryRef": "Entidades (último mes)"
-            }
-          ]
-        }
-      }
-    },
+    "visualType": "image",
     "visualContainerObjects": {
       "title": [
         {
@@ -46,8 +24,82 @@
             }
           }
         }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "image": [
+        {
+          "properties": {
+            "sourceType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'imageUrl'"
+                }
+              }
+            },
+            "sourceUrl": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Tarjeta eficiencia"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }
