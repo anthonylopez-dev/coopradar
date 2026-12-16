@@ -28,7 +28,8 @@ table dim_tipo_credito
 		mode: import
 		source =
 				let
-				    Origen = Parquet.Document(File.Contents(RutaMarts & "dim_tipo_credito.parquet")),
+				    Archivo = RutaMarts & "dim_tipo_credito.parquet",
+				    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),
 				    Tipos = Table.TransformColumnTypes(Origen, {{"tipo_credito", type text}, {"categoria", type text}})
 				in
 				    Tipos

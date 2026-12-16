@@ -30,7 +30,8 @@ table dim_segmento
 		mode: import
 		source =
 				let
-				    Origen = Parquet.Document(File.Contents(RutaMarts & "dim_segmento.parquet")),
+				    Archivo = RutaMarts & "dim_segmento.parquet",
+				    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),
 				    Tipos = Table.TransformColumnTypes(Origen, {{"segmento", type text}, {"grupo_pares", type text}, {"orden", Int64.Type}})
 				in
 				    Tipos

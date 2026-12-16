@@ -573,7 +573,7 @@ Cada hipótesis se acepta o se rechaza con evidencia; ambos resultados son váli
 
 ## 16. Dashboard (Power BI)
 
-**Fuente de datos:** `data/marts/*.parquet` con el conector Parquet de Power BI, usando un parámetro `RutaMarts` para la carpeta.
+**Fuente de datos:** los Parquet de los marts con el conector Parquet de Power BI. El parámetro `RutaMarts` apunta por defecto al release `datos-latest` (cualquiera abre el proyecto y actualiza) y puede apuntar a la carpeta local `data/marts/`.
 
 **Páginas:**
 1. **Resumen del sistema:** KPIs principales, tendencias y eventos marcados.

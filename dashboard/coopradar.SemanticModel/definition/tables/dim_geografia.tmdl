@@ -29,7 +29,8 @@ table dim_geografia
 		mode: import
 		source =
 				let
-				    Origen = Parquet.Document(File.Contents(RutaMarts & "dim_geografia.parquet")),
+				    Archivo = RutaMarts & "dim_geografia.parquet",
+				    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),
 				    Tipos = Table.TransformColumnTypes(Origen, {{"codigo_canton", type text}, {"codigo_provincia", type text}, {"canton", type text}, {"provincia", type text}})
 				in
 				    Tipos

@@ -62,7 +62,8 @@ table fct_volumen_credito
 		mode: import
 		source =
 				let
-				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_volumen_credito.parquet")),
+				    Archivo = RutaMarts & "fct_volumen_credito.parquet",
+				    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),
 				    Tipos = Table.TransformColumnTypes(Origen, {{"fecha_corte", type date}, {"segmento", type text}, {"tipo_operacion", type text}, {"estado_operacion", type text}, {"tipo_credito", type text}, {"codigo_canton", type text}, {"nro_sujetos_credito", type number}, {"nro_operaciones", type number}, {"monto_concedido", type number}})
 				in
 				    Tipos

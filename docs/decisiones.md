@@ -445,3 +445,11 @@ Decisiones, todas en `dashboard/generar_pbip.py`:
 Revisión: el reporte se abrió en Power BI Desktop 2.159, los datos se cargaron con un comando de actualización por el motor local y cada medida SVG se ejecutó con consultas DAX; las páginas se capturaron con la ventana de Desktop.
 
 Descartado: visuales personalizados (Deneb) y un mapa por provincia, que agregan dependencias; la tarjeta nueva de Power BI para los KPI, que no permite dibujar el cambio y la tendencia con la misma precisión.
+
+## 2026-12-15. El dashboard lee los marts del release
+
+Contexto: el PBIP no guarda los datos (el caché de Power BI no se versiona), así que quien clonaba el repositorio tenía que correr el pipeline completo, que necesita acceso al portal de la SEPS, o descargar los Parquet a mano y cambiar la ruta.
+
+Decisión: el parámetro `RutaMarts` apunta por defecto a `https://github.com/anthonylopez-dev/coopradar/releases/download/datos-latest/`, donde el pipeline mensual publica los Parquet. Cada consulta lee de la web si el parámetro empieza con `http` y de la carpeta local si no. La descarga pasa por `Binary.Buffer` porque `Parquet.Document` no lee un flujo. Abrir el proyecto y actualizar basta para ver el último mes publicado (unos 16 MB, acceso anónimo).
+
+Descartado: versionar el caché de Power BI (`cache.abf`), que metería datos en el repositorio y cambiaría cada mes.

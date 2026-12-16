@@ -65,7 +65,7 @@ python -m coopradar documentar   # informe y dbt docs a GitHub Pages
 python -m coopradar --help       # todos los comandos
 ```
 
-Para correr cada paso por separado: `extraer`, `cargar`, `cd dbt && dbt build`, `exportar` y `quarto render analisis` antes de `quarto render informe`. El dashboard se abre con `dashboard/coopradar.pbip` en Power BI Desktop después de `todo`; si el repositorio no está en `C:\Proyectos\Cooperativa`, hay que cambiar el parámetro `RutaMarts`. Para registrar la ejecución mensual en Windows: `scripts/programar_tarea_mensual.ps1`.
+Para correr cada paso por separado: `extraer`, `cargar`, `cd dbt && dbt build`, `exportar` y `quarto render analisis` antes de `quarto render informe`. El dashboard se abre con `dashboard/coopradar.pbip` en Power BI Desktop: al actualizar, descarga los marts del release `datos-latest`, sin correr el pipeline (detalles en [dashboard/README.md](dashboard/README.md)). Para registrar la ejecución mensual en Windows: `scripts/programar_tarea_mensual.ps1`.
 
 ### Estructura
 

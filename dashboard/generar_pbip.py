@@ -27,6 +27,11 @@ from coopradar import config
 
 DIR_DASHBOARD = Path(__file__).resolve().parent
 DIR_MARTS = config.DIR_DATOS / "marts"
+# Origen por defecto de los datos: los Parquet que el pipeline mensual publica en el release. La
+# descarga se carga entera en memoria (Binary.Buffer) porque Parquet.Document no lee un flujo.
+# Cualquiera que abra el proyecto solo tiene que actualizar; para usar los marts locales se cambia
+# el parámetro RutaMarts a la carpeta data\marts\ (terminada en barra invertida).
+URL_DATOS = "https://github.com/anthonylopez-dev/coopradar/releases/download/datos-latest/"
 DIR_REPORTE = DIR_DASHBOARD / "coopradar.Report"
 DIR_MODELO = DIR_DASHBOARD / "coopradar.SemanticModel"
 DIR_FONDOS = DIR_DASHBOARD / "fondos"
@@ -1357,7 +1362,9 @@ def tabla_tmdl(tabla: str) -> str:
         "\t\tmode: import",
         "\t\tsource =",
         "\t\t\t\tlet",
-        f'\t\t\t\t    Origen = Parquet.Document(File.Contents(RutaMarts & "{tabla}.parquet")),',
+        f'\t\t\t\t    Archivo = RutaMarts & "{tabla}.parquet",',
+        '\t\t\t\t    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") '
+        "then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),",
         f"\t\t\t\t    Tipos = Table.TransformColumnTypes(Origen, {{{', '.join(tipos_m)}}})",
         "\t\t\t\tin",
         "\t\t\t\t    Tipos",
@@ -1429,12 +1436,11 @@ def generar_modelo() -> None:
             ]
         ),
     )
-    ruta_marts = str(DIR_MARTS) + ("\\" if "\\" in str(DIR_MARTS) else "/")
     escribir(
         definicion / "expressions.tmdl",
         "\n".join(
             [
-                f'expression RutaMarts = "{ruta_marts}" meta '
+                f'expression RutaMarts = "{URL_DATOS}" meta '
                 '[IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
                 f"\tlineageTag: {guid('RutaMarts')}",
                 "",
