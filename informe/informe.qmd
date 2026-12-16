@@ -22,8 +22,9 @@ import polars as pl
 import yaml
 from IPython.display import Markdown
 
+import comun
 from comun import (
-    COLOR_SEGMENTO, COLOR_TEXTO, DIR_MARTS, ETIQUETA_SEGMENTO, aplicar_estilo, composicion_credito,
+    COLOR_SEGMENTO, DIR_MARTS, ETIQUETA_SEGMENTO, aplicar_estilo, composicion_credito, en_dos_modos,
     figura_composicion, figura_concentracion, figura_series_segmento, formato_porcentaje, leer,
     leer_resultados, mes_anio, num, pct,
 )
@@ -41,7 +42,7 @@ s19, sfin = p1["sistema"]["2019"], p1["sistema"][str(anio_final)]
 
 def pp(valor: float, decimales: int = 1) -> str:
     """Cambio en puntos porcentuales con signo."""
-    return ("+" if valor > 0 else "") + num(valor, decimales).replace("-", "−") + " pp"
+    return ("+" if valor > 0 else "") + num(valor, decimales).replace("-", "−") + "&nbsp;pp"
 
 
 def valor_p(p: float) -> str:
@@ -157,13 +158,89 @@ camel_evidencia = (
 )
 h1_medianas = list(p2["h1"]["medianas"].values())
 peor = p5["peor"]
+
+# Cabecera de la web: fecha de publicación y periodo con los meses abreviados (mayo no se abrevia).
+ABREV_MES = ["ene.", "feb.", "mar.", "abr.", "mayo", "jun.", "jul.", "ago.", "sept.", "oct.", "nov.", "dic."]
+primer_mes = segmentos["fecha_corte"].min()
+publicado = f"{date.today().day} de {mes_anio(date.today())}"
+periodo = (
+    f"{ABREV_MES[primer_mes.month - 1].capitalize()} {primer_mes.year} – "
+    f"{ABREV_MES[ultimo.month - 1]} {ultimo.year}"
+)
+proporcion_roa = sfin["roa"] / s19["roa"]
+rinde_roa = (
+    "menos de un tercio de lo que rendía" if proporcion_roa < 1 / 3
+    else "menos de la mitad de lo que rendía" if proporcion_roa < 1 / 2
+    else "menos de lo que rendía" if proporcion_roa < 1
+    else "lo mismo o más que"
+)
 ```
 
+```{=html}
+<header class="barra">
+<div class="interior">
+<a class="marca" href="#inicio">Coop Radar<span>Informe técnico</span></a>
+<nav aria-label="Recursos del proyecto">
+<a href="https://github.com/anthonylopez-dev/coopradar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span>Repositorio</span></a>
+<a href="https://github.com/anthonylopez-dev/coopradar/tree/main/dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>Dashboard</span></a>
+<a href="dbt/"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg><span>Modelo de datos</span></a>
+<a href="informe.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg><span>PDF</span></a>
+<span class="separador" aria-hidden="true"></span>
+<button type="button" class="modo" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar entre modo claro y oscuro"><svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+</nav>
+</div>
+</header>
+<header class="cabecera" id="inicio">
+<h1 class="titulo">Coop Radar: informe técnico</h1>
+<p class="subtitulo">Salud financiera y riesgo de las cooperativas de ahorro y crédito del Ecuador</p>
+</header>
+```
+
+:::::: {.content-visible when-format="html"}
+::::: {.metadatos}
+:::: {}
+[Autor]{.etiqueta} Anthony López
+::::
+:::: {}
+[Publicado]{.etiqueta} `{python} publicado`
+::::
+:::: {}
+[Periodo]{.etiqueta} `{python} periodo`
+::::
+:::: {}
+[Alcance]{.etiqueta} Segmentos 1 a 3 y mutualistas
+::::
+:::::
+
+[Las cifras y los gráficos se calculan desde los marts del pipeline cada vez que se compila el informe. El detalle de cada análisis, con sus pruebas, está en la carpeta `analisis/` del repositorio.]{.nota-inicial}
+::::::
+
+::: {.content-visible when-format="pdf"}
 Con datos de febrero de 2015 a `{python} mes_anio(ultimo)`. Las cifras y los gráficos se calculan desde los marts del pipeline cada vez que se compila el informe. El detalle de cada análisis, con sus pruebas, está en la carpeta `analisis/` del repositorio.
+:::
 
 # Resumen ejecutivo
 
 Coop Radar descarga cada mes las bases públicas de la Superintendencia de Economía Popular y Solidaria (SEPS) y calcula, desde los saldos contables, 17 indicadores financieros y de riesgo para cada cooperativa de ahorro y crédito de los segmentos 1, 2 y 3 y para las mutualistas: `{python} entidades_total` entidades en `{python} meses` meses, a partir de `{python} num(filas_ef / 1e6, 0)` millones de saldos. Los indicadores por segmento reproducen los boletines de la SEPS: `{python} n_tolerancia` de `{python} n_validacion` valores comparados quedan a menos de 0,10 puntos porcentuales, y los `{python} fuera_tolerancia` restantes tienen una explicación en la fuente.
+
+:::::: {.content-visible when-format="html"}
+::::: {.cifras}
+:::: {.cifra}
+[Morosidad]{.etiqueta} [`{python} pct(sfin["morosidad"])`]{.valor} [`{python} pct(s19["morosidad"])` en 2019]{.antes}
+::::
+:::: {.cifra}
+[ROA]{.etiqueta} [`{python} pct(sfin["roa"], 2)`]{.valor} [`{python} pct(s19["roa"], 2)` en 2019]{.antes}
+::::
+:::: {.cifra}
+[Solvencia aprox.]{.etiqueta} [`{python} pct(sfin["solvencia"])`]{.valor} [`{python} pct(s19["solvencia"])` en 2019]{.antes}
+::::
+:::: {.cifra}
+[Liquidez]{.etiqueta} [`{python} pct(sfin["liquidez"])`]{.valor} [`{python} pct(s19["liquidez"])` en 2019]{.antes}
+::::
+:::::
+
+[Sistema completo, promedio de `{python} anio_final` frente al de 2019.]{.nota-cifras}
+::::::
 
 Lo que muestran los datos:
 
@@ -289,9 +366,11 @@ El dashboard de Power BI lee los Parquet de los marts y tiene cinco páginas: re
 
 El proyecto está en formato PBIP y lo genera `dashboard/generar_pbip.py`. Se revisó en Power BI Desktop 2.159 con los datos de octubre de 2026. Las capturas y un recorrido animado están en `dashboard/capturas/`.
 
-![Resumen del sistema en el dashboard.](../dashboard/capturas/01_resumen.png)
+![Resumen del sistema en el dashboard.](../dashboard/capturas/01_resumen.png){.captura}
 
-![Página de riesgos: entidades con 3 o más indicadores en rojo, entidades que empeoraron en 12 meses, sensibilidad de la solvencia y distribución del puntaje tipo CAMEL.](../dashboard/capturas/04_riesgos.png)
+![Página de riesgos: entidades con 3 o más indicadores en rojo, entidades que empeoraron en 12 meses, sensibilidad de la solvencia y distribución del puntaje tipo CAMEL.](../dashboard/capturas/04_riesgos.png){.captura}
+
+* * *
 
 # Resultados
 
@@ -301,16 +380,22 @@ Los análisis comparan promedios anuales (razón de sumas de los meses del año)
 
 Entre 2019, el último año completo antes de la pandemia, y `{python} anio_final`, la morosidad promedio del sistema pasó de `{python} pct(s19["morosidad"])` a `{python} pct(sfin["morosidad"])`, la liquidez de `{python} pct(s19["liquidez"])` a `{python} pct(sfin["liquidez"])` y la solvencia aproximada de `{python} pct(s19["solvencia"])` a `{python} pct(sfin["solvencia"])`. El ROA pasó de `{python} pct(s19["roa"], 2)` a `{python} pct(sfin["roa"], 2)`, con el mínimo en `{python} p1["anio_min_roa"]`, y los gastos de operación pasaron de equivaler al `{python} pct(s19["eficiencia"], 0)` del margen financiero neto al `{python} pct(sfin["eficiencia"], 0)`. La mayor caída del ROA fue en `{python} grupo(p1["segmento_mayor_caida_roa"])`, el mayor aumento de la eficiencia (más gasto por dólar de margen) en `{python} grupo(p1["segmento_mayor_alza_eficiencia"])` y el menor aumento de la morosidad en `{python} grupo(p1["segmento_menor_alza_morosidad"])`. El año de mayor morosidad promedio es `{python} p1["anio_max_morosidad"]` (`{python} pct(p1["sistema"][str(p1["anio_max_morosidad"])]["morosidad"])`).
 
+> Entre 2019 y `{python} anio_final` la morosidad del sistema pasó de `{python} pct(s19["morosidad"])` a `{python} pct(sfin["morosidad"])`, y cada dólar de activo rinde `{python} rinde_roa` en 2019.
+
+::: {#fig-evolucion}
+
 ```{python}
-#| label: fig-evolucion
-#| fig-cap: "Indicadores mensuales por segmento. Las franjas grises marcan la pandemia, el alza de morosidad y la crisis energética."
-figura_series_segmento(
+#| renderings: [light, dark]
+en_dos_modos(lambda: figura_series_segmento(
     segmentos,
     {"morosidad": "Morosidad", "liquidez": "Liquidez", "solvencia": "Solvencia aproximada", "roa": "ROA"},
     alto_fila=2.7,
-)
-plt.show()
+))
 ```
+
+Indicadores mensuales por segmento. Las franjas marcan la pandemia, el alza de morosidad y la crisis energética.
+
+:::
 
 ## P2. Periodos de estrés
 
@@ -320,23 +405,33 @@ Durante la pandemia, la morosidad del sistema cambió `{python} pp(p2["h5"]["coe
 
 El HHI sobre activo estuvo entre `{python} num(p3["hhi_minimo"], 0)` y `{python} num(p3["hhi_maximo"], 0)` en todo el periodo, muy por debajo del umbral habitual de 1500 para un mercado concentrado. Su valor de diciembre llegó al máximo en `{python} p3["anio_pico"]`, y el número de entidades pasó de `{python} p3["entidades_pico"]` ese año a `{python} p3["entidades_final"]` en `{python} p3["anio_final"]`. Las 5 mayores tenían el `{python} pct(p3["top5_2019"])` del activo en 2019 y el `{python} pct(p3["top5_final"])` en `{python} p3["anio_final"]`.
 
+::: {#fig-concentracion}
+
 ```{python}
-#| label: fig-concentracion
-#| fig-cap: "Concentración del sistema sobre activo. Izquierda: HHI. Derecha: participación de las 5 y las 10 entidades con más activo."
-figura_concentracion(leer("fct_concentracion").filter(pl.col("ambito") == "SISTEMA").sort("fecha_corte"))
-plt.show()
+#| renderings: [light, dark]
+concentracion = leer("fct_concentracion").filter(pl.col("ambito") == "SISTEMA").sort("fecha_corte")
+en_dos_modos(lambda: figura_concentracion(concentracion))
 ```
+
+Concentración del sistema sobre activo. Izquierda: HHI. Derecha: participación de las 5 y las 10 entidades con más activo.
+
+:::
 
 ## P4. Composición del crédito
 
 Entre `{python} p4["anio_inicial"]` y `{python} p4["anio_final"]`, el consumo fue entre el `{python} pct(p4["rango_consumo"][0], 0)` y el `{python} pct(p4["rango_consumo"][1], 0)` del monto de crédito concedido cada año, y el microcrédito entre el `{python} pct(p4["rango_microcredito"][0], 0)` y el `{python} pct(p4["rango_microcredito"][1], 0)`. Entre entidades, `{python} microcredito` (H2).
 
+::: {#fig-credito}
+
 ```{python}
-#| label: fig-credito
-#| fig-cap: "Participación de cada categoría en el monto de crédito concedido por año (cartera nueva). Otros: productivo, inmobiliario, vivienda de interés social y público, y educativo."
-figura_composicion(composicion_credito(p4["anio_inicial"], p4["anio_final"]))
-plt.show()
+#| renderings: [light, dark]
+composicion = composicion_credito(p4["anio_inicial"], p4["anio_final"])
+en_dos_modos(lambda: figura_composicion(composicion))
 ```
+
+Participación de cada categoría en el monto de crédito concedido por año (cartera nueva). Otros: productivo, inmobiliario, vivienda de interés social y público, y educativo.
+
+:::
 
 ## P5. Perfiles
 
@@ -352,9 +447,10 @@ En `{python} mes_anio(date.fromisoformat(p7["ultimo"]))`, `{python} p7["con_sena
 
 Si la morosidad subiera 5 puntos y esa cartera se perdiera por completo, `{python} negativos_severo` con patrimonio negativo, y `{python} p7["bajo_p10_severo"]` de `{python} p7["entidades_severo"]` (`{python} pct(p7["bajo_p10_severo"] / p7["entidades_severo"], 0)`) quedarían por debajo del percentil 10 histórico de la solvencia de su segmento.
 
+::: {#fig-sensibilidad}
+
 ```{python}
-#| label: fig-sensibilidad
-#| fig-cap: "Solvencia aproximada de cada segmento en el último mes, actual y en los dos escenarios de sensibilidad. La marca negra es el percentil 10 histórico de la solvencia de las entidades del segmento."
+#| renderings: [light, dark]
 sensibilidad = leer("fct_sensibilidad_solvencia")
 corte = sensibilidad.filter(pl.col("fecha_corte") == sensibilidad["fecha_corte"].max())
 orden = [s for s in COLOR_SEGMENTO if s in corte["segmento"].to_list()]
@@ -365,37 +461,51 @@ def valor(segmento: str, escenario: str, columna: str) -> float:
     return fila[columna][0] * 100
 
 
-barras = [
-    ("Actual", "severo", "solvencia", COLOR_SEGMENTO["SEGMENTO 1"]),
-    ("Morosidad +2 pp", "moderado", "solvencia_estresada", COLOR_SEGMENTO["SEGMENTO 3"]),
-    ("Morosidad +5 pp", "severo", "solvencia_estresada", COLOR_SEGMENTO["SEGMENTO 2"]),
-]
-y = np.arange(len(orden))
-alto = 0.26
-fig, ax = plt.subplots(figsize=(9, 4))
-for i, (nombre, escenario, columna, color) in enumerate(barras):
-    ax.barh(y + (i - 1) * alto, [valor(s, escenario, columna) for s in orden], height=alto, color=color, label=nombre)
-for posicion, segmento in zip(y, orden, strict=True):
-    p10 = valor(segmento, "severo", "solvencia_p10_historico")
-    ax.plot([p10, p10], [posicion - 0.45, posicion + 0.45], color=COLOR_TEXTO, lw=1.5)
-ax.set_yticks(y, [ETIQUETA_SEGMENTO[s] for s in orden])
-ax.invert_yaxis()
-ax.grid(axis="y", visible=False)
-ax.grid(axis="x", visible=True)
-formato_porcentaje(ax, "x")
-ax.legend(ncols=3, loc="upper left", bbox_to_anchor=(0, 1.12))
-plt.show()
+# Los colores se leen dentro de la función, porque cambian con cada modo.
+def dibujar_sensibilidad() -> None:
+    barras = [
+        ("Actual", "severo", "solvencia", COLOR_SEGMENTO["SEGMENTO 1"]),
+        ("Morosidad +2 pp", "moderado", "solvencia_estresada", COLOR_SEGMENTO["SEGMENTO 2"]),
+        ("Morosidad +5 pp", "severo", "solvencia_estresada", COLOR_SEGMENTO["SEGMENTO 3"]),
+    ]
+    y = np.arange(len(orden))
+    alto = 0.26
+    fig, ax = plt.subplots(figsize=(9, 4))
+    for i, (nombre, escenario, columna, color) in enumerate(barras):
+        ax.barh(y + (i - 1) * alto, [valor(s, escenario, columna) for s in orden], height=alto, color=color, label=nombre)
+    for posicion, segmento in zip(y, orden, strict=True):
+        p10 = valor(segmento, "severo", "solvencia_p10_historico")
+        ax.plot([p10, p10], [posicion - 0.45, posicion + 0.45], color=comun.COLOR_TEXTO, lw=1.5)
+    ax.set_yticks(y, [ETIQUETA_SEGMENTO[s] for s in orden])
+    ax.invert_yaxis()
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", visible=True)
+    formato_porcentaje(ax, "x")
+    ax.legend(ncols=3, loc="upper left", bbox_to_anchor=(0, 1.12))
+
+
+en_dos_modos(dibujar_sensibilidad)
 ```
+
+Solvencia aproximada de cada segmento en el último mes, actual y en los dos escenarios de sensibilidad. La marca vertical es el percentil 10 histórico de la solvencia de las entidades del segmento.
+
+:::
 
 # Discusión: contraste de hipótesis
 
+> De las cinco hipótesis iniciales, `{python} balance_hipotesis`.
+
+::: {.tabla-hipotesis}
+
 | Hipótesis | Resultado | Evidencia |
-|---|---|---|
+|----------|-----|--------------------|
 | H1. El alza de morosidad de 2022–2023 fue mayor en los segmentos 2 y 3 que en el 1 | `{python} veredictos["H1"]` | Entre noviembre de 2022 y noviembre de 2023 la mediana del cambio por entidad fue `{python} pp(h1_medianas[0])` en el segmento 1 (con las mutualistas), `{python} pp(h1_medianas[1])` en el 2 y `{python} pp(h1_medianas[2])` en el 3 (Kruskal-Wallis, `{python} valor_p(p2["h1"]["kruskal_p"])`). El alza menor fue en `{python} grupo(p2["h1"]["grupo_menor_alza"])`. |
 | H2. Más microcrédito, más morosidad pero también más margen | `{python} veredictos["H2"]` | En `{python} p4["anio_final"]`, con control de segmento, cada punto de microcrédito en la cartera se asocia con `{python} con_signo(p4["coef_morosidad"], 3)` pp de morosidad (`{python} valor_p(p4["p_morosidad"])`) y `{python} con_signo(p4["coef_margen"], 3)` pp de intereses netos sobre el activo (`{python} valor_p(p4["p_margen"])`). Es una asociación, no un efecto causal. |
 | H3. La concentración aumentó: las grandes crecieron más rápido | `{python} veredictos["H3"]` | Tendencia del HHI de diciembre: `{python} con_signo(p3["pendiente_hhi"], 1)` puntos por año (`{python} valor_p(p3["p_pendiente"])`), con el máximo en `{python} p3["anio_pico"]`. Spearman entre el activo de 2015 y su crecimiento hasta `{python} p3["anio_final"]`: `{python} con_signo(p3["spearman_crecimiento"], 2)` (`{python} valor_p(p3["p_spearman"])`). |
 | H4. Las entidades más eficientes tienen mayor ROA y mayor solvencia | `{python} veredictos["H4"]` | Spearman entre eficiencia y ROA `{python} con_signo(p5["spearman_roa"], 2)` (`{python} valor_p(p5["p_roa"])`) y entre eficiencia y solvencia `{python} con_signo(p5["spearman_solvencia"], 2)` (`{python} valor_p(p5["p_solvencia"])`). Como la eficiencia es gasto sobre margen, un valor negativo significa que las más eficientes rinden más. Parte de la relación con el ROA es mecánica, porque ambos dependen del margen financiero neto. |
 | H5. Los diferimientos de 2020–2021 mantuvieron baja la morosidad y luego hubo un rebote | `{python} veredictos["H5"]` | Durante la pandemia la morosidad cambió `{python} pp(p2["h5"]["coef_pandemia"], 2)` frente a la tendencia (`{python} valor_p(p2["h5"]["p_pandemia"])`) y la cobertura pasó de `{python} pct(p2["h5"]["cobertura_antes"])` a `{python} pct(p2["h5"]["cobertura_durante"])`. Después de la pandemia, descontado el quiebre de enero de 2023, el cambio fue de `{python} pp(p2["h5"]["coef_post_pandemia"], 2)` (`{python} valor_p(p2["h5"]["p_post_pandemia"])`). |
+
+:::
 
 `{python} (f"{lista(rechazadas)} contradicen la intuición inicial y se reportan igual que las demás. " if rechazadas else "")`En H5 la regresión es descriptiva: no separa el efecto de los diferimientos de otros cambios del periodo, y el quiebre de 2023 absorbe buena parte de la subida posterior.
 
@@ -431,6 +541,8 @@ Las recomendaciones se dirigen a quien analiza el sistema o una cartera de entid
 - Comparar el sistema cooperativo con la banca privada, con los datos de la Superintendencia de Bancos.
 - Cruzar los estados financieros con el catastro de entidades de la SEPS para obtener su ubicación y analizar los indicadores por provincia.
 - Publicar el caso de estudio web con los JSON de `exports/web`, que el pipeline actualiza cada mes.
+
+* * *
 
 # Anexos
 

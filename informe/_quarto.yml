@@ -12,14 +12,22 @@ execute:
 
 format:
   html:
-    toc: true
-    toc-depth: 2
+    # El primer tema es el predeterminado: el informe abre en modo oscuro.
+    theme:
+      dark: [default, estilo.scss, oscuro.scss]
+      light: [default, estilo.scss]
+    css: fuentes/fuentes.css
+    toc: false
     number-sections: true
     embed-resources: true
-    # Las figuras de matplotlib salen con ancho fijo en píxeles; sin esto se cortan en la columna.
-    include-in-header:
-      text: |
-        <style>.figure-img { max-width: 100%; height: auto; }</style>
+    grid:
+      sidebar-width: 220px
+      body-width: 700px
+      margin-width: 220px
+      gutter-width: 2rem
+    include-after-body: navegacion.html
+    # El enlace al PDF ya está en la barra; sin esto Quarto agrega otro en el margen.
+    format-links: false
   pdf:
     toc: true
     toc-depth: 2

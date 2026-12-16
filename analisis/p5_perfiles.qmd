@@ -84,7 +84,7 @@ fig, (izq, der) = plt.subplots(1, 2, figsize=(9, 3.2))
 izq.plot(list(siluetas), list(siluetas.values()), marker="o", color=COLOR_SEGMENTO["SEGMENTO 1"])
 izq.axvline(k, color="#c2c2c2", lw=1)
 izq.set_title("Silueta", loc="left")
-der.plot(list(inercias), list(inercias.values()), marker="o", color=COLOR_SEGMENTO["SEGMENTO 3"])
+der.plot(list(inercias), list(inercias.values()), marker="o", color=COLOR_SEGMENTO["SEGMENTO 2"])
 der.axvline(k, color="#c2c2c2", lw=1)
 der.set_title("Inercia", loc="left")
 for eje in (izq, der):

@@ -453,3 +453,19 @@ Contexto: el PBIP no guarda los datos (el caché de Power BI no se versiona), as
 Decisión: el parámetro `RutaMarts` apunta por defecto a `https://github.com/anthonylopez-dev/coopradar/releases/download/datos-latest/`, donde el pipeline mensual publica los Parquet. Cada consulta lee de la web si el parámetro empieza con `http` y de la carpeta local si no. La descarga pasa por `Binary.Buffer` porque `Parquet.Document` no lee un flujo. Abrir el proyecto y actualizar basta para ver el último mes publicado (unos 16 MB, acceso anónimo).
 
 Descartado: versionar el caché de Power BI (`cache.abf`), que metería datos en el repositorio y cambiaría cada mes.
+
+## 2026-12-15. Rediseño del informe web
+
+Contexto: el HTML del informe usaba el tema por defecto de Quarto, con casi todo en prosa, las cifras clave dentro de párrafos largos y tablas sin estilo. No compartía nada con la identidad del dashboard, y los segmentos 2 y 3 tenían los colores cruzados entre ambos (en el informe el 2 era naranja y el 3 azul).
+
+Decisiones:
+
+- Tema propio (`informe/estilo.scss` y `informe/oscuro.scss`) con modo oscuro predeterminado, sobre el mismo fondo tinta del dashboard, y modo claro a un clic. Los gráficos se dibujan dos veces (`en_dos_modos` en `analisis/comun.py`, con `renderings: [light, dark]` en la celda) y la página muestra la versión del modo activo; el PDF usa la clara.
+- Una sola familia tipográfica, Geist, y Geist Mono para rutas y código, también en los gráficos. Los archivos (licencia OFL) están en `informe/fuentes/`: el CSS con el subconjunto latino en base64 para que el HTML siga siendo un solo archivo, y los TTF para matplotlib.
+- Sin color de acento: los enlaces van en el color del texto, subrayados. El único color de la página es el de los datos.
+- Columna de lectura de 700 px; figuras de hasta 860 px. Barra superior fija con los enlaces al repositorio, el dashboard, los dbt docs y el PDF, y el botón de modo. Minimapa lateral en lugar del índice (índice plegable en pantallas estrechas), cifras clave del resumen en tarjetas, citas destacadas calculadas desde los datos y franja de metadatos con el periodo.
+- Los segmentos usan en el informe y en los análisis el mismo orden de colores que el dashboard (verde, azul y naranja). Los gráficos que usan colores de segmento para otra cosa (concentración, mezcla de crédito, sensibilidad) los conservan.
+- `pct()` separa la cifra del signo con `&nbsp;`, para que "8,2 %" no quede partido entre dos líneas. El carácter U+00A0 no sirve: Quarto lo escribe como `\xa0` literal.
+- La numeración de secciones queda sin punto final ("1 Resumen ejecutivo"), como en ISO 2145.
+
+Descartado: un tema de Bootstrap de la galería de Quarto, que no resuelve la jerarquía; gráficos interactivos con Plotly, que obligarían a mantener una versión estática para el PDF; fondo transparente en los gráficos, porque el texto de los ejes no se lee igual en los dos modos.

@@ -16,8 +16,8 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar el paquete y las herramientas de prueba
-        # Mismas versiones que environment.yml
-        run: pip install -e . pytest==9.2.0 pre-commit==4.7.0
+        # Mismas versiones que environment.yml; matplotlib y polars, para los tests de analisis/comun.py
+        run: pip install -e . pytest==9.2.0 pre-commit==4.7.0 matplotlib==3.11.2 polars==2.2.0
 
       - name: Pre-commit
         run: pre-commit run --all-files --show-diff-on-failure
