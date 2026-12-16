@@ -1,0 +1,115 @@
+% Estilo del PDF: la misma identidad que la web (Geist, sin color de acento, paleta del modo claro).
+\usepackage{fontspec}
+\setmainfont{Geist}[
+  Path=fuentes/, Extension=.ttf,
+  UprightFont=*-400, BoldFont=*-600,
+  ItalicFont=*-400, ItalicFeatures={FakeSlant=0.18},
+  BoldItalicFont=*-600, BoldItalicFeatures={FakeSlant=0.18},
+  FontFace={m}{n}{*-500}]
+\setsansfont{Geist}[
+  Path=fuentes/, Extension=.ttf,
+  UprightFont=*-400, BoldFont=*-600,
+  ItalicFont=*-400, ItalicFeatures={FakeSlant=0.18}]
+\setmonofont{GeistMono}[Path=fuentes/, Extension=.ttf, UprightFont=*-400, BoldFont=*-400, Scale=0.92]
+\newfontfamily\geistnegra{Geist}[Path=fuentes/, Extension=.ttf, UprightFont=*-700]
+\newfontfamily\geistmedia{Geist}[Path=fuentes/, Extension=.ttf, UprightFont=*-500]
+\newfontfamily\geistespaciada{Geist}[Path=fuentes/, Extension=.ttf, UprightFont=*-600, LetterSpace=9]
+\linespread{1.18}
+
+\usepackage{xcolor}
+\definecolor{tinta}{HTML}{242424}
+\definecolor{tintatitulos}{HTML}{121212}
+\definecolor{tintasecundaria}{HTML}{6B6B6B}
+\definecolor{superficie}{HTML}{F7F7F5}
+\definecolor{linea}{HTML}{E6E6E6}
+\definecolor{lineafuerte}{HTML}{CFCFCF}
+\AtBeginDocument{\color{tinta}}
+
+% Títulos: Geist 600, número en gris y sin punto final (ISO 2145), con menos aire que KOMA.
+\KOMAoptions{numbers=noenddot}
+\setkomafont{disposition}{\sffamily\bfseries\color{tintatitulos}}
+\renewcommand*{\sectionformat}{{\geistmedia\color{tintasecundaria}\thesection}\hspace{0.55em}}
+\renewcommand*{\subsectionformat}{{\geistmedia\color{tintasecundaria}\thesubsection}\hspace{0.5em}}
+\renewcommand*{\subsubsectionformat}{{\geistmedia\color{tintasecundaria}\thesubsubsection}\hspace{0.45em}}
+\RedeclareSectionCommand[beforeskip=1.5\baselineskip, afterskip=0.55\baselineskip,
+  font=\fontsize{15}{19}\selectfont]{section}
+\RedeclareSectionCommand[beforeskip=1.05\baselineskip, afterskip=0.35\baselineskip,
+  font=\fontsize{12}{15}\selectfont]{subsection}
+\RedeclareSectionCommand[beforeskip=0.85\baselineskip, afterskip=0.25\baselineskip,
+  font=\normalsize]{subsubsection}
+
+% Índice: negro, sin línea de puntos en los apartados, secciones en negrita.
+\DeclareTOCStyleEntry[beforeskip=0.55em, entryformat=\bfseries, pagenumberformat=\bfseries,
+  linefill=\hfill]{tocline}{section}
+\DeclareTOCStyleEntry[linefill=\hfill, pagenumberformat=\color{tintasecundaria}]{tocline}{subsection}
+
+% Cabecera y pie: marca a la izquierda, sección a la derecha, número abajo.
+\usepackage[headsepline=0.4pt,automark]{scrlayer-scrpage}
+\addtokomafont{headsepline}{\color{linea}}
+\clearpairofpagestyles
+\renewcommand*{\sectionmarkformat}{}
+\ihead{{\geistespaciada\fontsize{7}{9}\selectfont\color{tintasecundaria}COOP RADAR}%
+  \hspace{0.6em}{\fontsize{8}{9}\selectfont\color{tintasecundaria}Informe técnico}}
+\ohead{\fontsize{8}{9}\selectfont\color{tintasecundaria}\headmark}
+\ofoot*{\fontsize{8}{9}\selectfont\color{tintasecundaria}\pagemark}
+\setkomafont{pageheadfoot}{\normalfont}
+\setkomafont{pagenumber}{\normalfont}
+\pagestyle{scrheadings}
+
+% Pies de figura pequeños y en gris, como en la web.
+\usepackage{caption}
+\captionsetup{font={small,color=tintasecundaria}, labelfont={bf,color=tintatitulos},
+  labelsep=period, justification=centering, skip=6pt}
+
+% Tablas en un cuerpo menor, con líneas grises y encabezados como etiquetas (pdf.lua).
+\AtBeginEnvironment{longtable}{\small}
+\usepackage{colortbl}
+\arrayrulecolor{lineafuerte}
+\newcommand{\etiquetatabla}[1]{{\geistespaciada\fontsize{6.5}{8}\selectfont\color{tintasecundaria}\MakeUppercase{#1}}}
+
+% Gráficos: más espacio para figuras arriba o abajo del texto, y las páginas de solo figuras
+% empiezan arriba, para no dejar huecos grandes.
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+
+% Cita destacada: más grande, en Geist 500, con una raya a la izquierda.
+\usepackage{framed}
+\renewenvironment{quote}{%
+  \def\FrameCommand{{\color{tintatitulos}\vrule width 1.6pt}\hspace{1.1em}}%
+  \MakeFramed{\advance\hsize-\width\FrameRestore}%
+  \vspace{0.15em}\geistmedia\fontsize{12.5}{18}\selectfont\color{tintatitulos}}%
+  {\vspace{0.15em}\endMakeFramed}
+
+% Separador de bloques (* * * en el texto), como en la web.
+\newcommand{\separador}{\par\vspace{0.9\baselineskip}%
+  {\centering\color{tintasecundaria}\fontsize{11}{11}\selectfont •\hspace{1.1em}•\hspace{1.1em}•\par}%
+  \vspace{0.4\baselineskip}}
+
+% Tarjetas de cifras clave del resumen.
+\newcommand{\cifra}[3]{%
+  \colorbox{superficie}{\begin{minipage}[t][15.5mm][t]{\dimexpr0.25\linewidth-2\fboxsep-3pt\relax}
+    \vspace{1mm}{\geistespaciada\fontsize{6.5}{8}\selectfont\color{tintasecundaria}\MakeUppercase{#1}}\par
+    \vspace{1.2mm}{\geistnegra\fontsize{17}{19}\selectfont\color{tintatitulos}#2}\par
+    \vspace{0.6mm}{\fontsize{7.5}{9}\selectfont\color{tintasecundaria}#3}
+  \end{minipage}}}
+
+% El español de babel agrega un punto a los números de sección y usa cuadrados en las listas;
+% se restaura el formato de KOMA y la viñeta redonda al terminar de abrir el documento.
+\makeatletter
+\AddToHook{begindocument/end}{%
+  \renewcommand*{\@seccntformat}[1]{\csname #1format\endcsname}%
+  \renewcommand{\labelitemi}{{\color{tintasecundaria}\raisebox{-0.12ex}{\scalebox{1.35}{•}}}}%
+  \renewcommand{\labelitemii}{{\color{tintasecundaria}–}}}
+\makeatother
+
+% La portada se escribe en el cuerpo del documento (lleva cifras calculadas).
+\let\maketitle\relax
+
+% Las líneas largas de SQL de los anexos se parten en vez de salirse del margen.
+\usepackage{fvextra}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}

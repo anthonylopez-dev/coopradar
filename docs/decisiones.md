@@ -469,3 +469,18 @@ Decisiones:
 - La numeración de secciones queda sin punto final ("1 Resumen ejecutivo"), como en ISO 2145.
 
 Descartado: un tema de Bootstrap de la galería de Quarto, que no resuelve la jerarquía; gráficos interactivos con Plotly, que obligarían a mantener una versión estática para el PDF; fondo transparente en los gráficos, porque el texto de los ejes no se lee igual en los dos modos.
+
+## 2026-12-16. Diseño del PDF del informe
+
+Contexto: el PDF usaba la plantilla de LaTeX de Quarto sin cambios. El texto iba en Latin Modern y los títulos en otra sans, mientras los gráficos ya usaban Geist. El índice compartía la primera página con el título y se desbordaba a la segunda, los gráficos fijos en su lugar (`fig-pos: H`) dejaban medias páginas vacías y los enlaces iban en azul.
+
+Decisiones:
+
+- El PDF sigue en LaTeX y toma la identidad de la web en el modo claro. El estilo está en `informe/pdf.tex`, y lo que LaTeX no resuelve solo (separadores y encabezados de tabla) en el filtro `informe/pdf.lua`. La web no cambia.
+- Geist en todo el documento y Geist Mono en el código, con `lualatex` y `fontspec` sobre los TTF de `informe/fuentes/`. Se agrega `GeistMono-400.ttf` (OFL), porque Geist Mono solo estaba en el CSS como woff2, que LaTeX no lee. Geist no tiene cursiva: la cursiva es la redonda inclinada.
+- Portada propia sin número de página: título en mayúsculas, subtítulo y la misma franja de metadatos de la web (autor, publicado, periodo y alcance), con la nota sobre el origen de las cifras. El índice va en su propia página, numerada en romanos, y el resumen empieza en la página 1. La portada y el índice se escriben en el cuerpo con una celda de Python, porque la fecha y el periodo se calculan.
+- Títulos con el número en gris y sin punto final, con menos espacio que el predeterminado de KOMA. El español de babel agrega ese punto y pone cuadrados en las listas; `pdf.tex` restaura el formato al abrir el documento.
+- Tarjetas de cifras clave en el resumen, cita destacada con una raya a la izquierda, separadores de tres puntos, encabezados de tabla en mayúsculas pequeñas grises, pies de figura en gris, enlaces sin color y una cabecera con la marca y la sección actual.
+- Los gráficos se acomodan arriba o abajo de la página (`fig-pos: htbp`), y las páginas de solo figuras empiezan arriba.
+
+Descartado: pasar el PDF a Typst, que da más control del diseño pero obliga a rehacer la configuración y revisar de nuevo tablas, anexos y referencias; imprimir la web a PDF desde el navegador, que no numera las páginas del índice y haría depender `documentar` de Edge.

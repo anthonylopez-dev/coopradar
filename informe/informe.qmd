@@ -216,7 +216,46 @@ rinde_roa = (
 ::::::
 
 ::: {.content-visible when-format="pdf"}
-Con datos de febrero de 2015 a `{python} mes_anio(ultimo)`. Las cifras y los gráficos se calculan desde los marts del pipeline cada vez que se compila el informe. El detalle de cada análisis, con sus pruebas, está en la carpeta `analisis/` del repositorio.
+```{python}
+#| output: asis
+# Portada e índice del PDF, cada uno en su página; el cuerpo se numera desde 1.
+metadatos = [
+    ("Autor", "Anthony López"), ("Publicado", publicado), ("Periodo", periodo),
+    ("Alcance", "Segmentos 1 a 3 y mutualistas"),
+]
+celdas = " & ".join(
+    rf"{{\geistespaciada\fontsize{{6.5}}{{8}}\selectfont\color{{tintasecundaria}}\MakeUppercase{{{e}}}}}"
+    rf"\newline\vspace{{0.4mm}}{{\raggedright\small {v}}}"
+    for e, v in metadatos
+)
+valla = "`" * 3
+print(rf"""
+{valla}{{=latex}}
+\begin{{titlepage}}
+\color{{tinta}}
+{{\geistespaciada\fontsize{{8}}{{10}}\selectfont\color{{tintasecundaria}}COOP RADAR}}\hspace{{0.7em}}{{\fontsize{{9}}{{10}}\selectfont\color{{tintasecundaria}}Informe técnico}}
+\vspace*{{0.3\textheight}}
+
+{{\geistnegra\fontsize{{30}}{{34}}\selectfont\color{{tintatitulos}}COOP RADAR:\\ INFORME TÉCNICO\par}}
+\vspace{{5mm}}
+{{\fontsize{{14}}{{19}}\selectfont\color{{tintasecundaria}}Salud financiera y riesgo de las cooperativas\\ de ahorro y crédito del Ecuador\par}}
+\vfill
+{{\color{{lineafuerte}}\rule{{\linewidth}}{{0.5pt}}}}\par\vspace{{2.5mm}}
+\noindent\begin{{tabular*}}{{\linewidth}}{{@{{}}p{{0.18\linewidth}}p{{0.24\linewidth}}p{{0.22\linewidth}}@{{\extracolsep{{\fill}}}}p{{0.28\linewidth}}@{{}}}}
+{celdas}
+\end{{tabular*}}\par\vspace{{1.5mm}}
+{{\color{{lineafuerte}}\rule{{\linewidth}}{{0.5pt}}}}\par\vspace{{4mm}}
+{{\small\color{{tintasecundaria}}Las cifras y los gráficos se calculan desde los marts del pipeline cada vez que se compila el informe. El detalle de cada análisis, con sus pruebas, está en la carpeta \texttt{{analisis/}} del repositorio.\par}}
+\end{{titlepage}}
+\pagenumbering{{roman}}
+\renewcommand*{{\contentsname}}{{Contenido}}
+\setcounter{{tocdepth}}{{2}}
+\tableofcontents
+\clearpage
+\pagenumbering{{arabic}}
+{valla}
+""")
+```
 :::
 
 # Resumen ejecutivo
@@ -241,6 +280,28 @@ Coop Radar descarga cada mes las bases públicas de la Superintendencia de Econo
 
 [Sistema completo, promedio de `{python} anio_final` frente al de 2019.]{.nota-cifras}
 ::::::
+
+::: {.content-visible when-format="pdf"}
+```{python}
+#| output: asis
+def pct_tex(valor: float, decimales: int = 1) -> str:
+    return pct(valor, decimales).replace("&nbsp;", "~").replace("%", r"\%")
+
+
+tarjetas = [
+    ("Morosidad", "morosidad", 1), ("ROA", "roa", 2), ("Solvencia aprox.", "solvencia", 1),
+    ("Liquidez", "liquidez", 1),
+]
+filas = r"\hfill".join(
+    rf"\cifra{{{e}}}{{{pct_tex(sfin[c], d)}}}{{{pct_tex(s19[c], d)} en 2019}}" for e, c, d in tarjetas
+)
+print(
+    "```{=latex}\n\\par\\vspace{2mm}\\noindent " + filas + "\\par\\vspace{1.5mm}\n"
+    rf"{{\footnotesize\color{{tintasecundaria}}Sistema completo, promedio de {anio_final} frente al de 2019.\par}}"
+    "\\vspace{1mm}\n```"
+)
+```
+:::
 
 Lo que muestran los datos:
 

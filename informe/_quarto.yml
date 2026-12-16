@@ -29,16 +29,15 @@ format:
     # El enlace al PDF ya está en la barra; sin esto Quarto agrega otro en el margen.
     format-links: false
   pdf:
-    toc: true
-    toc-depth: 2
+    pdf-engine: lualatex
+    # La portada y el índice se escriben en el cuerpo (informe.qmd), después de calcular las cifras.
+    toc: false
     number-sections: true
     papersize: a4
-    geometry: [margin=2.2cm]
-    colorlinks: true
+    fontsize: 10pt
+    geometry: [top=2.7cm, bottom=2.5cm, left=2.5cm, right=2.5cm, headsep=0.7cm]
+    colorlinks: false
     fig-format: pdf
-    fig-pos: H
-    # Las líneas largas de SQL de los anexos se parten en vez de salirse del margen.
-    include-in-header:
-      text: |
-        \usepackage{fvextra}
-        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
+    fig-pos: htbp
+    include-in-header: pdf.tex
+    filters: [pdf.lua]
