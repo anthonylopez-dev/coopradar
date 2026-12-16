@@ -739,6 +739,8 @@ Primera ejecución completa el 15 de diciembre de 2026: 4 min 48 s con el entorn
 
 El sitio de GitHub Pages (rama `gh-pages`) tiene el informe en la raíz, su PDF en `informe.pdf` y los dbt docs en `dbt/`. Lo regenera y publica `python -m coopradar documentar`, que se corre a mano desde `main` cuando cambian el informe o los modelos.
 
+El HTML del informe tiene tema propio: modo oscuro predeterminado sobre el fondo del dashboard y modo claro a un clic, tipografía Geist (también en los gráficos), barra fija con los enlaces del proyecto, minimapa de secciones y cifras clave en tarjetas. El PDF conserva el formato de LaTeX. El detalle está en `docs/decisiones.md`.
+
 ### Fase 10 — Caso de estudio
 - [ ] JSON finales para la web
 - [x] Texto del caso de estudio (problema, datos, arquitectura, decisiones clave, hallazgos, riesgos, limitaciones)
@@ -772,6 +774,7 @@ El texto está en `docs/caso_estudio.md`. El portafolio web todavía no existe, 
 | Mezcla de cartera por entidad | Cuentas 14 de estados financieros (volumen de crédito no identifica a la entidad) | Tomada |
 | Análisis por provincia | Solo para la colocación de crédito, con la geografía de volumen de crédito | Tomada |
 | Grupo de pares de las mutualistas | Con el segmento 1 | Tomada |
+| Diseño del informe web | Tema propio con modo oscuro predeterminado, Geist y la paleta de segmentos del dashboard | Tomada |
 
 ---
 

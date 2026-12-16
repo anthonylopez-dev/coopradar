@@ -1,0 +1,217 @@
+/*-- scss:defaults --*/
+// Paleta del modo claro; oscuro.scss la reemplaza en el modo oscuro.
+$fondo: #ffffff !default;
+$tinta: #242424 !default;
+$tinta-titulos: #121212 !default;
+$tinta-secundaria: #6b6b6b !default;
+$superficie: #f7f7f5 !default;
+$linea: #e6e6e6 !default;
+$linea-fuerte: #cfcfcf !default;
+$subrayado: #bdbdbd !default;
+$raya: #d4d4d4 !default;
+$barra-fondo: rgba(255, 255, 255, .86) !default;
+$tarjeta-fondo: rgba(255, 255, 255, .82) !default;
+$tarjeta-sombra: 0 10px 34px rgba(0, 0, 0, .12) !default;
+$captura-borde: transparent !default;
+$captura-sombra: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 28px rgba(0, 0, 0, .12) !default;
+
+$sans: "Geist", "Segoe UI", system-ui, sans-serif;
+$mono: "Geist Mono", Consolas, monospace;
+
+$body-bg: $fondo;
+$body-color: $tinta;
+$headings-color: $tinta-titulos;
+$link-color: $tinta;
+$font-family-sans-serif: $sans;
+$font-family-monospace: $mono;
+$code-color: $tinta;
+$code-bg: $superficie;
+$table-border-color: $linea;
+
+/*-- scss:rules --*/
+$medida: 17.5px;
+
+body {
+  font-family: $sans; font-size: $medida; line-height: 1.7; color: $tinta; background: $fondo;
+  -webkit-font-smoothing: antialiased;
+}
+main.content { padding-top: 104px; padding-bottom: 64px; }
+section { scroll-margin-top: 76px; }
+#inicio { scroll-margin-top: 120px; }
+main.content p, main.content li { font-size: $medida; line-height: 1.7; }
+main.content p { margin-bottom: 1em; }
+
+// Enlaces sin color: subrayado fino que se oscurece (o aclara) al pasar el cursor.
+a {
+  color: $tinta; text-decoration: underline; text-decoration-color: $subrayado;
+  text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color .15s;
+  &:hover, &:focus-visible { color: $tinta-titulos; text-decoration-color: $tinta-titulos; }
+}
+
+// ----- Barra superior fija -----
+.barra {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: 56px; font-family: $sans;
+  background: $barra-fondo; backdrop-filter: saturate(160%) blur(12px); -webkit-backdrop-filter: saturate(160%) blur(12px);
+  border-bottom: 1px solid transparent; transition: border-color .2s;
+  &.con-borde { border-bottom-color: $linea; }
+  .interior { max-width: 1180px; height: 100%; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .marca { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: $tinta-titulos; text-decoration: none; }
+  .marca span { font-weight: 500; letter-spacing: .02em; text-transform: none; color: $tinta-secundaria; margin-left: 10px; }
+  nav { display: flex; align-items: center; gap: 4px; }
+  nav a, .modo {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 6px;
+    font-size: 13.5px; font-weight: 500; color: $tinta; text-decoration: none; transition: background .15s;
+    &:hover, &:focus-visible { background: $superficie; color: $tinta-titulos; }
+  }
+  .modo { border: 0; background: none; cursor: pointer; padding: 8px; margin-left: 6px; font-family: inherit; }
+  .separador { width: 1px; height: 20px; background: $linea; margin-left: 6px; }
+  svg { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+}
+// En el modo oscuro el botón ofrece el sol (pasar a claro); en el claro, la luna.
+.modo .sol { display: none; }
+body.quarto-dark .modo .sol { display: block; }
+body.quarto-dark .modo .luna { display: none; }
+// Quarto agrega su propio interruptor; el de la barra lo reemplaza.
+.quarto-color-scheme-toggle:not(.modo) { display: none !important; }
+
+// ----- Cabecera -----
+.cabecera { margin-bottom: 22px; }
+h1.titulo {
+  font-family: $sans; font-size: 36px; font-weight: 700; letter-spacing: 0.005em; text-transform: uppercase;
+  line-height: 1.12; margin: 0 0 10px; color: $tinta-titulos;
+}
+p.subtitulo { font-size: 20px !important; line-height: 1.45 !important; color: $tinta-secundaria; margin: 0; }
+.metadatos {
+  display: grid; grid-template-columns: auto auto auto auto; justify-content: space-between; gap: 16px;
+  border-top: 1px solid $linea; border-bottom: 1px solid $linea; padding: 12px 0; margin: 0 0 24px;
+  p { margin: 0 !important; font-size: 14px !important; line-height: 1.4 !important; }
+}
+.etiqueta {
+  display: block; font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
+  color: $tinta-secundaria; margin-bottom: 3px;
+}
+.nota-inicial { display: block; font-size: 14.5px; line-height: 1.6; color: $tinta-secundaria; }
+
+// ----- Encabezados -----
+section.level1 > :first-child {
+  font-size: 25px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; color: $tinta-titulos;
+  margin: 1.9em 0 .7em; padding-bottom: 10px; border-bottom: 1px solid $linea;
+}
+section.level2 > :first-child {
+  font-size: 20px; font-weight: 600; line-height: 1.35; color: $tinta-titulos;
+  margin: 1.6em 0 .5em; padding-bottom: 0; border-bottom: 0;
+}
+section.level3 > :first-child {
+  font-size: 17px; font-weight: 600; color: $tinta-titulos; margin: 1.4em 0 .35em; padding-bottom: 0; border-bottom: 0;
+}
+.header-section-number { color: $tinta-secundaria; font-weight: 500; margin-right: .35em; }
+
+// ----- Cifras clave -----
+.cifras {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 22px 0 6px;
+  .cifra { background: $superficie; border-radius: 6px; padding: 16px 16px 14px; }
+  p { margin: 0 !important; }
+  .valor { display: block; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: $tinta-titulos; font-variant-numeric: tabular-nums; }
+  .antes { display: block; font-size: 13px; color: $tinta-secundaria; margin-top: 4px; }
+}
+.nota-cifras { font-size: 13px !important; color: $tinta-secundaria; margin-bottom: 18px !important; }
+
+// ----- Código -----
+code { font-family: $mono; }
+p code, li code, td code, code:not(.sourceCode) { font-size: 85%; background: $superficie !important; color: $tinta !important; padding: .12em .38em; border-radius: 4px; }
+div.sourceCode, pre { background: $superficie !important; border: none !important; border-radius: 6px; }
+pre code { font-size: 13px; line-height: 1.6; }
+
+// ----- Separador narrativo -----
+hr {
+  border: 0; opacity: 1; margin: 2em 0 0; text-align: center; height: auto; background: none;
+  &::before { content: "•   •   •"; white-space: pre; color: $tinta-secundaria; font-size: 15px; letter-spacing: .25em; }
+}
+
+// ----- Citas destacadas -----
+blockquote, .blockquote {
+  border-left: 3px solid $tinta-titulos; margin: 1.5em 0; padding: .1em 0 .1em 1.3em; color: $tinta-titulos;
+  p { color: $tinta-titulos !important; font-style: normal; font-weight: 500; font-size: 20px !important; line-height: 1.55 !important; letter-spacing: -0.01em; margin: 0 !important; }
+}
+
+// ----- Figuras: se salen de la columna hasta 860 px -----
+.quarto-figure, .cell-output-display:has(img) {
+  width: min(860px, calc(100vw - 32px)); position: relative; left: 50%; transform: translateX(-50%);
+}
+.quarto-figure img, figure img { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.captura img, img.captura { border-radius: 6px; border: 1px solid $captura-borde; box-shadow: $captura-sombra; }
+figcaption, .figure-caption {
+  font-size: 14px; line-height: 1.5; color: $tinta-secundaria !important; text-align: center; margin: 14px auto 0; max-width: 700px;
+}
+.quarto-figure { margin: 1.4em 0 1.4em; }
+
+// ----- Tablas -----
+table, .table {
+  font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; color: $tinta;
+  border-top: 1.5px solid $tinta-titulos !important; border-bottom: 1.5px solid $tinta-titulos !important; margin: 1.2em 0 1.5em;
+  --bs-table-color: #{$tinta}; --bs-table-bg: transparent;
+}
+.table > :not(caption) > * > * { padding: 11px 10px; border-bottom-color: $linea; color: $tinta; background: transparent; }
+.table > thead > tr > th {
+  font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: $tinta-secundaria; border-bottom: 1px solid $linea-fuerte !important; vertical-align: bottom;
+}
+.table > tbody > tr:last-child > td { border-bottom: 0; }
+.table-striped > tbody > tr:nth-of-type(odd) > * { --bs-table-accent-bg: transparent; }
+.tabla-hipotesis td:nth-child(2) { font-weight: 600; white-space: nowrap; }
+
+// ----- Minimapa -----
+.minimapa {
+  position: fixed; right: 26px; top: 50%; transform: translateY(-50%); z-index: 30;
+  font-family: $sans; padding: 14px 12px; border-radius: 10px; border: 1px solid transparent;
+  transition: background .2s, box-shadow .2s, border-color .2s;
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { margin: 0; }
+  a { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 9px; padding: 2px 0; text-decoration: none; color: $tinta-secundaria; }
+  .texto { font-size: 13px; line-height: 1.3; white-space: nowrap; max-width: 0; overflow: hidden; opacity: 0; transition: opacity .15s; }
+  .raya { flex: none; height: 2px; border-radius: 2px; background: $raya; transition: width .2s, background .2s; }
+  .n0 .raya { width: 8px; height: 8px; border-radius: 50%; }
+  .n1 .raya { width: 22px; }
+  .n2 .raya { width: 12px; }
+  .n2 .texto { font-size: 12.5px; }
+  .activo .raya { background: $tinta-titulos; width: 30px; }
+  .n2.activo .raya { width: 18px; }
+  .n0.activo .raya { width: 8px; }
+  .activo .texto { max-width: 340px; opacity: 1; font-weight: 600; color: $tinta-titulos; }
+  &:hover, &:focus-within {
+    background: $tarjeta-fondo; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-color: $linea; box-shadow: $tarjeta-sombra;
+    .texto { max-width: 340px; opacity: 1; }
+    a { padding: 3px 0; }
+    a:hover .texto, a:focus-visible .texto { color: $tinta-titulos; text-decoration: underline; }
+  }
+}
+.indice-movil { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .minimapa, .minimapa *, .barra, .barra * { transition: none !important; }
+}
+
+// ----- Pantallas estrechas -----
+@media (max-width: 1180px) {
+  .minimapa { display: none; }
+  .indice-movil {
+    display: block; border-bottom: 1px solid $linea; margin: -12px 0 32px; padding-bottom: 12px;
+    summary { font-size: 14px; font-weight: 600; cursor: pointer; }
+    ol { list-style: none; padding: 8px 0 0; margin: 0; }
+    li { font-size: 14px; line-height: 1.5; padding: 3px 0; }
+    .n2 { padding-left: 18px; color: $tinta-secundaria; }
+  }
+}
+@media (max-width: 720px) {
+  body, main.content p, main.content li { font-size: 17px; }
+  h1.titulo { font-size: 32px; }
+  .metadatos { grid-template-columns: repeat(2, 1fr); }
+  .cifras { grid-template-columns: repeat(2, 1fr); }
+  .barra .marca span { display: none; }
+  .barra nav a { padding: 8px; }
+  .barra nav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+
+// El título de Quarto queda para el PDF; en la web lo reemplaza la cabecera propia.
+#title-block-header { display: none; }

@@ -1,0 +1,88 @@
+<script>
+// Minimapa lateral (escritorio) e índice plegable (pantallas estrechas), armados desde los
+// encabezados, y el botón de la barra que cambia entre modo claro y oscuro.
+document.addEventListener("DOMContentLoaded", () => {
+  const encabezados = [...document.querySelectorAll(
+    "main section.level1 > :first-child, main section.level2 > :first-child"
+  )].filter((h) => h.parentElement.id);
+  if (!encabezados.length) return;
+
+  const items = [{ id: "inicio", nivel: "n0", texto: "Inicio" }];
+  items.push(...encabezados.map((h) => ({
+    id: h.parentElement.id,
+    nivel: h.parentElement.classList.contains("level1") ? "n1" : "n2",
+    texto: h.textContent.trim(),
+  })));
+  const objetivos = [document.getElementById("inicio"), ...encabezados];
+
+  const lista = (conRaya) => {
+    const ol = document.createElement("ol");
+    for (const it of items) {
+      const li = document.createElement("li");
+      li.className = it.nivel;
+      const a = document.createElement("a");
+      a.href = "#" + it.id;
+      const texto = document.createElement("span");
+      texto.className = "texto";
+      texto.textContent = it.texto;
+      a.append(texto);
+      if (conRaya) {
+        const raya = document.createElement("span");
+        raya.className = "raya";
+        raya.setAttribute("aria-hidden", "true");
+        a.append(raya);
+      }
+      li.append(a);
+      ol.append(li);
+    }
+    return ol;
+  };
+
+  const mapa = document.createElement("nav");
+  mapa.className = "minimapa";
+  mapa.setAttribute("aria-label", "Contenido del informe");
+  mapa.append(lista(true));
+  document.body.append(mapa);
+
+  const movil = document.createElement("details");
+  movil.className = "indice-movil";
+  movil.innerHTML = "<summary>Contenido</summary>";
+  movil.append(lista(false));
+  const ancla = document.querySelector(".metadatos");
+  if (ancla) ancla.after(movil);
+
+  const filas = [...mapa.querySelectorAll("li")];
+  const actualizar = () => {
+    const limite = window.innerHeight * 0.3;
+    let activo = 0;
+    objetivos.forEach((h, i) => { if (h.getBoundingClientRect().top < limite) activo = i; });
+    filas.forEach((li, i) => li.classList.toggle("activo", i === activo));
+    const enlace = filas[activo].querySelector("a");
+    filas.forEach((li) => li.querySelector("a").removeAttribute("aria-current"));
+    enlace.setAttribute("aria-current", "location");
+  };
+  const barra = document.querySelector(".barra");
+  const modo = document.querySelector(".barra .modo");
+  if (modo && window.quartoToggleColorScheme) {
+    const rotular = () => {
+      const oscuro = document.body.classList.contains("quarto-dark");
+      const texto = oscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
+      modo.setAttribute("aria-label", texto);
+      modo.title = texto;
+    };
+    modo.addEventListener("click", () => { window.quartoToggleColorScheme(); rotular(); });
+    rotular();
+  }
+  let pendiente = false;
+  window.addEventListener("scroll", () => {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => {
+      actualizar();
+      if (barra) barra.classList.toggle("con-borde", window.scrollY > 8);
+      pendiente = false;
+    });
+  }, { passive: true });
+  actualizar();
+});
+</script>

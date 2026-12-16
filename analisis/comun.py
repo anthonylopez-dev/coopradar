@@ -3,12 +3,14 @@ resultados de cada análisis para que el informe los cite."""
 
 import calendar
 import json
+from collections.abc import Callable
 from datetime import date
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
+from matplotlib import font_manager
 
 from coopradar import config
 
@@ -16,12 +18,13 @@ DIR_MARTS = config.DIR_DATOS / "marts"
 # Cifras clave de cada análisis (no se versionan); el informe las lee en vez de recalcularlas.
 DIR_RESULTADOS = config.DIR_DATOS / "resultados"
 
-# Paleta validada (dataviz, todos los pares, superficie blanca): esmeralda, naranja y azul para
-# los segmentos 1, 2 y 3; gris neutro para las mutualistas, que se rotulan siempre.
+# Paleta validada (dataviz, todos los pares, superficie blanca): esmeralda, azul y naranja para
+# los segmentos 1, 2 y 3, en el mismo orden que el dashboard; gris neutro para las mutualistas,
+# que se rotulan siempre. aplicar_modo la cambia por su versión para fondo oscuro.
 COLOR_SEGMENTO = {
     "SEGMENTO 1": "#00876c",
-    "SEGMENTO 2": "#d65a1f",
-    "SEGMENTO 3": "#257de0",
+    "SEGMENTO 2": "#257de0",
+    "SEGMENTO 3": "#d65a1f",
     "SEGMENTO 1 MUTUALISTA": "#8a8a8a",
 }
 ETIQUETA_SEGMENTO = {
@@ -92,8 +95,12 @@ def num(valor: float, decimales: int = 1) -> str:
 
 
 def pct(valor: float, decimales: int = 1) -> str:
-    """Una razón (0,0791) como porcentaje con coma decimal (7,9 %)."""
-    return f"{num(valor * 100, decimales)} %"
+    """Una razón (0,0791) como porcentaje con coma decimal (7,9 %), para texto Markdown.
+
+    El espacio es `&nbsp;` para que la cifra y el signo no queden en líneas distintas; Quarto
+    escribiría el carácter U+00A0 como `\\xa0` literal.
+    """
+    return f"{num(valor * 100, decimales)}&nbsp;%"
 
 
 def tabla(datos: pl.DataFrame, decimales: int = 1):
@@ -115,28 +122,108 @@ def tabla(datos: pl.DataFrame, decimales: int = 1):
     return Markdown("\n".join(filas))
 
 
+# Geist, la misma familia del informe; si los archivos no están, quedan las alternativas.
+DIR_FUENTES = config.RAIZ / "informe" / "fuentes"
+
+
+# Colores de cada modo del informe. En el oscuro, los segmentos toman los tonos del dashboard,
+# más vivos, y el fondo es el mismo tinta.
+MODOS = {
+    "claro": {
+        "fondo": "#ffffff",
+        "texto": "#191919",
+        "secundario": "#666666",
+        "borde": "#c2c2c2",
+        "cuadricula": "#e7e7e7",
+        "evento": "#efefef",
+        "segmento": {
+            "SEGMENTO 1": "#00876c",
+            "SEGMENTO 2": "#257de0",
+            "SEGMENTO 3": "#d65a1f",
+            "SEGMENTO 1 MUTUALISTA": "#8a8a8a",
+        },
+    },
+    "oscuro": {
+        "fondo": "#0e1217",
+        "texto": "#e6e9ed",
+        "secundario": "#98a2ad",
+        "borde": "#39414c",
+        "cuadricula": "#1f262e",
+        "evento": "#19202a",
+        "segmento": {
+            "SEGMENTO 1": "#00a888",
+            "SEGMENTO 2": "#338ced",
+            "SEGMENTO 3": "#e76624",
+            "SEGMENTO 1 MUTUALISTA": "#7d8794",
+        },
+    },
+}
+
+
 def aplicar_estilo() -> None:
+    for archivo in sorted(DIR_FUENTES.glob("*.ttf")):
+        font_manager.fontManager.addfont(str(archivo))
     mpl.rcParams.update(
         {
             "figure.figsize": (9, 4.2),
             "figure.dpi": 110,
-            "font.family": ["Segoe UI", "DejaVu Sans", "sans-serif"],
+            "font.family": ["Geist", "Segoe UI", "DejaVu Sans", "sans-serif"],
             "font.size": 10,
-            "text.color": COLOR_TEXTO,
-            "axes.labelcolor": COLOR_TEXTO_SECUNDARIO,
-            "axes.edgecolor": "#c2c2c2",
             "axes.spines.top": False,
             "axes.spines.right": False,
             "axes.grid": True,
             "axes.grid.axis": "y",
-            "grid.color": "#e7e7e7",
+            "axes.axisbelow": True,
             "grid.linewidth": 0.8,
-            "xtick.color": COLOR_TEXTO_SECUNDARIO,
-            "ytick.color": COLOR_TEXTO_SECUNDARIO,
             "lines.linewidth": 2,
             "legend.frameon": False,
         }
     )
+    aplicar_modo("claro")
+
+
+def aplicar_modo(modo: str) -> None:
+    """Cambia la paleta de los gráficos y del estilo de matplotlib a la del modo dado."""
+    global COLOR_TEXTO, COLOR_TEXTO_SECUNDARIO, COLOR_EVENTO
+    colores = MODOS[modo]
+    # Se modifican en el lugar: los análisis importan estos diccionarios por nombre.
+    COLOR_SEGMENTO.update(colores["segmento"])
+    COLOR_GRUPO_CREDITO.update(
+        {grupo: COLOR_SEGMENTO[segmento] for grupo, segmento in SEGMENTO_GRUPO_CREDITO.items()}
+    )
+    COLOR_TEXTO = colores["texto"]
+    COLOR_TEXTO_SECUNDARIO = colores["secundario"]
+    COLOR_EVENTO = colores["evento"]
+    mpl.rcParams.update(
+        {
+            "figure.facecolor": colores["fondo"],
+            "axes.facecolor": colores["fondo"],
+            "savefig.facecolor": colores["fondo"],
+            "text.color": colores["texto"],
+            "axes.labelcolor": colores["secundario"],
+            "axes.edgecolor": colores["borde"],
+            "grid.color": colores["cuadricula"],
+            "xtick.color": colores["secundario"],
+            "ytick.color": colores["secundario"],
+        }
+    )
+
+
+def en_dos_modos(dibujar: Callable[[], object]) -> None:
+    """Dibuja y muestra el gráfico en modo claro y luego en oscuro.
+
+    Va con `#| renderings: [light, dark]` en la celda: Quarto muestra la versión del modo activo
+    del informe y, en el PDF, solo la clara. Al terminar deja el modo claro.
+    """
+    for modo in ("claro", "oscuro"):
+        aplicar_modo(modo)
+        dibujar()
+        # Los bordes de las barras apiladas toman el color del fondo de cada modo.
+        for eje in plt.gcf().axes:
+            for barra in eje.patches:
+                barra.set_edgecolor(MODOS[modo]["fondo"])
+        plt.show()
+    aplicar_modo("claro")
 
 
 def sombrear_eventos(ax: plt.Axes, eventos: pl.DataFrame, rotular: bool = True) -> None:
@@ -269,7 +356,7 @@ def figura_concentracion(sistema: pl.DataFrame) -> plt.Figure:
     finales = []
     for columna, color, nombre in [
         ("participacion_top5_activo", COLOR_SEGMENTO["SEGMENTO 1"], "5 mayores"),
-        ("participacion_top10_activo", COLOR_SEGMENTO["SEGMENTO 3"], "10 mayores"),
+        ("participacion_top10_activo", COLOR_SEGMENTO["SEGMENTO 2"], "10 mayores"),
     ]:
         der.plot(sistema["fecha_corte"], sistema[columna] * 100, color=color)
         finales.append((sistema[columna][-1] * 100, nombre, sistema["fecha_corte"][-1]))
@@ -281,10 +368,14 @@ def figura_concentracion(sistema: pl.DataFrame) -> plt.Figure:
 
 
 GRUPOS_CREDITO = {"consumo": "Consumo", "microcredito": "Microcrédito"}
+# Cada grupo toma el color de un segmento: verde, naranja y azul, como antes del cambio de paleta.
+SEGMENTO_GRUPO_CREDITO = {
+    "Consumo": "SEGMENTO 1",
+    "Microcrédito": "SEGMENTO 3",
+    "Otros": "SEGMENTO 2",
+}
 COLOR_GRUPO_CREDITO = {
-    "Consumo": COLOR_SEGMENTO["SEGMENTO 1"],
-    "Microcrédito": COLOR_SEGMENTO["SEGMENTO 2"],
-    "Otros": COLOR_SEGMENTO["SEGMENTO 3"],
+    grupo: COLOR_SEGMENTO[segmento] for grupo, segmento in SEGMENTO_GRUPO_CREDITO.items()
 }
 
 
