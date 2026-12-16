@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "credito_composicion",
   "position": {
-    "x": 24,
-    "y": 96,
-    "z": 2,
-    "width": 800,
-    "height": 300,
-    "tabOrder": 2
+    "x": 34,
+    "y": 266,
+    "z": 4,
+    "width": 792,
+    "height": 171,
+    "tabOrder": 4
   },
   "visual": {
     "visualType": "hundredPercentStackedColumnChart",
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "dim_tiempo.anio",
-              "nativeQueryRef": "anio"
+              "nativeQueryRef": "anio",
+              "displayName": "Año"
             }
           ]
         },
@@ -59,11 +60,11 @@
                       "Entity": "dim_tipo_credito"
                     }
                   },
-                  "Property": "categoria"
+                  "Property": "grupo"
                 }
               },
-              "queryRef": "dim_tipo_credito.categoria",
-              "nativeQueryRef": "categoria",
+              "queryRef": "dim_tipo_credito.grupo",
+              "nativeQueryRef": "grupo",
               "displayName": "Tipo de crédito"
             }
           ]
@@ -77,14 +78,20 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
-            "text": {
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
               "expr": {
                 "Literal": {
-                  "Value": "'Composición del crédito concedido por año'"
+                  "Value": "false"
                 }
               }
             }
@@ -102,7 +109,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#1fb58f'"
+                      "Value": "'#e24d8b'"
                     }
                   }
                 }
@@ -122,12 +129,12 @@
                             "Entity": "dim_tipo_credito"
                           }
                         },
-                        "Property": "categoria"
+                        "Property": "grupo"
                       }
                     },
                     "Right": {
                       "Literal": {
-                        "Value": "'consumo'"
+                        "Value": "'Consumo'"
                       }
                     }
                   }
@@ -143,7 +150,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#e8743b'"
+                      "Value": "'#d28e05'"
                     }
                   }
                 }
@@ -163,12 +170,12 @@
                             "Entity": "dim_tipo_credito"
                           }
                         },
-                        "Property": "categoria"
+                        "Property": "grupo"
                       }
                     },
                     "Right": {
                       "Literal": {
-                        "Value": "'microcredito'"
+                        "Value": "'Microcrédito'"
                       }
                     }
                   }
@@ -184,7 +191,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#4a9af0'"
+                      "Value": "'#7d8794'"
                     }
                   }
                 }
@@ -204,12 +211,12 @@
                             "Entity": "dim_tipo_credito"
                           }
                         },
-                        "Property": "categoria"
+                        "Property": "grupo"
                       }
                     },
                     "Right": {
                       "Literal": {
-                        "Value": "'productivo'"
+                        "Value": "'Otros'"
                       }
                     }
                   }
@@ -217,128 +224,18 @@
               }
             ]
           }
-        },
+        }
+      ],
+      "legend": [
         {
           "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#9c9c9c'"
-                    }
-                  }
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_tipo_credito"
-                          }
-                        },
-                        "Property": "categoria"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'inmobiliario'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#6f8f88'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_tipo_credito"
-                          }
-                        },
-                        "Property": "categoria"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'educativo'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#c7d6d2'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "dim_tipo_credito"
-                          }
-                        },
-                        "Property": "categoria"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'vivienda_interes_social_publico'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
           }
         }
       ]

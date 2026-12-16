@@ -3,7 +3,7 @@
   "name": "tooltip",
   "displayName": "Tooltip",
   "displayOption": "FitToPage",
-  "height": 240,
+  "height": 196,
   "width": 320,
   "objects": {
     "background": [

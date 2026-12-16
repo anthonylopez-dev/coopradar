@@ -20,6 +20,7 @@ table dim_tiempo
 
 	column anio
 		dataType: int64
+		formatString: 0
 		lineageTag: 26711550-9d48-59e0-aae6-3ea68f95f56c
 		summarizeBy: none
 		sourceColumn: anio
@@ -48,6 +49,12 @@ table dim_tiempo
 		lineageTag: 29f9721f-2f2b-5d8b-bf8e-f8a6096d494a
 		summarizeBy: none
 		sourceColumn: es_cierre_anio
+
+	column mes_corto = SWITCH ( dim_tiempo[mes], 1, "ene", 2, "feb", 3, "mar", 4, "abr", 5, "may", 6, "jun", 7, "jul", 8, "ago", 9, "sep", 10, "oct", 11, "nov", 12, "dic" )
+		dataType: string
+		sortByColumn: mes
+		lineageTag: 680973f9-c4d5-554c-9957-87ecbc2728a7
+		summarizeBy: none
 
 	partition dim_tiempo = m
 		mode: import

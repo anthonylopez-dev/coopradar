@@ -20,6 +20,12 @@ table dim_segmento
 		summarizeBy: none
 		sourceColumn: orden
 
+	column etiqueta = SWITCH ( dim_segmento[segmento], "SEGMENTO 1", "Segmento 1", "SEGMENTO 2", "Segmento 2", "SEGMENTO 3", "Segmento 3", "SEGMENTO 1 MUTUALISTA", "Mutualistas" )
+		dataType: string
+		sortByColumn: orden
+		lineageTag: f692e205-05da-5a4e-b60a-84a419668e75
+		summarizeBy: none
+
 	partition dim_segmento = m
 		mode: import
 		source =

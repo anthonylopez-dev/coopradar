@@ -723,7 +723,7 @@ Versión mínima (diciembre de 2026): morosidad, liquidez y ROA por segmento en 
 - [x] Cinco páginas y tooltips
 - [x] Capturas y video
 
-El proyecto PBIP completo (modelo TMDL, medidas, seis páginas y sus visuales) lo genera `dashboard/generar_pbip.py` y valida contra los esquemas oficiales de PBIR. Se revisó en Power BI Desktop 2.159 el 15 de diciembre de 2026: carga sin errores, y las correcciones de esa revisión están en el generador, que sigue siendo la fuente de verdad. Las capturas de las cinco páginas y del tooltip, y el recorrido animado (`recorrido.gif`, 36 s), están en `dashboard/capturas/`.
+El proyecto PBIP completo (modelo TMDL, medidas, seis páginas y sus visuales) lo genera `dashboard/generar_pbip.py` y valida contra los esquemas oficiales de PBIR. Se revisó en Power BI Desktop 2.159 el 15 de diciembre de 2026: carga sin errores, y las correcciones de esa revisión están en el generador, que sigue siendo la fuente de verdad. Las capturas de las cinco páginas y del tooltip, y el recorrido animado (`recorrido.gif`, 36 s), están en `dashboard/capturas/`. En el cierre del proyecto se rediseñó (paleta con un color fijo por segmento, títulos y filtros en el fondo, tarjetas y gráficos propios como medidas SVG, matriz de deterioro en Riesgos); el detalle está en `docs/decisiones.md`.
 
 ### Fase 8 — Orquestación
 - [x] Flujo mensual corre de punta a punta (`python -m coopradar mensual`)

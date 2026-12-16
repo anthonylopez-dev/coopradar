@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.0.0/schema.json",
   "name": "credito_microcredito",
   "position": {
-    "x": 648,
-    "y": 412,
-    "z": 6,
-    "width": 608,
-    "height": 276,
-    "tabOrder": 6
+    "x": 34,
+    "y": 517,
+    "z": 5,
+    "width": 792,
+    "height": 171,
+    "tabOrder": 5
   },
   "visual": {
     "visualType": "lineChart",
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "dim_tiempo.fecha_corte",
-              "nativeQueryRef": "fecha_corte"
+              "nativeQueryRef": "fecha_corte",
+              "displayName": "Mes"
             }
           ]
         },
@@ -41,30 +42,72 @@
                       "Entity": "_Medidas"
                     }
                   },
-                  "Property": "Mezcla microcrédito"
+                  "Property": "Mezcla microcrédito · Segmento 1"
                 }
               },
-              "queryRef": "_Medidas.Mezcla microcrédito",
-              "nativeQueryRef": "Mezcla microcrédito"
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
+              "queryRef": "_Medidas.Mezcla microcrédito · Segmento 1",
+              "nativeQueryRef": "Mezcla microcrédito · Segmento 1",
+              "displayName": "Segmento 1"
+            },
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "dim_segmento"
+                      "Entity": "_Medidas"
                     }
                   },
-                  "Property": "segmento"
+                  "Property": "Mezcla microcrédito · Segmento 2"
                 }
               },
-              "queryRef": "dim_segmento.segmento",
-              "nativeQueryRef": "segmento",
-              "displayName": "Segmento"
+              "queryRef": "_Medidas.Mezcla microcrédito · Segmento 2",
+              "nativeQueryRef": "Mezcla microcrédito · Segmento 2",
+              "displayName": "Segmento 2"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Mezcla microcrédito · Segmento 3"
+                }
+              },
+              "queryRef": "_Medidas.Mezcla microcrédito · Segmento 3",
+              "nativeQueryRef": "Mezcla microcrédito · Segmento 3",
+              "displayName": "Segmento 3"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Mezcla microcrédito · Mutualistas"
+                }
+              },
+              "queryRef": "_Medidas.Mezcla microcrédito · Mutualistas",
+              "nativeQueryRef": "Mezcla microcrédito · Mutualistas",
+              "displayName": "Mutualistas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Medidas"
+                    }
+                  },
+                  "Property": "Mezcla microcrédito · Sistema"
+                }
+              },
+              "queryRef": "_Medidas.Mezcla microcrédito · Sistema",
+              "nativeQueryRef": "Mezcla microcrédito · Sistema",
+              "displayName": "Sistema"
             }
           ]
         }
@@ -77,14 +120,20 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
-            "text": {
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
               "expr": {
                 "Literal": {
-                  "Value": "'Peso del microcrédito en la cartera por segmento'"
+                  "Value": "false"
                 }
               }
             }
@@ -112,6 +161,185 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "dataPoint": [
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#00a888'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Medidas.Mezcla microcrédito · Segmento 1"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#338ced'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Medidas.Mezcla microcrédito · Segmento 2"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#e76624'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Medidas.Mezcla microcrédito · Segmento 3"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#7d8794'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Medidas.Mezcla microcrédito · Mutualistas"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#e9edf2'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Medidas.Mezcla microcrédito · Sistema"
+          }
+        }
+      ],
+      "lineStyles": [
+        {
+          "properties": {
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Medidas.Mezcla microcrédito · Segmento 1"
+          }
+        },
+        {
+          "properties": {
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Medidas.Mezcla microcrédito · Segmento 2"
+          }
+        },
+        {
+          "properties": {
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Medidas.Mezcla microcrédito · Segmento 3"
+          }
+        },
+        {
+          "properties": {
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Medidas.Mezcla microcrédito · Mutualistas"
+          }
+        },
+        {
+          "properties": {
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "3L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Medidas.Mezcla microcrédito · Sistema"
+          }
+        }
+      ],
+      "legend": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }
