@@ -80,7 +80,8 @@ table fct_sensibilidad_solvencia
 		mode: import
 		source =
 				let
-				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_sensibilidad_solvencia.parquet")),
+				    Archivo = RutaMarts & "fct_sensibilidad_solvencia.parquet",
+				    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),
 				    Tipos = Table.TransformColumnTypes(Origen, {{"fecha_corte", type date}, {"segmento", type text}, {"escenario", type text}, {"solvencia_p10_historico", type number}, {"entidades", Int64.Type}, {"activo", type number}, {"patrimonio", type number}, {"perdida", type number}, {"solvencia", type number}, {"solvencia_estresada", type number}, {"entidades_patrimonio_negativo", Int64.Type}, {"entidades_bajo_p10_historico", Int64.Type}})
 				in
 				    Tipos

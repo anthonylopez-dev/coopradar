@@ -1,13 +1,15 @@
 # Dashboard de Coop Radar
 
-Proyecto de Power BI en formato PBIP: el modelo semántico en TMDL (`coopradar.SemanticModel/`) y el reporte en PBIR (`coopradar.Report/`), ambos como texto versionable. Lee los marts que exporta `python -m coopradar exportar` a `data/marts/*.parquet`.
+Proyecto de Power BI en formato PBIP: el modelo semántico en TMDL (`coopradar.SemanticModel/`) y el reporte en PBIR (`coopradar.Report/`), ambos como texto versionable. Lee los marts en Parquet que el pipeline publica cada mes en el [release `datos-latest`](https://github.com/anthonylopez-dev/coopradar/releases/tag/datos-latest).
 
 ## Abrir el proyecto
 
-1. Ejecuta el pipeline para tener los Parquet al día: `python -m coopradar todo`.
-2. Abre `coopradar.pbip` con Power BI Desktop.
-3. Si el repositorio no está en `C:\Proyectos\Cooperativa`, cambia el parámetro `RutaMarts` (Transformar datos → Administrar parámetros) a la carpeta `data\marts\` de tu copia, terminada en barra invertida.
-4. Actualiza los datos (Inicio → Actualizar).
+1. Abre `coopradar.pbip` con Power BI Desktop.
+2. Actualiza los datos (Inicio → Actualizar). Power BI descarga unos 16 MB del release; la primera vez pregunta cómo conectarse al contenido web: elige "Anónimo".
+
+El repositorio no guarda los datos, así que el proyecto abre vacío hasta que se actualiza.
+
+Para usar los marts generados en tu equipo (`python -m coopradar todo`) en lugar de los publicados, cambia el parámetro `RutaMarts` (Transformar datos → Administrar parámetros) a la carpeta `data\marts\` de tu copia, terminada en barra invertida. Si empieza con `http`, el modelo lee de la web; si no, de esa carpeta.
 
 ## Páginas
 

@@ -79,7 +79,8 @@ table fct_puntaje_camel
 		mode: import
 		source =
 				let
-				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_puntaje_camel.parquet")),
+				    Archivo = RutaMarts & "fct_puntaje_camel.parquet",
+				    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),
 				    Tipos = Table.TransformColumnTypes(Origen, {{"ruc", type text}, {"fecha_corte", type date}, {"segmento", type text}, {"componente_c", type number}, {"componente_a", type number}, {"componente_m", type number}, {"componente_e", type number}, {"componente_l", type number}, {"puntaje_compuesto", type number}, {"indicadores_en_rojo", Int64.Type}, {"indicadores_en_amarillo", Int64.Type}})
 				in
 				    Tipos

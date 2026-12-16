@@ -47,7 +47,8 @@ table dim_entidad
 		mode: import
 		source =
 				let
-				    Origen = Parquet.Document(File.Contents(RutaMarts & "dim_entidad.parquet")),
+				    Archivo = RutaMarts & "dim_entidad.parquet",
+				    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),
 				    Tipos = Table.TransformColumnTypes(Origen, {{"ruc", type text}, {"razon_social", type text}, {"segmento_actual", type text}, {"primer_mes", type date}, {"ultimo_mes", type date}, {"activa", type logical}})
 				in
 				    Tipos

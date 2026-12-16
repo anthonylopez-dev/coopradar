@@ -62,7 +62,8 @@ table fct_concentracion
 		mode: import
 		source =
 				let
-				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_concentracion.parquet")),
+				    Archivo = RutaMarts & "fct_concentracion.parquet",
+				    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),
 				    Tipos = Table.TransformColumnTypes(Origen, {{"fecha_corte", type date}, {"ambito", type text}, {"entidades", Int64.Type}, {"hhi_activo", type number}, {"participacion_top5_activo", type number}, {"participacion_top10_activo", type number}, {"hhi_cartera", type number}, {"participacion_top5_cartera", type number}, {"participacion_top10_cartera", type number}})
 				in
 				    Tipos

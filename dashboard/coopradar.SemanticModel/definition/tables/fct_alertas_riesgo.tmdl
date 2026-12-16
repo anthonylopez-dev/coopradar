@@ -85,7 +85,8 @@ table fct_alertas_riesgo
 		mode: import
 		source =
 				let
-				    Origen = Parquet.Document(File.Contents(RutaMarts & "fct_alertas_riesgo.parquet")),
+				    Archivo = RutaMarts & "fct_alertas_riesgo.parquet",
+				    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),
 				    Tipos = Table.TransformColumnTypes(Origen, {{"ruc", type text}, {"fecha_corte", type date}, {"indicador", type text}, {"grupo_pares", type text}, {"valor", type number}, {"percentil", type number}, {"percentil_riesgo", type number}, {"entidades_pares", Int64.Type}, {"direccion_riesgo", type text}, {"semaforo", type text}, {"deterioro_6m", type number}, {"deterioro_12m", type number}})
 				in
 				    Tipos

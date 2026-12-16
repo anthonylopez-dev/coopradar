@@ -60,7 +60,8 @@ table dim_tiempo
 		mode: import
 		source =
 				let
-				    Origen = Parquet.Document(File.Contents(RutaMarts & "dim_tiempo.parquet")),
+				    Archivo = RutaMarts & "dim_tiempo.parquet",
+				    Origen = Parquet.Document(if Text.StartsWith(RutaMarts, "http") then Binary.Buffer(Web.Contents(Archivo)) else File.Contents(Archivo)),
 				    Tipos = Table.TransformColumnTypes(Origen, {{"fecha_corte", type date}, {"evento", type text}, {"anio", Int64.Type}, {"mes", Int64.Type}, {"trimestre", Int64.Type}, {"nombre_mes", type text}, {"es_cierre_anio", type logical}})
 				in
 				    Tipos
