@@ -26,7 +26,7 @@ Con datos de febrero de 2015 a octubre de 2026 (242 entidades de los segmentos 1
 - La liquidez subió de 20,4 % a 37,5 %, el máximo de la serie.
 - El sistema es poco concentrado (HHI sobre activo entre 333 y 424) y la concentración baja desde 2019.
 - Más microcrédito se asocia con más morosidad y también con más margen de intereses.
-- Un año antes de salir del sistema, las entidades que dejaron de reportar estaban en el percentil 0,96 del puntaje tipo CAMEL de sus pares.
+- Un año antes de salir del sistema, las entidades que dejaron de reportar estaban en el percentil 96 de riesgo de sus pares según el puntaje tipo CAMEL.
 - Si la morosidad subiera 5 puntos y esa cartera se perdiera, ninguna entidad quedaría con patrimonio negativo, pero el 55 % caería por debajo del percentil 10 histórico de solvencia de su segmento.
 
 Los indicadores por segmento reproducen los boletines de la SEPS: 217 de 224 valores comparados quedan a menos de 0,10 puntos porcentuales y los demás tienen una explicación en la fuente.
@@ -113,7 +113,7 @@ With data from February 2015 to October 2026 (242 credit unions in segments 1, 2
 - Liquidity rose from 20.4% to 37.5%, the highest in the series.
 - The system has low concentration (HHI on assets between 333 and 424), and concentration has been falling since 2019.
 - A larger share of microcredit goes with higher delinquency and also with a higher interest margin.
-- One year before they stopped reporting, the credit unions that left the system were at the 0.96 percentile of their peers' CAMEL-style score.
+- One year before they stopped reporting, the credit unions that left the system were at the 96th risk percentile among their peers on the CAMEL-style score.
 - If delinquency rose 5 points and that portfolio were lost, no credit union would end up with negative equity, but 55% would fall below the 10th historical percentile of solvency in their segment.
 
 Segment-level ratios match the SEPS bulletins: 217 of 224 published values are within 0.10 percentage points, and the source explains the rest.

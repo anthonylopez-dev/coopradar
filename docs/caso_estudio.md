@@ -63,7 +63,7 @@ El proyecto de Power BI está en formato PBIP, que es texto. Un script de Python
 - La hipótesis de que el sistema se estaba concentrando resultó falsa. El HHI sobre activo nunca superó 424, baja desde 2019 y las grandes no crecieron más rápido que las pequeñas.
 - Tampoco se cumplió que el alza de morosidad de 2023 fuera peor en los segmentos pequeños. El segmento 2 tuvo el alza menor.
 - Las cooperativas con más microcrédito tienen más morosidad, pero también más margen de intereses.
-- El puntaje tipo CAMEL anticipa salidas del sistema: un año antes de dejar de reportar, las entidades que salieron estaban en el percentil 0,96 de su grupo de pares.
+- El puntaje tipo CAMEL anticipa salidas del sistema: un año antes de dejar de reportar, las entidades que salieron estaban en el percentil 96 de riesgo de su grupo de pares.
 - En el escenario severo (la morosidad sube 5 puntos y esa cartera se pierde) ninguna cooperativa queda con patrimonio negativo, pero el 55 % cae por debajo del percentil 10 histórico de solvencia de su segmento.
 
 ## Riesgos y cómo los manejé
