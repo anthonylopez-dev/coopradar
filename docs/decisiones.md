@@ -484,3 +484,11 @@ Decisiones:
 - Los gráficos se acomodan arriba o abajo de la página (`fig-pos: htbp`), y las páginas de solo figuras empiezan arriba.
 
 Descartado: pasar el PDF a Typst, que da más control del diseño pero obliga a rehacer la configuración y revisar de nuevo tablas, anexos y referencias; imprimir la web a PDF desde el navegador, que no numera las páginas del índice y haría depender `documentar` de Edge.
+
+## 2026-12-18. JSON finales para la web
+
+Contexto: el portafolio web lee los JSON de `exports/web` cada vez que se compila, y con eso los gráficos y las fechas del último corte se actualizan solos. Tres cifras del caso de estudio seguían escritas a mano en la web: los saldos de estados financieros (32 959 477), las filas de volumen de crédito (10 291 641) y las entidades (242). Las dos primeras crecen cada mes.
+
+Decisión: `metadatos.json` suma tres campos. `filas_estados_financieros` cuenta las filas de `fct_saldos_mensuales` y `entidades`, las de `dim_entidad`. `filas_volumen_credito` cuenta las de `raw.volumen_credito`, tal como llegan de la SEPS: `fct_volumen_credito` ya está agregada y el caso de estudio habla de filas descargadas. Los demás JSON conservan el formato de la fase 8, porque la web usa la serie del sistema y la sensibilidad del último mes sin cambios.
+
+Descartado: exportar el resultado de la validación contra los boletines (217 de 224). Solo cambia cuando se agregan boletines a `validacion_boletines.csv`, y calcularlo fuera de dbt duplicaría la tolerancia que hoy está en `dbt_project.yml`.

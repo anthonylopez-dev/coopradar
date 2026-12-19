@@ -71,6 +71,13 @@ def _marts_minimos() -> duckdb.DuckDBPyConnection:
         "0.09 as solvencia_estresada, 0.0969 as solvencia_p10_historico, "
         "0 as entidades_patrimonio_negativo, 24 as entidades_bajo_p10_historico"
     )
+    con.execute("create table marts.fct_saldos_mensuales as select * from range(5) as t(fila)")
+    con.execute(
+        "create table marts.dim_entidad as select * from (values "
+        "('0190000000001'), ('0190000000002')) as t(ruc)"
+    )
+    con.execute("create schema raw")
+    con.execute("create table raw.volumen_credito as select * from range(3) as t(fila)")
     return con
 
 
@@ -103,3 +110,6 @@ def test_exportar_web_solo_agregados(tmp_path: Path) -> None:
     metadatos = json.loads((tmp_path / "metadatos.json").read_text(encoding="utf-8"))
     assert metadatos["ultimo_mes"] == "2026-10-31"
     assert metadatos["actualizado_en"] == "2026-12-22T00:00:00+00:00"
+    assert metadatos["filas_estados_financieros"] == 5
+    assert metadatos["filas_volumen_credito"] == 3
+    assert metadatos["entidades"] == 2

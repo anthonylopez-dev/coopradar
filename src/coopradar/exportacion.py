@@ -165,6 +165,12 @@ def exportar_web(
     primer_mes, ultimo_mes = con.execute(
         "select min(fecha_corte), max(fecha_corte) from marts.agg_indicadores_sistema_mes"
     ).fetchone()
+    # Volumen de datos que cita la web; crece cada mes.
+    filas_estados, entidades = con.execute(
+        "select (select count(*) from marts.fct_saldos_mensuales), "
+        "(select count(*) from marts.dim_entidad)"
+    ).fetchone()
+    (filas_credito,) = con.execute("select count(*) from raw.volumen_credito").fetchone()
     contenidos["metadatos.json"] = {
         "proyecto": "Coop Radar",
         "fuente": "Superintendencia de Economía Popular y Solidaria (SEPS), portal estadístico",
@@ -173,6 +179,9 @@ def exportar_web(
         "primer_mes": primer_mes.isoformat(),
         "ultimo_mes": ultimo_mes.isoformat(),
         "alcance": "Cooperativas de los segmentos 1, 2 y 3 y mutualistas; solo agregados",
+        "filas_estados_financieros": filas_estados,
+        "filas_volumen_credito": filas_credito,
+        "entidades": entidades,
     }
     archivos = []
     for nombre, contenido in contenidos.items():
