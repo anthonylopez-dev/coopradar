@@ -119,3 +119,6 @@ seeds:
     columns:
       - name: escenario
         data_tests: [unique, not_null]
+      - name: aumento_morosidad_pp
+        # La web elige el escenario por el aumento de morosidad: no puede repetirse.
+        data_tests: [unique, not_null]

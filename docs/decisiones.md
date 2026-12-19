@@ -492,3 +492,11 @@ Contexto: el portafolio web lee los JSON de `exports/web` cada vez que se compil
 Decisión: `metadatos.json` suma tres campos. `filas_estados_financieros` cuenta las filas de `fct_saldos_mensuales` y `entidades`, las de `dim_entidad`. `filas_volumen_credito` cuenta las de `raw.volumen_credito`, tal como llegan de la SEPS: `fct_volumen_credito` ya está agregada y el caso de estudio habla de filas descargadas. Los demás JSON conservan el formato de la fase 8, porque la web usa la serie del sistema y la sensibilidad del último mes sin cambios.
 
 Descartado: exportar el resultado de la validación contra los boletines (217 de 224). Solo cambia cuando se agregan boletines a `validacion_boletines.csv`, y calcularlo fuera de dbt duplicaría la tolerancia que hoy está en `dbt_project.yml`.
+
+## 2026-12-19. Escenarios de 1 a 8 puntos para la prueba de estrés de la web
+
+Contexto: la prueba de estrés del caso de estudio en la web tenía dos botones, uno por escenario del seed (`moderado`, +2 pp, y `severo`, +5 pp). Un deslizador deja ver cómo cae la solvencia punto a punto, pero necesita un escenario por cada valor.
+
+Decisión: `escenarios_sensibilidad.csv` pasa a tener ocho escenarios, de 1 a 8 puntos de alza de la morosidad, todos con severidad del 100 %. Los de 2 y 5 puntos conservan los nombres `moderado` y `severo`, porque el informe, el análisis de riesgos y el dashboard los filtran por nombre; los nuevos se llaman `alza_Npp`. `riesgos_resumen.json` suma `aumento_morosidad_pp` a cada fila de sensibilidad, leído del seed al exportar, para que la web no dependa de los nombres. Un test de dbt impide repetir el aumento. La tabla del análisis de riesgos sigue mostrando solo los dos escenarios de referencia. `riesgos_resumen.json` pasa de 0,36 a 1,3 MB; la web lo lee solo al compilarse.
+
+Descartado: renombrar todos los escenarios por su aumento (`alza_2pp`, `alza_5pp`), que obligaba a cambiar el informe, el análisis y las medidas del dashboard sin mejorar el resultado; agregar la columna del aumento a `fct_sensibilidad_solvencia`, que cambia el esquema del mart para algo que solo necesita la exportación.

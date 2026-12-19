@@ -1,3 +1,9 @@
 escenario,aumento_morosidad_pp,severidad_perdida,descripcion
+alza_1pp,1,1.0,La morosidad sube 1 punto porcentual y esa cartera se pierde por completo
 moderado,2,1.0,La morosidad sube 2 puntos porcentuales y esa cartera se pierde por completo
+alza_3pp,3,1.0,La morosidad sube 3 puntos porcentuales y esa cartera se pierde por completo
+alza_4pp,4,1.0,La morosidad sube 4 puntos porcentuales y esa cartera se pierde por completo
 severo,5,1.0,La morosidad sube 5 puntos porcentuales y esa cartera se pierde por completo
+alza_6pp,6,1.0,La morosidad sube 6 puntos porcentuales y esa cartera se pierde por completo
+alza_7pp,7,1.0,La morosidad sube 7 puntos porcentuales y esa cartera se pierde por completo
+alza_8pp,8,1.0,La morosidad sube 8 puntos porcentuales y esa cartera se pierde por completo

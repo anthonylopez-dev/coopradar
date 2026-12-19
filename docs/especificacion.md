@@ -744,6 +744,7 @@ El HTML del informe tiene tema propio: modo oscuro predeterminado sobre el fondo
 ### Fase 10 — Caso de estudio
 - [x] JSON finales para la web
 - [x] Texto del caso de estudio (problema, datos, arquitectura, decisiones clave, hallazgos, riesgos, limitaciones)
+- [x] Escenarios de sensibilidad de 1 a 8 puntos para el deslizador de la prueba de estrés de la web
 
 El texto está en `docs/caso_estudio.md`. El portafolio web (anthonylopez-dev.github.io) lee los JSON de `exports/web` al compilarse; de la fase 8 solo cambió `metadatos.json`, que ahora incluye el volumen de datos que cita el caso de estudio.
 

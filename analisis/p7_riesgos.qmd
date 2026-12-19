@@ -134,7 +134,8 @@ tabla(por_rojos, decimales=2)
 ```{python}
 ultima_sens = sensibilidad.filter(pl.col("fecha_corte") == ultimo)
 tabla(
-    ultima_sens.with_columns(
+    # Los escenarios de 1 a 8 pp sirven al deslizador de la web; el análisis compara los dos de referencia.
+    ultima_sens.filter(pl.col("escenario").is_in(["moderado", "severo"])).with_columns(
         pl.col("segmento").replace_strict(ETIQUETA_SEGMENTO).alias("Segmento"),
         pl.col("escenario").replace_strict({"moderado": "+2 pp", "severo": "+5 pp"}).alias("Escenario"),
         (pl.col("solvencia") * 100).alias("Solvencia (%)"),
