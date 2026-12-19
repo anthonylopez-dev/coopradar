@@ -71,6 +71,11 @@ def _marts_minimos() -> duckdb.DuckDBPyConnection:
         "0.09 as solvencia_estresada, 0.0969 as solvencia_p10_historico, "
         "0 as entidades_patrimonio_negativo, 24 as entidades_bajo_p10_historico"
     )
+    con.execute("create schema seeds")
+    con.execute(
+        "create table seeds.escenarios_sensibilidad as select * from (values "
+        "('moderado', 2), ('severo', 5)) as t(escenario, aumento_morosidad_pp)"
+    )
     con.execute("create table marts.fct_saldos_mensuales as select * from range(5) as t(fila)")
     con.execute(
         "create table marts.dim_entidad as select * from (values "
@@ -106,6 +111,7 @@ def test_exportar_web_solo_agregados(tmp_path: Path) -> None:
     ]
     riesgos = json.loads((tmp_path / "riesgos_resumen.json").read_text(encoding="utf-8"))
     assert riesgos["alertas"][0]["entidades_3_o_mas_rojos"] == 1
+    assert riesgos["sensibilidad"][0]["aumento_morosidad_pp"] == 5
     assert "ruc" not in json.dumps(riesgos)
     metadatos = json.loads((tmp_path / "metadatos.json").read_text(encoding="utf-8"))
     assert metadatos["ultimo_mes"] == "2026-10-31"

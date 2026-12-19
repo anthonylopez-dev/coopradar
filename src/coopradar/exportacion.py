@@ -153,11 +153,18 @@ def exportar_web(
                 con,
                 """
                 select
-                    fecha_corte, segmento, escenario, entidades, solvencia, solvencia_estresada,
-                    solvencia_p10_historico, entidades_patrimonio_negativo,
-                    entidades_bajo_p10_historico
-                from marts.fct_sensibilidad_solvencia
-                order by fecha_corte, segmento, escenario
+                    sensibilidad.fecha_corte, sensibilidad.segmento, sensibilidad.escenario,
+                    escenarios.aumento_morosidad_pp, sensibilidad.entidades,
+                    sensibilidad.solvencia, sensibilidad.solvencia_estresada,
+                    sensibilidad.solvencia_p10_historico,
+                    sensibilidad.entidades_patrimonio_negativo,
+                    sensibilidad.entidades_bajo_p10_historico
+                from marts.fct_sensibilidad_solvencia as sensibilidad
+                inner join seeds.escenarios_sensibilidad as escenarios
+                    on sensibilidad.escenario = escenarios.escenario
+                order by
+                    sensibilidad.fecha_corte, sensibilidad.segmento,
+                    escenarios.aumento_morosidad_pp
                 """,
             ),
         },

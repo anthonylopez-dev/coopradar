@@ -415,7 +415,7 @@ Solvencia (C), morosidad y cobertura (A), eficiencia (M), ROA (E) y liquidez (L)
 
 ### Sensibilidad de la solvencia
 
-Dos escenarios en los que la morosidad sube 2 y 5 puntos y esa cartera se pierde por completo. Por segmento y mes se calcula la solvencia estresada y cuántas entidades quedarían con patrimonio negativo o por debajo del percentil 10 histórico de su segmento.
+Escenarios en los que la morosidad sube de 1 a 8 puntos y esa cartera se pierde por completo. El informe compara los de 2 y 5 puntos; el resto alimenta la prueba de estrés interactiva de la web. Por segmento y mes se calcula la solvencia estresada y cuántas entidades quedarían con patrimonio negativo o por debajo del percentil 10 histórico de su segmento.
 
 ## Técnicas estadísticas
 
