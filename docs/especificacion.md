@@ -623,7 +623,7 @@ Notas:
 | `concentracion.json` | HHI y participación de las mayores por mes |
 | `credito_composicion.json` | Mezcla de crédito por tipo y mes |
 | `riesgos_resumen.json` | Número de entidades por semáforo y segmento, escenarios de sensibilidad |
-| `metadatos.json` | Fecha de última actualización, último mes de datos, versión del pipeline |
+| `metadatos.json` | Fecha de última actualización, primer y último mes de datos, versión del pipeline, filas de estados financieros y de volumen de crédito, y número de entidades |
 
 Por defecto, la web muestra **solo agregados por segmento**; el detalle por entidad queda en el dashboard. Cambiar esto requiere aprobación.
 
@@ -742,10 +742,10 @@ El sitio de GitHub Pages (rama `gh-pages`) tiene el informe en la raíz, su PDF 
 El HTML del informe tiene tema propio: modo oscuro predeterminado sobre el fondo del dashboard y modo claro a un clic, tipografía Geist (también en los gráficos), barra fija con los enlaces del proyecto, minimapa de secciones y cifras clave en tarjetas. El PDF sigue en LaTeX con la misma identidad en el modo claro: Geist, portada con la franja de metadatos, índice en su propia página y cifras clave en tarjetas. El detalle está en `docs/decisiones.md`.
 
 ### Fase 10 — Caso de estudio
-- [ ] JSON finales para la web
+- [x] JSON finales para la web
 - [x] Texto del caso de estudio (problema, datos, arquitectura, decisiones clave, hallazgos, riesgos, limitaciones)
 
-El texto está en `docs/caso_estudio.md`. El portafolio web todavía no existe, así que los JSON de `exports/web` conservan el formato inicial de la fase 8 y se ajustan cuando se diseñe la web.
+El texto está en `docs/caso_estudio.md`. El portafolio web (anthonylopez-dev.github.io) lee los JSON de `exports/web` al compilarse; de la fase 8 solo cambió `metadatos.json`, que ahora incluye el volumen de datos que cita el caso de estudio.
 
 ---
 

@@ -2,8 +2,11 @@
   "proyecto": "Coop Radar",
   "fuente": "Superintendencia de Economía Popular y Solidaria (SEPS), portal estadístico",
   "version_pipeline": "0.1.0",
-  "actualizado_en": "2026-12-15T19:07:13+00:00",
+  "actualizado_en": "2026-12-19T02:51:27+00:00",
   "primer_mes": "2015-02-28",
   "ultimo_mes": "2026-10-31",
-  "alcance": "Cooperativas de los segmentos 1, 2 y 3 y mutualistas; solo agregados"
+  "alcance": "Cooperativas de los segmentos 1, 2 y 3 y mutualistas; solo agregados",
+  "filas_estados_financieros": 32959477,
+  "filas_volumen_credito": 10291641,
+  "entidades": 242
 }
